@@ -229,7 +229,7 @@ export function OrbitRail({
   // The Orbit page icons can be dragged into another order (ADR-078). The order is kept in local storage.
   const dests: RailDest[] = [
     ...ORBIT_PAGES.filter((page) => !["backup", "projects", "apps"].includes(page.id)).map(
-      (page): RailDest => ({ id: page.id, label: page.id === "agents" ? "Team" : page.label, icon: page.icon, to: page.path }),
+      (page): RailDest => ({ id: page.id, label: page.label, icon: page.icon, to: page.path }),
     ),
     ...(pullRequestsSupported
       ? [{ id: PULL_REQUESTS_ID, label: "Source control", icon: PullRequestGlyph.pullRequest, pr: true } satisfies RailDest]
@@ -420,6 +420,7 @@ export function OrbitRail({
         <RailLink label="Usage" to="/usage" active={pathname==="/usage"}>
           <ChartNoAxesColumnIcon aria-hidden/><span>Usage</span>
         </RailLink>
+        <span aria-hidden className="orbit-rail-divider" />
         <VoiceControl />
         <RailLink label="Settings" to="/settings" active={isRailPathActive(pathname, "/settings")}>
           <SettingsIcon aria-hidden="true" /><span>Settings</span>

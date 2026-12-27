@@ -15,7 +15,7 @@ export function StudioSidebar() {
       (page) => !["dashboard", "backup", "projects", "apps"].includes(page.id),
     ).map((page) => ({
       id: page.id as string,
-      label: page.id === "agents" ? "Team" : page.label,
+      label: page.label,
     })),
     ...(source ? [{ id: "pull-requests", label: "Source control" }] : []),
     { id: "usage", label: "Usage" },
@@ -71,7 +71,7 @@ export function StudioSidebar() {
   }
   useVoiceActions([
     ...pages.map((page) => ({
-      phrases: ["toggle sidebar " + page.label],
+      phrases: ["toggle sidebar " + page.label, ...(page.id === "agents" ? ["toggle sidebar Team"] : [])],
       run: () => change(togglePinned(draft, page.id, ids)),
     })),
     { phrases: ["previous sidebar"], run: restore },

@@ -142,8 +142,17 @@ html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"
   padding-block: 2px;
 }
 .orbit-pages { min-height: 0; }
-.orbit-pins { flex: none; padding-top: 4px; }
+.orbit-pins { flex: none; }
 .orbit-pins:empty { display: none; }
+/* A short line separates the groups of the rail. */
+.orbit-pins::before, .orbit-rail-divider {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 1px;
+  margin-block: 6px;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
 .orbit-utilities {
   margin-top: auto;
   flex: none;
@@ -160,13 +169,30 @@ html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"
 .orbit-navigation :is(a,button) > span:not([data-slot],[data-orbit-mark]) {
   display: none;
 }
-.orbit-navigation :is(a,button) svg { width: 16px; height: 16px; }
+.orbit-navigation :is(a,button) svg { width: 18px; height: 18px; }
 .orbit-navigation :is(a,button):is(:hover,:focus-visible) { color: var(--foreground); }
 .orbit-navigation :is([aria-current="page"],[data-active="true"]) {
-  color: var(--orb-ice, var(--foreground));
-  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
   box-shadow: none;
 }
+/* The edge bar marks the open page. It grows from the middle of the button. */
+.orbit-navigation :is(a,button)::before {
+  content: "";
+  position: absolute;
+  inset: 9px auto 9px -7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--orb-ice, currentColor);
+  opacity: 0;
+  transform: scaleY(.4);
+}
+.orbit-navigation :is(a,button)[aria-current="page"]::before {
+  opacity: 1;
+  transform: none;
+}
+/* The moving selection has its own bar. */
+.orbit-pages:has(.orbit-rail-selection) :is(a,button)::before { display: none; }
 .orbit-pages:has(.orbit-rail-selection) :is([aria-current="page"],[data-active="true"]) {
   background: transparent;
 }
@@ -222,6 +248,9 @@ html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"
   }
   .orbit-navigation :is(a,button) {
     transition: background-color var(--motion-feedback), color var(--motion-feedback);
+  }
+  .orbit-navigation :is(a,button)::before {
+    transition: transform var(--motion-pane) var(--motion-ease-pane), opacity var(--motion-feedback);
   }
   .orbit-navigation :is(a,button) > :is(svg,[data-orbit-mark]) {
     transition: transform var(--motion-pane) var(--motion-ease-pane);
