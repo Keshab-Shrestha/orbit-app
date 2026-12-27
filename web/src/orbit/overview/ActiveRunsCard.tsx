@@ -400,7 +400,7 @@ export function ActiveRunsSection({
       <li key={node.id} data-live={node.tone === "live"}>
         <div
           className={
-            "orbit-assignment rounded-xl border bg-card text-sm shadow-sm " +
+            "orbit-assignment rounded-(--surface-radius) border bg-card text-sm " +
             (node === selected ? "ring-2 ring-primary" : "")
           }
         >
@@ -634,7 +634,7 @@ export function ActiveRunsSection({
                       search={{ tab: "board" }}
                       hash={node.task}
                       title={node.title}
-                      className="orbit-assignment rounded-xl border bg-card text-sm shadow-sm hover:border-primary"
+                      className="orbit-assignment rounded-(--surface-radius) border bg-card text-sm hover:border-primary"
                     >
                       <span className="text-xs font-medium text-muted-foreground">Task</span>
                       <strong className="mt-1 line-clamp-2 break-words font-medium">

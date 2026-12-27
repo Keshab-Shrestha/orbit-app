@@ -117,7 +117,7 @@ export function MachineActivity({ children }: { children: React.ReactNode }) {
           </p>
           {!visible.length && <p>Machine unavailable. Choose another source.</p>}
           {visible.map((machine) => (
-            <section key={machine.environmentId} className="space-y-2 rounded-xl border p-4">
+            <section key={machine.environmentId} className="space-y-2 rounded-(--surface-radius) border bg-card p-(--box-padding)">
               <div className="flex items-center justify-between gap-3">
                 <strong>
                   {machine.label} · {machine.connection.phase}

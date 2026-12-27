@@ -17,7 +17,7 @@ export function RouteSurfaceHeader({ children }: { children: ReactNode }) {
   return (
     <WorkspacePageHeader
       electron={isElectron}
-      className="z-10 h-auto! max-h-none! bg-transparent px-3! sm:px-5!"
+      className="z-10 h-auto! max-h-none! bg-transparent px-(--workspace-gutter)!"
     >
       <div data-slot="route-bar" className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center gap-x-2 sm:gap-x-3">
         {children}

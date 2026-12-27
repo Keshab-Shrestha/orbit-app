@@ -208,7 +208,7 @@ export function BoardPage({
     if (board.status === "loading") return <Skeleton lines={4} />;
     if (board.status === "error") return <ErrorLine onRetry={board.reload}>{board.error.message}</ErrorLine>;
     if (macDesktop) {
-      if (!visible.length) return <div className="rounded-xl border bg-card p-6">
+      if (!visible.length) return <div className="rounded-(--surface-radius) border bg-card p-6">
         <h2 className="font-semibold">{openId ? "This task is unavailable." : "No goal splits to approve"}</h2>
         <Link className="mt-2 inline-block text-sm underline" to="/orbit/work" search={{tab:"inbox"}}>Open Inbox ({waiting})</Link>
       </div>;
@@ -358,8 +358,8 @@ export function BoardPage({
       {drag ? (
         <div
           aria-hidden="true"
-          style={{ left: drag.x + 14, top: drag.y + 14 }}
-          className="orbit-glass-bar pointer-events-none fixed z-50 max-w-64 rounded-[var(--orbit-radius-md)] border border-[var(--orbit-accent)] px-3 py-2 text-[length:var(--orbit-text-caption)]"
+          style={{ left: drag.x, top: drag.y, width: drag.width }}
+          className="orbit-glass-bar pointer-events-none fixed z-50 rounded-(--surface-radius) border border-[var(--orbit-accent)] p-4 text-[length:var(--orbit-text-caption)]"
         >
           <span className="block truncate font-semibold text-[var(--orbit-fg)]">{drag.title}</span>
           {drag.over !== null && drag.over !== drag.from ? (

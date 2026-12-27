@@ -204,7 +204,7 @@ export function Agenda({
     },
   ]);
   return (
-    <section data-liquid-panel="" className="space-y-3 rounded-xl border bg-card p-3 text-xs">
+    <section data-liquid-panel="" className="space-y-3 rounded-(--surface-radius) border bg-card p-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <strong className="mr-auto text-sm">Upcoming runs · {zone}</strong>
         <button

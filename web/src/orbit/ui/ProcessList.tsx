@@ -41,11 +41,11 @@ export function ProcessList({ items, label }: { items: ProcessItem[]; label: str
     })),
   ]);
   return (
-    <ol data-slot="process-list" aria-label={label} className="divide-y rounded-xl border bg-card">
+    <ol data-slot="process-list" aria-label={label} className="divide-y divide-(--surface-border) rounded-(--surface-radius) border bg-card">
       {items.map((row, i) => (
         <li key={row.id}>
           <button
-            className="flex w-full items-center gap-3 rounded-lg p-3 text-left text-sm hover:bg-muted"
+            className="flex w-full items-center gap-3 px-(--box-padding) py-3 text-left text-sm hover:bg-muted"
             data-speech-action="local"
             onClick={row.open}
           >

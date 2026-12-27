@@ -140,29 +140,12 @@ export function LiveTeam({ agents, tasks, skills, loads, open, create }: Props) 
           <strong>
             {connected ? "Live team" : "Team offline"} · {team.length}
           </strong>
-          <select
-            aria-label="Focus team"
-            className="max-w-full rounded-lg border p-1.5"
-            value={focus}
-            onChange={(e) => {
-              setFocus(e.target.value);
-              aim("");
-            }}
-          >
-            <option value="">Entire team</option>
-            {agents.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} and reports
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-muted-foreground">
+          <span className="mr-auto text-xs text-muted-foreground">
             Solid · Reports to　 Moving · Delegation
           </span>
-        </div>
-        <div className="bt-toolbar">
           <select
-            className="min-w-0 flex-1 truncate rounded-lg border p-2"
+            className="max-w-64"
+            disabled={!queue.length}
             aria-label="Queued task"
             value={task?.id ?? ""}
             onChange={(e) => {
@@ -182,8 +165,25 @@ export function LiveTeam({ agents, tasks, skills, loads, open, create }: Props) 
               </option>
             ))}
           </select>
-          {task && (
-            <>
+          <select
+            aria-label="Focus team"
+            className="max-w-56"
+            value={focus}
+            onChange={(e) => {
+              setFocus(e.target.value);
+              aim("");
+            }}
+          >
+            <option value="">Entire team</option>
+            {agents.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} and reports
+              </option>
+            ))}
+          </select>
+        </div>
+        {task && (
+          <div className="bt-toolbar justify-start!">
               <span
                 draggable={ready}
                 onDragStart={(e) => {
@@ -200,7 +200,7 @@ export function LiveTeam({ agents, tasks, skills, loads, open, create }: Props) 
                 disabled={!ready}
                 value={recipient?.id ?? ""}
                 onChange={(e) => aim(e.target.value)}
-                className="max-w-full rounded-lg border p-1.5"
+                className="max-w-56"
               >
                 <option value="">Available agent</option>
                 {team
@@ -219,11 +219,10 @@ export function LiveTeam({ agents, tasks, skills, loads, open, create }: Props) 
               >
                 Assign{recipient ? " to " + recipient.name : ""}
               </button>
-            </>
-          )}
-        </div>
+          </div>
+        )}
         {message && <p role="status">{message}</p>}
-        <div className="relative h-[clamp(340px,53vh,670px)] overflow-hidden rounded-xl border">
+        <div className="relative h-[clamp(340px,53vh,670px)] overflow-hidden rounded-(--surface-radius) border">
           <CanvasSurface viewport={viewport} testId="live-team" layerTestId="live-team-layer">
             <svg
               className="pointer-events-none absolute left-0 top-0 overflow-visible"

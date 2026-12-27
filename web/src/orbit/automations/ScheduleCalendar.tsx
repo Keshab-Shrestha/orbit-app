@@ -232,7 +232,7 @@ export function ScheduleCalendar({
     <section
       aria-label="Schedule calendar"
       data-liquid-panel=""
-      className={macDesktop ? "@container rounded-xl border bg-card text-sm" : "@container rounded-xl border bg-card/75 text-xs"}
+      className={macDesktop ? "@container rounded-(--surface-radius) border bg-card text-sm" : "@container rounded-(--surface-radius) border bg-card text-xs"}
     >
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="mr-auto flex items-center">

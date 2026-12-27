@@ -461,7 +461,7 @@ export function ProjectFiles({
         )}
       </div>);
   if(macDesktop)return <WorkspaceStudio key={scope} {...{project,environmentId,path,tabs,open,files,editor}} preview={file=><SecondFile key={file} target={{environmentId,cwd:project.path,relativePath:file}}/>}/>;
-  return <div data-slot="project-files" className="grid grid-cols-1 overflow-hidden rounded-xl border md:grid-cols-[minmax(220px,26%)_minmax(0,1fr)]">{files}{editor}</div>;
+  return <div data-slot="project-files" className="grid grid-cols-1 overflow-hidden rounded-(--surface-radius) border md:grid-cols-[minmax(220px,26%)_minmax(0,1fr)]">{files}{editor}</div>;
 }
 function SecondFile({target}:{target:FileSaveTarget}){
  const {environmentId,cwd,relativePath}=target;

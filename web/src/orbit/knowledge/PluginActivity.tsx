@@ -25,7 +25,7 @@ export function PluginActivity({ id }: { id: string }) {
     { phrases: ["show all plugin activity"], run: showAll },
   ]);
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 text-sm" aria-label="Server activity">
+    <section className="space-y-3 rounded-(--surface-radius) border bg-card p-(--box-padding) text-sm" aria-label="Server activity">
       <h2 className="font-semibold break-words" role="status">{summary}</h2>
       {plugin && <PluginProbe api={api.plugins} servers={[plugin]} busy={false} onlyId={id} />}
       <p className="text-muted-foreground">

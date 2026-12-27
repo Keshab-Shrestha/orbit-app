@@ -266,7 +266,7 @@ export function TaskDrawer({
           </Section>
         ) : null}
         {macDesktop && task.state === "needs-you" && !holdsForSplit(goal) && (
-          <div className="rounded-xl border bg-muted/60 p-3 text-sm leading-relaxed">
+          <div className="rounded-(--surface-radius) border bg-muted/60 p-3 text-sm leading-relaxed">
             <strong className="block">{reviewing ? "Review the result" : "Permission to start"}</strong>
             {reviewing ? "Approving the work marks this task as done." : "Approve puts this task in the agent’s queue."}
             {!report && !pending && <p className="mt-1 text-muted-foreground">No report is attached. Check the run log and checkpoints for evidence.</p>}

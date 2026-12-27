@@ -16,9 +16,9 @@ export const originalOrbShader = `precision highp float;
          float vein = 6.3 * p.y + 3.1 * p.x + 1.8 * sin(p.z * 3.2 + t);
          float band = 0.5 + 0.5 * sin(vein);
          float tint = smoothstep(-0.65, 0.95, p.x + 0.45 * sin(vein * 0.57));
-         vec3 deep = mix(vec3(0.012,0.06,0.18), vec3(0.13,0.028,0.25), tint);
-         vec3 dye = mix(vec3(0.025,0.78,0.92), vec3(0.93,0.33,0.75), tint);
-         vec3 body = mix(deep, vec3(0.22,0.21,0.77), band * 0.76);
+         vec3 deep = mix(vec3(0.006,0.045,0.15), vec3(0.045,0.030,0.21), tint);
+         vec3 dye = mix(vec3(0.02,0.80,0.94), vec3(0.54,0.43,1.0), tint);
+         vec3 body = mix(deep, mix(vec3(0.03,0.27,0.66), vec3(0.19,0.17,0.74), tint), band * 0.76);
          body = mix(body, dye, smoothstep(0.50, 1.0, band));
          // Thin pearl seams follow the broad pigment folds.
          float seam = pow(max(0.0, cos(vein - 0.64)), 48.0);
@@ -30,7 +30,7 @@ export const originalOrbShader = `precision highp float;
          vec2 plane = vUv * 2.75;
          float r = length(plane) / 2.08;
          float hue = smoothstep(-0.65, 0.65, vUv.x - vUv.y * 0.38);
-         vec3 glow = mix(vec3(0.025,0.69,0.99),vec3(0.57,0.25,0.98),hue);
+         vec3 glow = mix(vec3(0.025,0.69,0.99),vec3(0.44,0.32,1.0),hue);
          float haze = 0.27 * exp(-abs(r - 0.92) * 6.0) * (1.0 - smoothstep(1.07, 1.31, r));
          gl_FragColor = vec4(glow * haze, haze);
 
@@ -43,6 +43,8 @@ export const originalOrbShader = `precision highp float;
          vec3 normal = (vec3(0.0, 0.0, uDist) + ray * (-uDist * ray.z - depth)) / radius;
          vec3 local = normal * mat3(uView);
          vec3 ink = marble(local, uTime * 0.18);
+         // On a light page the deep pigment turns to pale glass, so the notes stay readable.
+         ink = mix(mix(vec3(0.74,0.86,1.0), ink, 0.42), ink, uDark);
          float rim = 1.0 - clamp(depth / radius, 0.0, 1.0);
          vec3 reflection = reflect(ray, normal);
          float highlight = max(0.0, dot(reflection, normalize(vec3(-0.65,0.68,0.31))));
@@ -56,7 +58,7 @@ export const originalOrbShader = `precision highp float;
 export const orbEdits = [
   ["uTime * 0.18", "uTime * 0.09"],
   ["0.61 * seam + 0.19 * silk", "0.40 * seam + 0.11 * silk"],
-  ["0.93,0.33,0.75", "0.52,0.48,0.94"],
+  ["0.54,0.43,1.0", "0.40,0.46,0.90"],
 ] as const;
 export const quietOrbShader = orbEdits.reduce<string>(
   (source, [from, to]) => source.replace(from, to),

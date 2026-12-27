@@ -283,7 +283,7 @@ export function ComputerSettingsPanel() {
           {(data) => (
             // Keyed by the saved values, so the form shows what is stored after a save.
             <>
-              <div className="rounded-xl border bg-card p-3 text-sm">
+              <div className="rounded-(--surface-radius) border bg-card p-3 text-sm">
                 <strong>{data.settings.enabled && data.settings.liveInput ? "App control enabled" : "App control off"}</strong>
                 <p className="mt-1 text-muted-foreground">{data.status.activeSession ? "Session active" : "No active session"} · Halt with <kbd>⌃ ⌥ Esc</kbd></p>
               </div>

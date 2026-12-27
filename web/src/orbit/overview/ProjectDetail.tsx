@@ -162,7 +162,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         </Card>
       </Section>
 
-      <details className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-medium">Manage project · Archive or remove</summary>
+      <details className="rounded-(--surface-radius) border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Manage project · Archive or remove</summary>
         <Card className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
             {project.archived

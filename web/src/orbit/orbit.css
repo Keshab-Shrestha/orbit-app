@@ -46,7 +46,7 @@
   /* Radii scale: crisp Mac geometry */
   --orbit-radius-sm: 8px;
   --orbit-radius-md: 12px;
-  --orbit-radius-lg: 14px;
+  --orbit-radius-lg: var(--surface-radius);
   --orbit-radius-xl: 20px;
 
   /* Ambient elevation + crisp rim highlights */
@@ -289,7 +289,7 @@ html[data-glass="on"] .orbit-glass-bar {
   background-size: 8px 8px, 100% 100%;
 }
 [data-lane]:not([data-drop]) {
-  background-color: color-mix(in srgb, var(--card) 68%, transparent);
+  background-color: color-mix(in srgb, var(--card) var(--orbit-card-alpha, 96%), transparent);
 }
 
 :root[data-orbit-density="compact"] {
@@ -450,7 +450,7 @@ html.dark[data-theme-id="orbit-void"] {
 [data-board-lanes][data-view="goals"] [data-slot="goal-card"] {
   padding: 16px 18px;
   gap: 10px;
-  border-radius: 14px;
+  border-radius: var(--surface-radius);
   background: color-mix(in srgb, var(--card) 92%, transparent);
   border: 1px solid var(--orbit-border-subtle);
   box-shadow: inset 0 1px var(--orb-shine);
@@ -488,9 +488,8 @@ html.dark[data-theme-id="orbit-void"] {
 }
 .memory-bar {
   z-index: 4;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 12px;
+  right: 12px;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -518,14 +517,14 @@ html.dark[data-theme-id="orbit-void"] {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.memory-drawer { left: 12px; }
-.memory-world [aria-label="Memory details"] { right: 12px; }
+.memory-drawer, .memory-world [aria-label="Memory details"] { right: 12px; }
 .memory-drawer > details { padding: 0; border: none; }
 .memory-search #brain-hits { position: static; max-height: 28dvh; }
 .memory-search select { max-width: 100%; }
 .memory-search [data-liquid-panel] > div:first-child { flex-basis: 100%; }
 [data-orbit-page="memory"] .app-content-surface:has(.memory-world) { container-type: inline-size; }
 @container (max-width: 730px) {
+  .orbit-memory-hint { bottom: 4rem; }
   .memory-bar > button > span { display: none; }
   .memory-bar > button { width: 34px; padding: 0; }
 }
@@ -541,10 +540,12 @@ html.dark[data-theme-id="orbit-void"] {
   display: grid;
   gap: 14px;
 }
-.memory-drawer[data-memory-panel="filters"] :is(select, input[type="date"]) {
+.memory-drawer[data-memory-panel="filters"] input[type="date"] {
   padding: 7px;
   border: 1px solid var(--orbit-border);
   border-radius: 8px;
   background: var(--orbit-card-bg);
 }
 .memory-drawer [hidden] { display: none !important; }
+/* The view tabs belong to the page title. The search keeps the far edge. */
+[data-orbit-page="automations"] [data-slot="route-title"] { flex-grow: 0; margin-inline-end: 0.75rem; }

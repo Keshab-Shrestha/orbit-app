@@ -28,9 +28,11 @@ function MenuPopup({
   collisionAvoidance,
   anchor,
   keepMounted = false,
+  container,
   width = "default",
   ...props
 }: MenuPrimitive.Popup.Props & {
+  container?: MenuPrimitive.Portal.Props["container"];
   align?: MenuPrimitive.Positioner.Props["align"];
   sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
   alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
@@ -41,7 +43,7 @@ function MenuPopup({
   width?: "default" | "content";
 }) {
   return (
-    <MenuPrimitive.Portal keepMounted={keepMounted}>
+    <MenuPrimitive.Portal container={container} keepMounted={keepMounted}>
       <MenuPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

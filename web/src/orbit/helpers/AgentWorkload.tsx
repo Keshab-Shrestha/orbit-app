@@ -91,7 +91,7 @@ export function AgentWorkload({
   ]);
   return (
     <section data-workload="" aria-label="Agent workload" className="space-y-4 text-xs">
-      <div className="grid grid-cols-3 divide-x rounded-xl border bg-card/70 py-4">
+      <div className="grid grid-cols-3 divide-x rounded-(--surface-radius) border bg-card py-4">
         {totals.map(([label, count]) => (
           <div key={label} className="px-4">
             <div className="text-muted-foreground">{label}</div>
@@ -115,7 +115,7 @@ export function AgentWorkload({
               : "No recorded task runs yet."}
       </p>
       {!!active.length && (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card/70">
+        <ul className="divide-y overflow-hidden rounded-(--surface-radius) border bg-card">
           {active.map(({ agent, load, recent, current, waiting, queued }) => (
             <li key={agent.id}>
               <div className="flex items-center gap-4 p-3">

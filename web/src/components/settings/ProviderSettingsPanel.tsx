@@ -1054,7 +1054,7 @@ export function EnvironmentProviderSettings({
         ) : null}
         <SettingsGroup divided={false} className="overflow-hidden">
           <div className="divide-y divide-border/50">
-            {macDesktop && <div className="bt-options px-3">
+            {macDesktop && <div className="bt-options px-(--box-padding)">
               <input type="search" className="min-w-0 flex-1 bg-transparent py-1" placeholder="Filter providers and accounts" value={providerFilter} aria-label="Filter providers and accounts" onChange={e=>filterProviders(e.target.value)}/>
               <span role="status" className="text-xs text-muted-foreground">{matchingRows.length} of {rows.length} · {environmentLabel}</span>
             </div>}
@@ -1068,7 +1068,7 @@ export function EnvironmentProviderSettings({
                 {canAddProvider ? (
                   <button
                     type="button"
-                    className="flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted/25 hover:text-foreground focus-visible:bg-muted/25 focus-visible:text-foreground sm:px-4"
+                    className="flex w-full cursor-pointer items-center gap-3 px-(--box-padding) py-3 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted/25 hover:text-foreground focus-visible:bg-muted/25 focus-visible:text-foreground"
                     onClick={() => setIsAddInstanceDialogOpen(true)}
                   >
                     <PlusIcon className="size-4 shrink-0" />

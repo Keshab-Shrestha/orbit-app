@@ -31,6 +31,13 @@ const loadProjects = (api: OrbitApi) => Promise.all([api.projects.list(), api.wo
 /** Shown when the service has no workspace at all. */
 export const WORKSPACE_NOT_CONNECTED = "Workspace: not connected yet";
 
+/** Two projects can share a name. The parent folder then tells them apart. */
+function projectLabel(project: Project, all: ReadonlyArray<Project>): string {
+  const isShared = all.some((other) => other.id !== project.id && other.name === project.name);
+  const parent = project.path.split("/").filter(Boolean).at(-2);
+  return isShared && parent ? `${project.name} · ${parent}` : project.name;
+}
+
 type TabId = "files" | "changes" | "git" | "terminal" | "browser";
 
 function ProjectWorkspace({ project, readOnly, history }: { history: boolean; readonly project: Project; readonly readOnly: boolean }) {
@@ -198,7 +205,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
                 <label className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   Project
                   <SelectBox className="min-w-0 max-w-56" value={project.id} onChange={(event) => selectProject(event.target.value)}>
-                    {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    {usable.map((p) => <option key={p.id} value={p.id} title={p.path.replace(/^\/(?:Users|home)\/[^/]+/, "~")}>{projectLabel(p, usable)}</option>)}
                   </SelectBox>
                 </label>
               </Card>

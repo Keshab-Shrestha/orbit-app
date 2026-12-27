@@ -1,9 +1,11 @@
+import { LayoutGrid } from "lucide-react";
 import { useSyncExternalStore, useState, useRef } from "react";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useOrbitQuery, type OrbitApi } from "../api";
 import { useVoiceActions } from "../voice/voiceActions";
 import { openActivity } from "./activity";
 import { Button } from "../../components/ui/button";
+import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popover";
 
 const load = (api: OrbitApi) => Promise.all([api.tasks.list(), api.agents.list()]);
 export const reports = ["Blocked agents", "Failed assignments"] as const;
@@ -48,7 +50,7 @@ function useSlots() {
 export function ReportManager() {
   const active = useSlots();
   const [message, set] = useState("");
-  const panel = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   function update(id: string, enable: boolean) {
     if (JSON.stringify(active) !== JSON.stringify(parseSlots(read())))
       return "Review the latest widget settings.";
@@ -67,7 +69,7 @@ export function ReportManager() {
     {
       phrases: ["manage widgets"],
       run: () => {
-        if (panel.current) panel.current.open = true;
+        setOpen(true);
         return active.join(", ") || "No additional widgets enabled.";
       },
     },
@@ -83,9 +85,13 @@ export function ReportManager() {
     ),
   ]);
   return (
-    <details ref={panel} className="rounded-xl border px-3 py-2 text-xs">
-      <summary className="cursor-pointer">Widgets · {active.length} enabled</summary>
-      <p className="py-2 text-muted-foreground">
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className="bt-action">
+        <LayoutGrid aria-hidden size={14} />
+        Widgets{active.length > 0 ? " · " + active.length : ""}
+      </PopoverTrigger>
+      <PopoverPopup align="end" className="orbit-solid-popover w-88 max-w-[calc(100vw-2rem)] text-xs">
+      <p className="pb-2 text-muted-foreground">
         Version 1 · Read existing primary machine task and agent summaries. Applies to all projects
         on this device. Manage Home separately in Studio.
       </p>
@@ -111,7 +117,8 @@ export function ReportManager() {
         </div>
       ))}
       <p role="status">{message}</p>
-    </details>
+      </PopoverPopup>
+    </Popover>
   );
 }
 export function ReportSlot({ slot, machine }: { slot: Slot; machine: string | null }) {
@@ -197,7 +204,7 @@ export function TaskWidget({
         ],
   );
   return (
-    <section className="rounded-xl border bg-muted/20 p-3 text-xs" aria-label={report}>
+    <section className="rounded-(--surface-radius) border bg-muted/20 p-3 text-xs" aria-label={report}>
       <h3 className="font-semibold">
         {report}
         {query.status === "ready" ? " · " + rows.length : ""}

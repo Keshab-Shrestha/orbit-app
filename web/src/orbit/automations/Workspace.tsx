@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import { TimelineButton } from "../automations/ExecutionTimeline";
 import { WorkflowStudio } from "./WorkflowStudio";
 import { macDesktop } from "../../lib/macDefaults";
@@ -398,7 +399,8 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
             {problem}
           </p>
         ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+          <RunStrip timeline={macDesktop&&!simulated?<TimelineButton workflow={workflowId??""}/>:null} rows={toRunRows(selected, runRows)} loading={runRows.length === 0 && (history.status === "loading" || (!simulated && board.status === "loading"))} />
           <span className="min-w-0 break-words">
             Runs on <strong className="font-medium text-foreground">{machine?.label ?? (simulated ? "Preview" : "the primary environment")}</strong>
             {runnerAvailable === false && selected.kind === "workflow" ? " · Workflow runner unavailable" : ""}
@@ -422,11 +424,10 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
             <span>{execution.paused ? "Scheduling paused" : "Claimed steps can finish"}</span>
             <Button size="xs" variant="outline" disabled={changing} onClick={()=>void controlRun().then(message=>setProblem(message.startsWith("Could")?message:null))}>{label}</Button>
           </div>}
-          {environmentId && <Link to="/orbit/work" search={{ tab: "runs", machine: environmentId }} className="underline underline-offset-4">
-            Machine run history
+          {environmentId && <Link to="/orbit/work" search={{ tab: "runs", machine: environmentId }} className="bt-action shrink-0">
+            <History aria-hidden size={14}/>Machine run history
           </Link>}
-        </div>
-        <RunStrip timeline={macDesktop&&!simulated?<TimelineButton workflow={workflowId??""}/>:null} rows={toRunRows(selected, runRows)} loading={runRows.length === 0 && (history.status === "loading" || (!simulated && board.status === "loading"))} />
+        </footer>
       </div>
     </div>
   );

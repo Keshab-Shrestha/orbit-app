@@ -76,7 +76,7 @@ export function BackgroundActivity({ threads, selected, hideEmpty = false, compa
   if ((compact || hideEmpty) && !rows.length) return null;
   return <Section title="Background activity" icon={<Activity aria-hidden className="size-4" />}
     action={compact && <Link className="text-sm underline" to="/orbit/fleet">Open Activity</Link>}>
-    <div data-liquid-panel="" className="overflow-hidden rounded-xl border bg-card">
+    <div data-liquid-panel="" className="overflow-hidden rounded-(--surface-radius) border bg-card">
       <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{summary}</p>
       <ol start={start + 1} className="divide-y">{shown.map((row, index) => {
         const content = <>

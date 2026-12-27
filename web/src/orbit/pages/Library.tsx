@@ -1,5 +1,6 @@
 import { macDesktop } from "../../lib/macDefaults";
 import { ReportManager } from "../overview/TaskWidget";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { LibrarySearch } from "./LibrarySearch";
 import { LIBRARY_TABS, PageTabs, type LibraryTab } from "../pageTabs";
@@ -24,13 +25,33 @@ export function LibraryPage({
   const match = macDesktop ? item : selection?.tab === tab ? selection.id : undefined;
   const tabs = (
     <>
-      {!macDesktop && <ReportManager />}
-      <details className="text-sm" open={open} onToggle={(e) => show(e.currentTarget.open)}>
-        <summary className="cursor-pointer text-muted-foreground">
-          {macDesktop
-            ? "Browse all · Search, collections and usage"
-            : "Search all library sections"}
-        </summary>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="mr-auto">
+          <PageTabs
+            label="Library sections"
+            tabs={LIBRARY_TABS}
+            active={tab}
+            onChange={(tab) => {
+              select(null);
+              onTab(tab);
+            }}
+          />
+        </div>
+        <button
+          type="button"
+          className="bt-action"
+          aria-expanded={open}
+          aria-controls="library-search"
+          title="Search, collections and usage"
+          onClick={() => show(!open)}
+        >
+          <Search aria-hidden size={14} />
+          {macDesktop ? "Browse all" : "Search all library sections"}
+        </button>
+        <ReportManager />
+      </div>
+      {/* The search stays mounted, so its voice actions work while the panel is closed. */}
+      <div id="library-search" hidden={!open}>
         <LibrarySearch
           expanded={macDesktop && open}
           reveal={() => show(true)}
@@ -40,7 +61,7 @@ export function LibraryPage({
             onTab(tab, macDesktop ? id : undefined);
           }}
         />
-      </details>
+      </div>
       {match && (
         <button
           className="self-start text-xs underline"
@@ -51,21 +72,6 @@ export function LibraryPage({
         >
           Showing library match · Show all
         </button>
-      )}
-      <PageTabs
-        label="Library sections"
-        tabs={LIBRARY_TABS}
-        active={tab}
-        onChange={(tab) => {
-          select(null);
-          onTab(tab);
-        }}
-      />
-      {macDesktop && (
-        <details className="self-end text-sm">
-          <summary className="cursor-pointer">Widgets</summary>
-          <ReportManager />
-        </details>
       )}
     </>
   );

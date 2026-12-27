@@ -285,7 +285,7 @@ function Primary({
   ]);
   return (
     <details
-      className="rounded-xl border bg-card/50 p-3 text-sm"
+      className="rounded-(--surface-radius) border border-(--surface-border) bg-card px-(--box-padding) py-3 text-sm"
       open={open}
       onToggle={(e) => {
         setOpen(e.currentTarget.open);

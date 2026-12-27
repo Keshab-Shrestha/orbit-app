@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useVoiceActions } from "../voice/voiceActions";
 
+const SETTLED_AFTER_MS = 4000;
+
 export function StudioReady() {
   const trial = (window as Window & { __orbitInstallTrial?: boolean }).__orbitInstallTrial === true;
   const [reported, setReported] = useState(false);
+  const [isSettled, setIsSettled] = useState(false);
   const status = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!trial) return;
@@ -37,6 +40,12 @@ export function StudioReady() {
       window.clearTimeout(layoutCheck);
     };
   }, [trial]);
+  // A confirmed start needs no permanent label over the page. The voice action still reads it.
+  useEffect(() => {
+    if (!reported) return;
+    const timer = window.setTimeout(() => setIsSettled(true), SETTLED_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [reported]);
   const label = document.querySelector('meta[name="orbit-studio-build"]')?.getAttribute("content");
   const version = trial
     ? (label ? "Orbit Lab · Disposable profile · " : "") +
@@ -60,7 +69,7 @@ export function StudioReady() {
       <div
         ref={status}
         role="status"
-        className="pointer-events-none fixed bottom-3 left-1/2 z-50 w-max max-w-[95vw] -translate-x-1/2 rounded-xl border bg-background px-3 py-1 text-xs shadow-lg"
+        className={`pointer-events-none fixed bottom-3 left-1/2 z-50 w-max max-w-[95vw] -translate-x-1/2 rounded-xl border bg-background px-3 py-1 text-xs shadow-lg transition-opacity duration-300 ${isSettled ? "opacity-0" : ""}`}
       >
         {version}
       </div>

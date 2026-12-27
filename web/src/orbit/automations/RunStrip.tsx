@@ -23,7 +23,7 @@ export interface RunStripProps {
   readonly timeline?: import("react").ReactNode;
 }
 
-/** The last five runs, newest first, along the bottom of the canvas. */
+/** The last five runs, newest first, in the footer of the canvas. */
 export function RunStrip({ rows, timeline, loading = false }: RunStripProps) {
   const shown = rows.slice(0, RUN_ROWS);
   const status=(row:RunRow)=>row.result==="active"?"In progress":row.result==="skipped"&&row.cancelledSteps?.length?"Cancelled":row.error&&row.result==="skipped"?"Missed":RESULT_WORD[row.result];
@@ -33,9 +33,9 @@ export function RunStrip({ rows, timeline, loading = false }: RunStripProps) {
   return (
     <section
       aria-label="Run history"
-      className="flex min-h-11 shrink-0 items-center gap-4 border-t border-[var(--orbit-border)] px-4 py-2"
+      className="flex min-w-0 flex-1 basis-80 items-center gap-3"
     >
-      <h3 className="shrink-0 text-[length:var(--orbit-text-caption)] font-medium uppercase tracking-wide text-[var(--orbit-fg-2)]">
+      <h3 className="shrink-0 text-[length:var(--orbit-text-body)] font-medium text-foreground">
         Runs
       </h3>
       {timeline}

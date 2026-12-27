@@ -118,7 +118,7 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
     #root:has(.orbit-sky, [data-slot="background-image"]) {
       --reading-tint-alpha: 44%;
       --sidebar-wallpaper-alpha: 68%;
-      --orbit-card-alpha: 76%;
+      --orbit-card-alpha: 96%;
     }
     #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-reading-conversation] {
       background-color: transparent;

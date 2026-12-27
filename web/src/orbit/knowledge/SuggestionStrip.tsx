@@ -134,7 +134,7 @@ export function FactComparison({ text, saved }: { text: string; saved: readonly 
   ]);
   if (!ready || !text.trim()) return null;
   return (
-    <section data-review-commands="memory" className="space-y-2 rounded-xl border border-border p-3 text-xs">
+    <section data-review-commands="memory" className="space-y-2 rounded-(--surface-radius) border bg-card border-(--surface-border) p-3 text-xs">
       <h3 className="font-medium">
         {matches[0]?.exact ? "Same text already saved" : "Related facts and notes"}
       </h3>

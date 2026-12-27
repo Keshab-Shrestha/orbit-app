@@ -561,7 +561,7 @@ export function WorkspaceStudio({
         />
       )}
       <FileActivity {...{ project, environmentId, open }} />
-      <div data-slot="project-files" className="bt-studio-grid overflow-hidden rounded-xl border">
+      <div data-slot="project-files" className="bt-studio-grid overflow-hidden rounded-(--surface-radius) border">
         <div className="min-w-0 overflow-hidden" hidden={prefs.collapsed}>
           {files}
         </div>

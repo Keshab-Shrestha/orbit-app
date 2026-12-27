@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import {DecisionQueue} from "../inbox/DecisionQueue";
 import {OperationLink} from "../automations/OperationProgress";
 import { TimelineButton } from "../automations/ExecutionTimeline";
@@ -133,7 +134,7 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
             : <RepliesView data={[data[1], data[2]] as RepliesData} api={api} embedded />
         }
       </QueryView>
-      <details id="improvement-review" className="scroll-mt-4 rounded-xl border bg-card px-4 py-3"
+      <details id="improvement-review" className="scroll-mt-4 rounded-(--surface-radius) border bg-card px-4 py-3"
         open={learningOpen} onToggle={(event) => setLearningOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer text-sm font-medium">
           Learning &amp; improvements{improvementsWaiting > 0 ? ` · ${improvementsWaiting} to review` : ""}
@@ -152,10 +153,10 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
   return (
     <OrbitPage title={macDesktop ? "Inbox" : meta.label} description={macDesktop?"Decisions, automatic retries and recent results.":DESCRIPTION} pageId={meta.id} tabs={tabs}>
       {macDesktop && hash && hash !== "improvement-review" && <span hidden data-inbox-review="" />}
-      {macDesktop && inbox.status==="ready" && <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-        <span className="text-muted-foreground">Primary machine · {inbox.decisions.later.length} snoozed</span>
-        <div className="ml-auto"><TimelineButton inbox/></div>
-        <Link className="underline" to="/orbit/work" search={{tab:"runs"}}>Run history</Link>
+      {macDesktop && inbox.status==="ready" && <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+        <span className="mr-auto text-muted-foreground">Primary machine · {inbox.decisions.later.length} snoozed</span>
+        <TimelineButton inbox/>
+        <Link className="bt-action shrink-0" to="/orbit/work" search={{tab:"runs"}}><History aria-hidden size={14}/>Run history</Link>
       </div>}
       {inbox.status === "loading" ? <LoadState>Loading what needs you…</LoadState> : null}
       {inbox.status === "error" ? <ErrorLine onRetry={inbox.reload}>{`Could not load what needs you. ${inbox.loadError ?? ""}`.trim()}</ErrorLine> : null}
@@ -196,7 +197,7 @@ function TaskSection({ title, tasks, agents, onPick }: { readonly title: string;
   if (tasks.length === 0) return null;
   return (
     <Section title={`${title} (${tasks.length})`}>
-      <ul className={macDesktop ? "divide-y rounded-xl border bg-card px-4" : "flex flex-col gap-2"}>
+      <ul className={macDesktop ? "divide-y rounded-(--surface-radius) border bg-card px-4" : "flex flex-col gap-2"}>
         {tasks.map((task) => (
           <li key={task.id}>
             <button type="button" aria-current={selected === task.id || undefined} onClick={() => onPick(task)} className="w-full cursor-pointer rounded-lg px-2 text-left hover:bg-muted aria-current:bg-muted">

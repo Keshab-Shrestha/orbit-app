@@ -91,8 +91,8 @@ export function OrbitPage({ title, description, toolbar, tabs, pageId, width = "
           <RouteTitle title={title} icon={Icon} description={description} />
           {toolbar && <RouteToolbar>{toolbar}</RouteToolbar>}
         </RouteSurfaceHeader>
-        <div ref={scroll} className={`min-h-0 overflow-y-auto motion-safe:scroll-smooth px-3 pt-4 sm:px-5 ${canvas ? "max-h-[40%] flex-none pb-3" : "flex-1 pb-8"}`}>
-          <div className={`orbit-page-enter mx-auto flex w-full ${widthClass} flex-col gap-5`}>
+        <div ref={scroll} className={`min-h-0 overflow-y-auto motion-safe:scroll-smooth px-(--workspace-gutter) pt-(--section-gap) ${canvas ? "max-h-[40%] flex-none pb-3" : "flex-1 pb-(--workspace-gutter)"}`}>
+          <div className={`orbit-page-enter mx-auto flex w-full ${widthClass} flex-col gap-(--section-gap)`}>
             {tabs}
             {children}
           </div>

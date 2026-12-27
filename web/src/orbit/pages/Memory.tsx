@@ -114,7 +114,7 @@ function MemoryFactsTab() {
   return (
     <>
       <div className={macDesktop ? "grid min-w-0 grid-cols-1 gap-3" : "mx-auto grid w-full max-w-[1180px] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,28%)]"}>
-        <div data-liquid-panel="" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-background/90 p-4 sm:p-5">
+        <div data-liquid-panel="" className="flex min-w-0 flex-col gap-4 rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding)">
           {macDesktop&&<><SharedMemory query={review.term}/><PlanningMemory/></>}
           <SuggestionStrip
             saved={rows}
@@ -209,7 +209,7 @@ function MemoryFactsTab() {
                   {search.trim() === "" ? "No facts or notes of this kind." : `Nothing matches "${search.trim()}".`}
                 </p>
               ) : (
-                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-foreground/2 px-3">
+                <ul className="divide-y divide-border overflow-hidden rounded-(--surface-radius) border border-(--surface-border) bg-foreground/2 px-3">
                   {kept.map((fact) => (
                     <FactRow
                       key={fact.id}
@@ -246,7 +246,7 @@ function MemoryFactsTab() {
             </Section>
           ) : null}
         </div>
-        <aside data-liquid-panel="" aria-label="Memory overview" className="overflow-hidden rounded-2xl border border-border bg-background/90">
+        <aside data-liquid-panel="" aria-label="Memory overview" className="overflow-hidden rounded-(--surface-radius) border border-(--surface-border) bg-card">
           <div className="flex items-center gap-2 px-4 pt-4 font-semibold"><BookOpen className="size-4" aria-hidden="true" />{macDesktop ? "Kept records" : "Memory overview"}</div>
           <dl className="grid grid-cols-3 gap-2 px-4 py-4">
             {(["fact", "note", "episode"] as const).map((kind) => (

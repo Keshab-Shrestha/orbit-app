@@ -405,7 +405,7 @@ export function HomeView({
     <>
       {toolbarHost ? createPortal(controls, toolbarHost) : controls}
       {lowSpace && (
-        <aside role="status" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs">
+        <aside role="status" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-(--surface-radius) border border-(--surface-border) bg-muted/30 px-3 py-2 text-xs">
           <strong className="text-[var(--orbit-warn)]">Low storage</strong>
           <span className="text-muted-foreground">{warning}</span>
         </aside>
@@ -428,7 +428,7 @@ export function HomeView({
               </p>
               {lowSpace && <p className="text-xs text-[var(--orbit-warn)]">{warning}</p>}
               {next && (
-                <section aria-label="Suggested next action" className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+                <section aria-label="Suggested next action" className="flex flex-wrap items-center gap-3 rounded-(--surface-radius) border border-(--surface-border) bg-muted/30 p-3">
                   <div className="min-w-0 flex-1 basis-52">
                     <h3 className="text-xs font-medium text-[var(--orbit-live)]">Suggested next action</h3>
                     <p className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">{next.title}</p>
@@ -560,7 +560,7 @@ export function DashboardPage() {
   ];
   const lastSeen=workers.lastContact?new Date(workers.lastContact).toLocaleTimeString():"";
   const healthSummary=available?"Primary machine. "+available.length+" workers. "+health.map(h=>h.label+" "+h.count).join(". ")+". Updated "+lastSeen:"Worker status unavailable.";
-  const workerHealth=<section className="space-y-3 rounded-xl border bg-muted/20 p-4" aria-label="Worker health">
+  const workerHealth=<section className="space-y-3 rounded-(--surface-radius) border bg-muted/20 p-(--box-padding)" aria-label="Worker health">
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>Worker health</strong>
       <Link to="/orbit/fleet" hash="processes" className="underline underline-offset-4">Find a process</Link></div>
     <p className="text-xs text-muted-foreground">{available?available.length+" workers · Primary machine · "+lastSeen:"Worker status unavailable"}</p>

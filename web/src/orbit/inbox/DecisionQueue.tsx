@@ -105,7 +105,7 @@ function DecisionRow({
               ? "Approval permits the selected action within the scope shown. Declining blocks the request."
               : "Respond in the original conversation below."}
           </p>
-          <div className="flex h-[min(65vh,650px)] flex-col overflow-hidden rounded-xl border p-2">
+          <div className="flex h-[min(65vh,650px)] flex-col overflow-hidden rounded-(--surface-radius) border p-2">
             <Reply
               environment={env}
               thread={thread}

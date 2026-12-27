@@ -10,8 +10,6 @@
         --lens-body: color-mix(in srgb,
           color-mix(in srgb, var(--foreground) 2%, var(--background)) var(--glass-opacity),
           transparent);
-        --lens-quiet: linear-gradient(145deg,light-dark(#ffffff70,#ffffff06),transparent 50%);
-        --lens-inset: inset 0 1px 0 light-dark(#ffffffc0,#ffffff0c);
         --lens-bevel:
           inset 0 1px 0 var(--lens-light), inset 1px 0 1px #ffffff0a, inset 0 -1px 1px #9bbcf715,
           0 12px 30px -18px #0006;
@@ -49,20 +47,13 @@
           inset 0 0 0 1px var(--lens-edge),
           inset 0 1px 0 var(--lens-light);
       }
-      /* One light source per hovered plane. Nested surfaces reset the coordinates. */
+      /* Glass is for chrome and floating layers. Boxes stay flat, so glass never stacks on glass. */
       html[data-glass="on"]
         :is(
-          [data-liquid-panel],
-          [data-slot="orbit-card"],
-          [data-slot="settings-group"],
-          [data-slot="orbit-empty-state"],
-          [data-slot="process-list"],
-          [data-slot="project-files"],
           [data-slot="workspace-header"],
           [data-slot="orbit-rail"],
           [data-slot="sidebar-inner"],
           [data-slot="composer-host"],
-          [data-lane]:not([data-drop]),
           .phone-dock,
           .phone-capture,
           [data-slot$="-popup"]:not([data-slot="tooltip-popup"])
@@ -80,52 +71,15 @@
         border-color: var(--lens-edge);
       }
       html[data-glass="on"]
-        [data-slot="sidebar-inset"]
         :is(
-          [data-liquid-panel],
-          [data-slot="orbit-card"],
-          [data-slot="settings-group"],
-          [data-slot="orbit-empty-state"],
-          [data-slot="process-list"],
-          [data-slot="project-files"],
-          [data-lane]:not([data-drop])
-        ) {
-        background-color: var(--lens-body);
-        box-shadow: var(--lens-inset);
-        border-radius: 12px;
-        --lens-film: var(--lens-quiet);
-      }
-      html[data-glass="on"] :is([data-slot="settings-group"],[data-slot="task-card"],[data-artifact-card]) {
-        --lens-film: var(--lens-quiet);
-      }
-      html[data-glass="on"] [data-slot="sidebar-inset"] :is([data-testid="orchestration-graph"],[data-slot="orbit-empty-state"]) {
-        border-radius: 18px;
-        box-shadow: var(--lens-bevel);
-        background-color: color-mix(in srgb,var(--card) calc(var(--glass-opacity) * .65),transparent);
-      }
-      /* Frost groups, not every row in long lists. */
-      html[data-glass="on"]
-        :is(
-          [data-liquid-panel]:not(article),
-          [data-slot="orbit-card"],
-          [data-slot="orbit-empty-state"],
-          [data-slot="settings-group"],
           [data-slot="workspace-header"],
           [data-slot="sidebar-inner"],
           [data-slot="orbit-rail"],
-          [data-slot="process-list"],
-          [data-lane]:not([data-drop]),
           .phone-dock,
           .phone-capture
         ) {
         -webkit-backdrop-filter: var(--lens-frost);
         backdrop-filter: var(--lens-frost);
-      }
-      html[data-glass="on"] :is([data-slot="orbit-card"],[data-liquid-panel],[data-slot$="-popup"],[data-lane])
-          :is([data-slot="orbit-card"],[data-liquid-panel],[data-slot="settings-group"],[data-slot="orbit-empty-state"],[data-slot="process-list"]) {
-        box-shadow: none;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
       }
       html[data-glass="on"]
         [data-sidebar-layout="rail"]
@@ -138,15 +92,11 @@
       }
       html[data-glass="on"]
         :is(
-          [data-slot="task-card"],
-          .orbit-assignment,
           .orbit-fleet-root,
           .orbit-fleet-node > button,
-          [data-artifact-card],
           .orbit-player,
           [data-slot="tabs-list"],
-          [data-slot="voice-input-pill"],
-          [data-slot="project-files"] > div:first-child
+          [data-slot="voice-input-pill"]
         ) {
         background-image: var(--lens-film);
         background-color: var(--lens-body);
@@ -173,20 +123,9 @@
         [data-slot="composer-host"]:not(:focus-within) {
         box-shadow: var(--lens-bevel);
       }
-      html[data-glass="on"]
-        :is(
-          [data-button-tone="outline"],
-          [data-button-tone="secondary"],
-          [data-button-tone="chrome-outline"],
-          [data-slot="select-trigger"],
-          .orbit-page-emblem
-        ) {
+      html[data-glass="on"] .orbit-page-emblem {
         background-image: var(--lens-film);
         border-color: var(--lens-edge);
-      }
-      html[data-glass="on"]
-        :is([data-slot="input"], [data-slot="input-control"]):not(:focus-within) {
-        background-image: linear-gradient(180deg, #0001, transparent);
       }
 
       html[data-glass="on"] :is([data-file-browser-panel], [data-preview-panel-mode="inline"]) {
@@ -197,20 +136,12 @@
         background-color: transparent;
         box-shadow: inset 0 1px 0 var(--lens-light);
       }
-      html[data-glass="on"] [data-slot="dialog-popup"] [data-slot="settings-group"] {
-        background-color: var(--lens-body);
-        box-shadow: var(--lens-inset);
-      }
       html[data-glass="on"]
         :is(
           [data-slot="orbit-rail"],
           [data-slot="workspace-header"],
           [data-slot="sidebar-inner"],
-          [data-slot="composer-host"],
-          [data-slot="settings-group"],
-          [data-slot="orbit-empty-state"],
-          [data-slot="orbit-card"],
-          [data-liquid-panel]
+          [data-slot="composer-host"]
         ) {
         background-clip: padding-box;
       }

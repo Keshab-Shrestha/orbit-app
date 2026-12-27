@@ -121,7 +121,7 @@ export function ProjectsPage() {
                     description="Add a folder or a clone URL above. Chats can then work inside it."
                   />
                 ) : (
-                  <div data-liquid-panel="" className="divide-y divide-border/70 rounded-xl border border-border bg-card/85 p-1 shadow-xs">
+                  <div data-liquid-panel="" className="divide-y divide-border/70 rounded-(--surface-radius) border border-(--surface-border) bg-card p-1">
                     {shown.map((project) => (
                       <ProjectCard key={project.id} project={project} now={now} onOpen={setOpenId} />
                     ))}

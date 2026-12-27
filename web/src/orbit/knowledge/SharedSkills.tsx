@@ -144,7 +144,7 @@ export function SharedSkills({ skills, match, refresh, usage, unavailable }: {
   const collision = picked && skills.some((s) => s.id !== picked.id && s.name.toLowerCase() === picked.name.toLowerCase());
   return (
     <>
-      <section className="space-y-2 rounded-xl border p-4">
+      <section className="space-y-2 rounded-(--surface-radius) border bg-card p-(--box-padding)">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-mono text-sm">~/.claude/skills</h2>
           <Button size="orbit" variant="outline" onClick={refresh}>Refresh library</Button>
@@ -152,7 +152,7 @@ export function SharedSkills({ skills, match, refresh, usage, unavailable }: {
         <details className="text-sm"><summary className="cursor-pointer">How shared skills are assigned</summary><p className="text-sm">Orbit uses each agent’s <code>soul.md</code> to assign all matching shared skills and skip duplicates. Tasks load manual skills first, then the strongest matches that fit. Shared files stay read-only.</p></details>
         <HermesFolders key={JSON.stringify(shared.map((s) => s.id))} skills={shared} />
       </section>
-      <div className="grid gap-4 md:grid-cols-[minmax(12rem,30%)_minmax(0,1fr)]">
+      <div className="grid gap-(--section-gap) rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) md:grid-cols-[minmax(12rem,30%)_minmax(0,1fr)]">
         <div className={`min-w-0 space-y-2 md:block ${selected && picked ? "hidden" : ""}`}>
           <TextInput type="search" aria-label="Search shared skills" placeholder="Search shared skills" value={term} onChange={(e) => setTerm(e.target.value)} />
           <ul aria-label="Shared skills" className="max-h-[50vh] space-y-1 overflow-auto">

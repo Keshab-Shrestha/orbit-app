@@ -122,7 +122,7 @@ export function LibrarySearch({
       <input
         type="search"
         aria-label="Search library"
-        className="w-full rounded-xl border bg-foreground/2 px-3 py-2.5 text-ui focus-visible:outline-ring"
+        className="w-full rounded-(--surface-radius) border bg-foreground/2 px-3 py-2.5 text-ui focus-visible:outline-ring"
         placeholder="Search saved skills, plugins and artifacts…"
         value={term}
         onChange={(e) => setTerm(e.target.value)}

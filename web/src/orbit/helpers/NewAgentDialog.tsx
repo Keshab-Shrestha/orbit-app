@@ -90,7 +90,7 @@ export function NewAgentDialog({ agents, onCreate, onClose }: NewAgentDialogProp
           </SelectInput>
         </Field>
         <p className="text-xs text-muted-foreground">{name.trim() || "New agent"} reports to {agents.find(a => a.id === reportsTo)?.name ?? "you"}</p>
-        <details className="space-y-3 rounded-xl border p-3">
+        <details className="space-y-3 rounded-(--surface-radius) border bg-card p-3">
           <summary className="cursor-pointer text-sm font-medium">Advanced · Tier, department and soul</summary>
         <Field label="Tier" htmlFor="new-agent-tier">
           <SelectInput id="new-agent-tier" value={tier} onChange={(event) => setTier(event.target.value as AgentTier)}>

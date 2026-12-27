@@ -645,7 +645,7 @@ export function FleetPage({
         </>
       )}
       {macDesktop && view==="live" && <MacResourcePanel id={liveMachine}/>}
-      {macDesktop && view==="live" && <button type="button" className="order-first flex items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2 text-left text-xs" onClick={()=>openActivity("internal-workers",selectedId)}>
+      {macDesktop && view==="live" && <button type="button" className="order-first flex items-center justify-between gap-3 rounded-(--surface-radius) border bg-card px-3 py-2 text-left text-xs" onClick={()=>openActivity("internal-workers",selectedId)}>
         <span className={issues || snapshot.failed ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}>{statusText}</span>
         <span>Processes ↗</span>
       </button>}
@@ -680,7 +680,7 @@ export function FleetPage({
               <summary className="cursor-pointer text-xs">Machine graph</summary>
               <Card className="orbit-fleet-map overflow-x-auto">
                 <div className="flex w-max min-w-full flex-col items-center">
-                  <div className="orbit-fleet-root rounded-xl border border-border bg-card px-4 py-2.5">
+                  <div className="orbit-fleet-root rounded-(--surface-radius) border border-(--surface-border) bg-card px-4 py-2.5">
                     <span className="flex items-center gap-2 text-[length:var(--orbit-text-reading)] leading-snug font-semibold">
                       <Network aria-hidden className="size-4 text-(--orbit-live)" />
                       Orbit
@@ -718,7 +718,7 @@ export function FleetPage({
                                   selected?.environmentId === environmentId ? null : environmentId,
                                 )
                               }
-                              className="flex w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-card p-2.5 text-left shadow-xs outline-none hover:border-ring/60 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-ring aria-pressed:bg-accent"
+                              className="flex w-full min-w-0 items-center gap-2 rounded-(--surface-radius) border border-(--surface-border) bg-card p-2.5 text-left outline-none hover:border-ring/60 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-ring aria-pressed:bg-accent"
                             >
                               <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                               <span className="flex min-w-0 flex-col">
@@ -765,7 +765,7 @@ export function FleetPage({
               <SharedActivity key={primary} machine={primary} />
             )}
           <RequestActivity />
-          <details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Command diagnostics</summary><CommandInspector /></details>
+          <details className="rounded-(--surface-radius) border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Command diagnostics</summary><CommandInspector /></details>
         </>
       )}
     </div>

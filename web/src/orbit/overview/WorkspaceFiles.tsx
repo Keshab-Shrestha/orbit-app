@@ -69,7 +69,7 @@ export function WorkspaceFiles({ tree }: { readonly tree: ReadonlyArray<FileNode
   const shown = filterTree(tree, query);
   const file = selected ? findFile(tree, selected) : null;
   return (
-    <div className="grid min-w-0 grid-cols-1 overflow-hidden rounded-xl border border-border md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
+    <div className="grid min-w-0 grid-cols-1 overflow-hidden rounded-(--surface-radius) border border-(--surface-border) md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-2 border-b border-border bg-card/90 p-2 md:border-r md:border-b-0">
         <TextInput aria-label="Filter files" placeholder="Filter files" value={query} onChange={(e) => setQuery(e.target.value)} />
         <p className="text-[length:var(--orbit-text-caption)] tabular-nums text-[var(--orbit-fg-3)]">

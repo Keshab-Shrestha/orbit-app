@@ -96,7 +96,7 @@ export function RecurringIssues({
   ]);
   if (!issues.length && !message) return null;
   return (
-    <section className="grid gap-2 rounded-xl border p-3 text-xs">
+    <section className="grid gap-2 rounded-(--surface-radius) border bg-card p-3 text-xs">
       <strong>Recurring issues</strong>
       {issues.map((group) => (
         <div key={group[0]!.id}>

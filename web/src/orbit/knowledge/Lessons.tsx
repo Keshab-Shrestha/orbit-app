@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { EnvironmentId } from "@orbit/contracts";
 import type { Skill } from "../api";
@@ -181,15 +182,16 @@ export function Lessons({
       : []),
   ]);
   return (
-    <section className="rounded-xl border p-3 text-xs">
+    <section className="rounded-(--surface-radius) border bg-card px-4 py-3 text-xs">
       <button
         type="button"
-        className="flex w-full flex-wrap justify-between gap-1"
+        className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left"
         aria-expanded={open}
         onClick={() => review(!open)}
       >
-        <strong>Improver · Skill review</strong>
-        <span role="status">{summary}</span>
+        <ChevronRight aria-hidden size={14} className={`shrink-0 opacity-70 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+        <strong className="mr-auto text-[13px]">Skill improvements</strong>
+        <span role="status" className="text-muted-foreground tabular-nums">{summary}</span>
       </button>
       {open && (
         <div className="mt-3 grid gap-2">

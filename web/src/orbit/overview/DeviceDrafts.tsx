@@ -87,7 +87,7 @@ function Inbox() {
   }
   if (!rows.length) return null;
   return (
-    <section className="space-y-2 rounded-xl border p-3 text-sm">
+    <section className="space-y-2 rounded-(--surface-radius) border bg-card p-3 text-sm">
       <h3 className="font-medium">From your iPhone · {rows.length}</h3>
       <p className="text-xs text-muted-foreground">
         Review before sending. Unopened drafts expire after seven days.

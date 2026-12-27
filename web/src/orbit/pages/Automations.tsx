@@ -48,15 +48,15 @@ export function AutomationsPage({
       <RouteSurface>
         <RouteSurfaceHeader>
           <RouteTitle title={meta.label} icon={meta.icon} description={meta.description} />
-          <input type="search" aria-label="Search automations" placeholder="Search automations…"
-            className="my-1 h-8 min-w-0 rounded-lg border bg-foreground/2 px-3 text-ui max-sm:order-last max-sm:mb-3 max-sm:w-full"
-            value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
           <PageTabs
             label="Automation views"
             tabs={AUTOMATIONS_TABS}
             active={tab}
             onChange={onTab}
           />
+          <input type="search" aria-label="Search automations" placeholder="Search automations…"
+            className="my-1 ml-auto h-8 w-60 min-w-0 rounded-lg border bg-foreground/2 px-3 text-ui max-sm:order-last max-sm:mb-3 max-sm:w-full"
+            value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
         </RouteSurfaceHeader>
         <AutomationSearch value={searchValue}>
         {tab === "schedules" ? (

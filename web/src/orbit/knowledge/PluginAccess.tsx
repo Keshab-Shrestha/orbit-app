@@ -89,7 +89,7 @@ export function PluginAccess({ plugin }: { plugin: Plugin }) {
       : null,
   );
   return (
-    <div className="space-y-2 rounded-xl border p-3 text-sm">
+    <div className="space-y-2 rounded-(--surface-radius) border bg-card p-3 text-sm">
       <div className="font-medium">Agent access</div>
       <p className="text-muted-foreground">{summary}</p>
       <div className="flex flex-wrap gap-2">

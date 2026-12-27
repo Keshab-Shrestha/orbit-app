@@ -98,7 +98,7 @@ export function PluginVersion({ plugin, busy }: { plugin: Plugin; busy: boolean 
       : null,
   );
   return (
-    <section className="space-y-2 rounded-xl border p-3 text-sm" aria-label="Plugin version">
+    <section className="space-y-2 rounded-(--surface-radius) border bg-card p-3 text-sm" aria-label="Plugin version">
       <strong>Package version</strong>
       <p className="text-muted-foreground">{warning}</p>
       <div className="flex flex-wrap items-center gap-2">

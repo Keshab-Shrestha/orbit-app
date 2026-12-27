@@ -257,7 +257,7 @@ export function SettingsSection({
       ) : (
         <div
           data-settings-scroll-target
-          className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2"
+          className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-(--box-padding)"
         >
           <div className="flex min-w-0 items-center gap-1">
             {collapsible ? (

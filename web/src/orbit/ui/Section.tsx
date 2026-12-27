@@ -22,7 +22,6 @@ export function Section({ title, icon, action, children }: SectionProps) {
           {icon}
           {title}
         </h2>
-        <span aria-hidden className="h-px min-w-3 flex-1 bg-border/70" />
         {action}
       </div>
       {children}

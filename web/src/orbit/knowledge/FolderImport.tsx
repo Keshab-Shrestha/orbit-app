@@ -59,7 +59,7 @@ export function FolderImport() {
     setBusy(false);
     if (picker.current) picker.current.value="";
   }
-  return <div className="grid justify-items-start gap-2 rounded-xl border p-3">
+  return <div className="grid justify-items-start gap-2 rounded-(--surface-radius) border bg-card p-3">
     <div className="space-y-1 text-sm leading-relaxed text-muted-foreground">
       <strong className="text-foreground">One-time folder import</strong>
       <p>Copy Markdown, text and readable PDF text from this folder and its subfolders into local notes. Limit 32 MB per file. Use Add source for repeat syncs.</p>

@@ -23,11 +23,6 @@
   width: 212px;
   flex: none;
   padding: 13px;
-  box-shadow: var(--orbit-shadow-card);
-}
-.orbit-tree > li > .orbit-assignment {
-  background: color-mix(in srgb, var(--orbit-live) 7%, var(--card));
-  border-color: color-mix(in srgb, var(--orbit-live) 32%, var(--orbit-border));
 }
 .orbit-assignment:focus-within {
   outline: 2px solid var(--ring);

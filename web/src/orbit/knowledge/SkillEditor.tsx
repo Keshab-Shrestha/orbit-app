@@ -93,7 +93,7 @@ function Editor({
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs [overflow-wrap:anywhere]">{skill.mergedBody}</pre>
         </details>
       )}
-      {!editing ? <div className="space-y-3 rounded-xl border bg-card p-4 text-sm [overflow-wrap:anywhere]">
+      {!editing ? <div className="space-y-3 rounded-(--surface-radius) border bg-card p-(--box-padding) text-sm [overflow-wrap:anywhere]">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">{name}</h2>
           {!locked && <Button type="button" variant="outline" size="orbit" onClick={()=>setEditing(true)}>Edit skill</Button>}
@@ -195,6 +195,12 @@ export function SkillEditor({
     setCreating(false);
     setName("");
   };
+  const newSkill = (
+    <Button size="orbit" variant="outline" className={picked ? "w-full" : undefined} onClick={() => setCreating(true)}>
+      <Plus aria-hidden="true" />
+      New skill
+    </Button>
+  );
   return (
     <div className="flex flex-col gap-4">
       {readOnly ? (
@@ -202,11 +208,8 @@ export function SkillEditor({
           These are the skill files in your skill folders. Orbit reads them and writes nothing. Editing here comes later.
         </p>
       ) : (
-        <div className={detailOpen ? "hidden justify-end md:flex" : "flex justify-end"}>
-          <Button size="orbit" variant="outline" onClick={() => setCreating(true)}>
-            <Plus aria-hidden="true" />
-            New skill
-          </Button>
+        <div className={`justify-end ${picked ? "hidden" : "flex"}`}>
+          {newSkill}
         </div>
       )}
       {!picked ? (
@@ -215,25 +218,29 @@ export function SkillEditor({
           description={readOnly ? "Orbit looks in ~/.claude/skills and in .claude/skills of each project." : "Write one skill file. Orbit follows it when an agent uses the skill."}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
-          <ul aria-label="My skills" className={`min-w-0 flex-col gap-1 md:flex md:max-h-[60dvh] md:overflow-y-auto ${detailOpen ? "hidden" : "flex"}`}>
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
+          <div className={`min-w-0 flex-col gap-2 rounded-(--surface-radius) border bg-card p-2 md:sticky md:top-0 md:flex md:max-h-[calc(100dvh-17rem)] ${detailOpen ? "hidden" : "flex"}`}>
+          {!readOnly && newSkill}
+          <ul aria-label="My skills" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
             {own.map((skill) => (
               <li key={skill.id}>
                 <button
                   type="button"
                   aria-pressed={skill.id === picked.id}
                   onClick={() => {setPickedId(skill.id); setDetailOpen(true);}}
-                  className={`w-full cursor-pointer truncate rounded-[var(--orbit-radius-md)] border px-2.5 py-1.5 text-left text-[length:var(--orbit-text-body)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--orbit-fg)] ${skill.id === picked.id ? "border-[var(--orbit-fg)]" : "border-[var(--orbit-border)] hover:border-[var(--orbit-border-hover)]"}`}
+                  title={skill.name}
+                  className="w-full cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-left text-[length:var(--orbit-text-body)] text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-(--surface-tint-selected) aria-pressed:font-medium aria-pressed:text-foreground"
                 >
                   {skill.name}{skill.archived && <span className="ms-1.5 text-xs text-muted-foreground">{macDesktop && skill.appliedMerge ? "Merged · "+(own.indexOf(skill)+1) : "Archived"}</span>}
                 </button>
               </li>
             ))}
           </ul>
+          </div>
           <div data-skill-detail={detailOpen || undefined} className={`min-w-0 flex-col gap-3 md:flex ${detailOpen ? "flex" : "hidden"}`}>
           <button className="self-start text-sm underline md:hidden" onClick={() => setDetailOpen(false)}>← My skills</button>
           {!readOnly && !picked.readOnly && picked.id.startsWith("own:") && (
-            <details className="text-sm"><summary className="cursor-pointer">Manage skill</summary><SkillChangeControls key={picked.id} skill={picked} choices={own.filter((skill) =>
+            <details className="rounded-(--surface-radius) border bg-card px-4 py-3 text-sm"><summary className="cursor-pointer font-medium">Manage skill</summary><SkillChangeControls key={picked.id} skill={picked} choices={own.filter((skill) =>
               skill.id !== picked.id && skill.id.startsWith("own:") && !skill.readOnly && !skill.archived
             )} /></details>
           )}

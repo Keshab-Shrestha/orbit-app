@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 import "../orbit.css";
 
-/** Elevated surface card with hairline border, subtle rim highlight and smooth hover lift when `interactive`. */
+/** A flat box with a hairline border. `interactive` tints it on hover. */
 export function Card({
   className,
   interactive = false,
@@ -15,9 +15,9 @@ export function Card({
       data-slot="orbit-card"
       className={cn(
         RAISED_CARD_CLASS_NAME,
-        "p-3.5 sm:p-4",
+        "p-4 sm:p-(--box-padding)",
         interactive &&
-          "transition-colors hover:bg-card",
+          "transition-colors hover:border-foreground/20",
         className,
       )}
       {...props}

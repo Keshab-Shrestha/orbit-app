@@ -145,7 +145,7 @@ export function OrbStudio({ requested }: { requested: boolean }) {
       onToggle={(e) => {
         if (!e.currentTarget.open && live) pause();
       }}
-      className="rounded-xl border p-3 text-xs"
+      className="rounded-(--surface-radius) border bg-card p-3 text-xs"
     >
       <summary className="cursor-pointer font-semibold">Improve Memory · Shader preview</summary>
       <div className="mt-3 space-y-3">

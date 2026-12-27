@@ -841,7 +841,7 @@ function UsageOverview({
       {isEmpty ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-(--surface-radius) border bg-card p-5 text-sm"
         >
           {hasAnyUsage ? (
             <>
@@ -865,7 +865,7 @@ function UsageOverview({
           {message}
         </p>
       ))}
-      {(!isEmpty || loadingPartial) && <section data-liquid-panel="" className="grid gap-5 rounded-xl border border-border/70 bg-card/75 p-4 @min-[44rem]/usage-body:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      {(!isEmpty || loadingPartial) && <section data-liquid-panel="" className="grid gap-5 rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) @min-[44rem]/usage-body:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-1">
             <span
@@ -1542,7 +1542,7 @@ function UsageProviderFilter({
 function UsageSkeleton() {
   return (
     <>
-      <section data-liquid-panel="" className="grid gap-5 rounded-xl border border-border/70 bg-card/75 p-4 @min-[44rem]/usage-body:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <section data-liquid-panel="" className="grid gap-5 rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) @min-[44rem]/usage-body:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <Skeleton className="h-8 w-32" />

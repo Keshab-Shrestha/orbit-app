@@ -182,9 +182,8 @@ export function TeamInsights({
   return (
     <section className="bt-panel space-y-3 text-xs">
       <div className="bt-toolbar">
-        <strong>Team fit</strong>
+        <strong className="mr-auto text-[13px]">Team fit</strong>
         <select
-          className="rounded-lg border p-1.5"
           aria-label="Task category"
           value={category}
           disabled={!!task && !!categoryOf(task.labels)}
@@ -206,7 +205,7 @@ export function TeamInsights({
       ) : (
         <input
           type="search"
-          className="w-full rounded-lg border px-3 py-2"
+          className="w-full rounded-lg border border-input bg-foreground/4 px-3 py-2 text-[13px]"
           aria-label="Describe a task"
           placeholder="Describe work to find a teammate"
           value={text}
@@ -276,8 +275,8 @@ export function TeamInsights({
           )}
         </div>
       )}
-      <details>
-        <summary className="cursor-pointer">Compare agents · {selected.length} selected</summary>
+      <details className="border-t border-(--bt-line) pt-3">
+        <summary className="cursor-pointer font-medium">Compare agents · {selected.length} selected</summary>
         <div className="my-3 flex max-h-40 flex-wrap gap-2 overflow-auto">
           {agents.map((a) => (
             <label key={a.id} className="bt-action">

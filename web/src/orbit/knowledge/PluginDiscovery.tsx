@@ -235,7 +235,7 @@ export function PluginDiscovery({
                 return (
                   <article
                     key={name}
-                    className="flex max-w-md flex-col gap-2 rounded-xl border bg-card p-4"
+                    className="flex max-w-md flex-col gap-2 rounded-(--surface-radius) border bg-card p-(--box-padding)"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="flex items-center gap-2 font-semibold">

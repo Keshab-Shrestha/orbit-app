@@ -2,17 +2,10 @@ import { useEffect } from "react";
 
 // Track one surface across the shell and portalled menus without rerendering the page.
 const panes = [
-  "[data-liquid-panel]",
-  '[data-slot="orbit-card"]',
-  '[data-slot="settings-group"]',
-  '[data-slot="orbit-empty-state"]',
   '[data-slot="composer-host"]',
   '[data-slot="workspace-header"]',
   '[data-slot="orbit-rail"]',
-  '[data-slot="process-list"]',
-  '[data-slot="project-files"]',
   '[data-slot$="-popup"]',
-  "[data-lane]",
   ".phone-dock",
 ].join(",");
 

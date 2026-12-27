@@ -70,7 +70,7 @@ function Segment({
   const rate = goal.portions[0]?.supervision?.limits.perMillion;
   const files = [...new Set([...(e?.files ?? []), ...(e?.pendingFiles ?? [])])];
   return (
-    <section className="space-y-2 rounded-xl border p-3 text-xs break-words">
+    <section className="space-y-2 rounded-(--surface-radius) border bg-card p-3 text-xs break-words">
       <div className="bt-toolbar">
         <strong>
           {row.name} · {row.title}

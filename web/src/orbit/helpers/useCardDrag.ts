@@ -3,13 +3,18 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import type { TaskState } from "../api";
 
 const START_DISTANCE = 5;
+/** A full-width card lifts as a compact one, so it does not hide the lanes. */
+const MAX_LIFTED_WIDTH = 320;
+const MAX_GRAB_Y = 32;
 
 export interface DragState {
   readonly taskId: string;
   readonly from: TaskState;
   readonly title: string;
+  /** Where the lifted card sits. It keeps the point where the pointer took hold. */
   readonly x: number;
   readonly y: number;
+  readonly width: number;
   /** The lane under the pointer, or null. */
   readonly over: TaskState | null;
 }
@@ -55,6 +60,10 @@ export function useCardDrag(
     }
     const startX = event.clientX;
     const startY = event.clientY;
+    const card = event.currentTarget.getBoundingClientRect();
+    const width = Math.min(card.width, MAX_LIFTED_WIDTH);
+    const grabX = Math.min(startX - card.left, width);
+    const grabY = Math.min(startY - card.top, MAX_GRAB_Y);
     let active = false;
     let over: TaskState | null = null;
 
@@ -66,8 +75,9 @@ export function useCardDrag(
         taskId: task.id,
         from: task.state,
         title: task.title,
-        x: e.clientX,
-        y: e.clientY,
+        x: e.clientX - grabX,
+        y: e.clientY - grabY,
+        width,
         over,
       });
     };

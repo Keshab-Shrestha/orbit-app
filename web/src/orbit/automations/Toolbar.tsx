@@ -74,7 +74,7 @@ export function Toolbar(props: ToolbarProps) {
       onKeyDown={(event) => {
         if (event.key === "Escape" && confirmingDelete) onCancelDelete();
       }}
-      className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-popover px-2.5 py-1 shadow-sm"
+      className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-(--surface-radius) border border-(--surface-border) bg-popover px-2.5 py-1"
     >
       <div className="flex min-w-0 items-center gap-3">
         <h2 className="max-w-[260px] min-w-0 truncate text-[length:var(--orbit-text-reading)] font-semibold" title={item.name}>

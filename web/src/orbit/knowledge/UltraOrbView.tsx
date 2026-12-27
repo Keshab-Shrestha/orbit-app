@@ -295,9 +295,9 @@ export function UltraOrbView({
          float crest = 0.5 + 0.5 * cos(10.0 * lat + 2.0 * lon - phase);
          float hue = smoothstep(-1.9, 1.9, mv.x - 0.42 * mv.y + wave);
          vec3 ice = mix(vec3(0.00,0.32,0.54), vec3(0.08,0.92,1.0), uDark);
-         vec3 iris = mix(vec3(0.30,0.08,0.76), vec3(0.58,0.38,1.0), uDark);
+         vec3 iris = mix(vec3(0.30,0.08,0.76), vec3(0.52,0.44,1.0), uDark);
          vTint = mix(ice, iris, hue);
-         vTint = mix(vTint, vec3(1.0,0.47,0.77), smoothstep(0.65,1.0,hue)*crest*0.85);
+         vTint = mix(vTint, vec3(0.80,0.66,1.0), smoothstep(0.65,1.0,hue)*crest*0.8);
          vTint += vec3(0.23) * crest * crest * uDark;
          vAlpha = (0.14 + 0.56 * front) * (0.35 + 0.65 * crest);
          float size = 1.65 + 0.96 * crest;
@@ -611,7 +611,7 @@ export function UltraOrbView({
         if (shellRadius < Math.hypot(w, h) * 2) {
           ink.save();
           ink.translate(w / 2, h / 2);
-          drawMemoryRings(ink, shellRadius, t, cam.theta, cam.phi, isDark, !!active || rag.size > 0);
+          drawMemoryRings(ink, view, shellRadius, t, isDark, !!active || rag.size > 0);
           ink.restore();
           // Keep the decorative tracks clear of selectable node centers.
           ink.save();
@@ -799,8 +799,8 @@ export function UltraOrbView({
       />
 
       {macDesktop && <canvas aria-hidden="true" ref={overlay} className="pointer-events-none absolute inset-0 h-full w-full" />}
-      <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
-        <span className="px-1 py-1 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
+      <div className="orbit-memory-hint pointer-events-none absolute bottom-3 left-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
           {model.nodes.length ? "Drag to rotate · Scroll to zoom · Select a node" : "Add a note or import a file to start your map."}
         </span>
         {visibleEdges.some(e=>e.topic && !e.similarity) && <span className="flex items-center gap-1 text-xs text-violet-700 dark:text-violet-300"><span className="w-5 border-t-2 border-dashed"/>Shared topic</span>}
@@ -814,7 +814,7 @@ export function UltraOrbView({
       </div>
 
       {hoverInfo ? (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-[var(--orbit-radius-sm)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] px-2.5 py-1 text-[length:var(--orbit-text-caption)] backdrop-blur-md">
+        <div className="pointer-events-none absolute bottom-14 left-3 rounded-[var(--orbit-radius-sm)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] px-2.5 py-1 text-[length:var(--orbit-text-caption)] backdrop-blur-md">
           <span className="font-medium text-[var(--orbit-fg)]">{hoverInfo.title}</span>
           <span className="ml-2 text-[var(--orbit-fg-3)]">{KIND_LABEL[hoverInfo.kind]}</span>
         </div>

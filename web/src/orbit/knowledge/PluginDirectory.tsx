@@ -173,8 +173,9 @@ export function PluginDirectory({
       </section>
     );
   return (
-    <section className="space-y-3" aria-label="Plugin directory">
-      <label className="flex items-center gap-2 rounded-xl border bg-background/50 px-3 py-2 focus-within:border-primary">
+    <section className="overflow-hidden rounded-(--surface-radius) border border-(--surface-border) bg-card" aria-label="Plugin directory">
+      <div className="space-y-3 p-(--box-padding)">
+      <label className="flex items-center gap-2 rounded-lg border border-(--surface-border) bg-background px-3 py-2 focus-within:border-primary">
         <Search className="size-4 text-muted-foreground" />
         <input
           type="search"
@@ -221,11 +222,12 @@ export function PluginDirectory({
       </p>
       {notice}
       {!sorted.length && <p className="text-sm">No plugins match this search.</p>}
-      <div className="max-h-[40vh] overflow-y-auto divide-y divide-border/60" key={query + filter}>
+      </div>
+      <div className="max-h-[40vh] divide-y divide-(--surface-border) overflow-y-auto border-t border-(--surface-border) empty:hidden" key={query + filter}>
         {sorted.slice(0, limit).map((row) => {
           const configured = ready(row);
           return (
-            <div key={row.id} className="flex items-center gap-3 py-2.5">
+            <div key={row.id} className="flex items-center gap-3 px-(--box-padding) py-3">
               <PluginIcon service={row.id} />
               <div className="min-w-0 flex-1">
                 <div className="break-words text-sm font-medium">{row.name}</div>

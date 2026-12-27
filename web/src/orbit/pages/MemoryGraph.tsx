@@ -533,9 +533,9 @@ export function MemoryGraphTab({
   };
 
   const sources = (
-      <details open={macDesktop || undefined} hidden={macDesktop && panel!=="sources"} className="rounded-xl border p-3">
+      <details open={macDesktop || undefined} hidden={macDesktop && panel!=="sources"} className="rounded-(--surface-radius) border bg-card p-3">
         <summary className={macDesktop ? "hidden" : "cursor-pointer font-medium"}>Sources and recall settings</summary>
-        {macDesktop && <div className="divide-y divide-border rounded-xl border border-border px-3">
+        {macDesktop && <div className="divide-y divide-border rounded-(--surface-radius) border border-(--surface-border) px-3">
           <ResearchControl/>
           <ChatRecallControl/>
         </div>}
@@ -627,14 +627,14 @@ export function MemoryGraphTab({
           <button type="button" aria-label="Close memory tools" className="rounded-lg p-1 hover:bg-muted" onClick={()=>showPanel(null)}><X className="size-4"/></button>
         </div>}
         {macDesktop && panel==="facts" && <>
-          <button className="mb-4 flex w-full items-center justify-between rounded-xl border bg-card p-3 text-sm" onClick={()=>showPanel("filters")}>
+          <button className="mb-4 flex w-full items-center justify-between rounded-(--surface-radius) border bg-card p-3 text-sm" onClick={()=>showPanel("filters")}>
             <strong>Memory Orb</strong><span>{graphSummary(counts.note,links)} ↗</span>
           </button>
           {facts}
         </>}
         <div className={macDesktop ? "memory-search space-y-3" : "contents"} hidden={macDesktop && panel!=="search" && panel!=="filters"}>
       <div className="relative z-10 flex flex-col gap-2">
-        <div hidden={macDesktop && panel!=="search"} data-liquid-panel="" className="flex flex-wrap items-center gap-2 rounded-xl border p-2">
+        <div hidden={macDesktop && panel!=="search"} data-liquid-panel="" className="flex flex-wrap items-center gap-2 rounded-(--surface-radius) border p-2">
           <div className="relative min-w-[min(100%,240px)] flex-1">
             <Search
               aria-hidden="true"

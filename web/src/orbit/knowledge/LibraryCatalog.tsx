@@ -220,7 +220,7 @@ export function LibraryCatalog({
       </p>
     );
   return (
-    <div className="space-y-2 text-xs">
+    <div className="bt-panel space-y-3 text-xs">
       <div className="bt-choice">
         {sections.map((s) => (
           <button
@@ -236,7 +236,7 @@ export function LibraryCatalog({
           </button>
         ))}
       </div>
-      <div className="bt-toolbar">
+      <div className="bt-toolbar justify-start!">
         <select aria-label="Asset type" value={kind} onChange={(e) => group(e.target.value)}>
           <option value="">All types</option>
           {[...new Set(data.rows.map((r) => r.kind))].sort().map((k) => (
@@ -267,7 +267,7 @@ export function LibraryCatalog({
           ))}
         </select>
         <button
-          className="underline"
+          className="bt-action ml-auto"
           type="button"
           onClick={() => {
             choose("");
@@ -298,7 +298,7 @@ export function LibraryCatalog({
         <p>Collections and stars are temporary on this device.</p>
       )}
       <div
-        className="max-h-[46dvh] overflow-auto rounded-xl border"
+        className="max-h-[46dvh] overflow-auto rounded-(--surface-radius) border"
         aria-busy={filter !== term.trim().toLowerCase()}
       >
         {visible.map((r, i) => {

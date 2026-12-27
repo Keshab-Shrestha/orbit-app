@@ -69,7 +69,7 @@ function chart(tasks: Totals, bars: boolean) {
   return (
     <section
       aria-label={bars ? "Workload bars" : "Task totals"}
-      className="grid grid-cols-3 gap-3 rounded-xl border bg-muted/20 p-4"
+      className="grid grid-cols-3 gap-3 rounded-(--surface-radius) border bg-muted/20 p-(--box-padding)"
     >
       {(
         [
@@ -521,7 +521,7 @@ export function useHomeStudio(
               ))}
             </select>
           )}
-          <section className="space-y-2 rounded-xl border p-3 text-xs">
+          <section className="space-y-2 rounded-(--surface-radius) border bg-card p-3 text-xs">
             <h3 className="font-semibold">Suggestions · All projects</h3>
             <p className="text-muted-foreground">
               Based on current counts. Each adds one read-only panel. Benefits are estimates.

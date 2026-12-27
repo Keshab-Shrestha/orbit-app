@@ -87,7 +87,7 @@ export function PluginAccount({ plugin, onConnected }: { plugin: Plugin; onConne
     ...(waiting ? [{ phrases: ["cancel plugin sign in"], run: () => invoke("cancel") }] : []),
   ]);
   return (
-    <div className="space-y-2 rounded-xl border p-3 text-sm">
+    <div className="space-y-2 rounded-(--surface-radius) border bg-card p-3 text-sm">
       <p className="font-medium">Account · {origin}</p>
       {renderKey && <p className="text-xs text-muted-foreground">Create a scoped key in Render account settings. Enter it only in the secure Mac prompt, never in chat or the server URL.</p>}
       {plugin.source === composioEndpoint && <p className="text-xs text-muted-foreground">One Composio connection can reach several apps. Authorize each service separately when requested. Only attach this connector to chats that should have access.</p>}

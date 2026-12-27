@@ -505,7 +505,7 @@ export function PersonalSuggestions({
           className={
             compact
               ? "space-y-2 rounded-lg border p-2"
-              : "space-y-2 rounded-xl border border-border/70 bg-muted/30 p-3"
+              : "space-y-2 rounded-(--surface-radius) border border-(--surface-border) bg-muted/30 p-3"
           }
         >
           <h3 className="text-xs font-medium text-[var(--orbit-live)] [overflow-wrap:anywhere]">

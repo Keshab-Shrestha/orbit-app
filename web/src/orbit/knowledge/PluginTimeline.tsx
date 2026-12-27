@@ -314,7 +314,7 @@ export function PluginTimeline({
   if (!visible.length && !message && (threads || approvals)) return null;
   return (
     <section
-      className="my-2 max-h-64 shrink-0 space-y-2 overflow-auto rounded-xl border bg-card/70 p-3 text-xs"
+      className="my-2 max-h-64 shrink-0 space-y-2 overflow-auto rounded-(--surface-radius) border bg-card p-3 text-xs"
       aria-label="Plugin requests"
     >
       <h3 className="font-semibold">Tool calls · {waiting.length} waiting</h3>

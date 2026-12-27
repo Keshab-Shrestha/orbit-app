@@ -203,9 +203,9 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
 
   return (
     <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id} tabs={pageTabs}>
-      {!macDesktop && match && skills.filter(s=>s.id===match).map(s=><details open key={s.id} className="rounded-xl border p-3"><summary>{s.name} · {s.agentIds.length} agents</summary><p className="my-2 text-sm">{s.description}</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{s.body}</pre></details>)}
+      {!macDesktop && match && skills.filter(s=>s.id===match).map(s=><details open key={s.id} className="rounded-(--surface-radius) border bg-card p-3"><summary>{s.name} · {s.agentIds.length} agents</summary><p className="my-2 text-sm">{s.description}</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{s.body}</pre></details>)}
       <Tabs items={tabs} value={shown} onChange={setTab} label="Skills" panels />
-      {macDesktop && environmentId && shown==="mine" && skillsStatus.available && <details className="rounded-lg border bg-card px-3 py-2 text-sm"><summary className="cursor-pointer">Review skill improvements</summary><Lessons key={environmentId} environment={environmentId} skills={local} refresh={query.reload}/></details>}
+      {macDesktop && environmentId && shown==="mine" && skillsStatus.available && <Lessons key={environmentId} environment={environmentId} skills={local} refresh={query.reload}/>}
       <div role="tabpanel" id={`panel-${shown}`} aria-labelledby={`tab-${shown}`} className="flex flex-col gap-4">
         {shown === "installed" ? (
           <>

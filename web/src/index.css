@@ -184,6 +184,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
   /* Shared surfaces (ADR-051): hairline radius steps and the faint selected/hover tint. */
   --surface-radius: 0.75rem;
   --surface-radius-lg: 1rem;
+  /* Page rhythm: 24px gutter, 20px between sections and inside a box, 16px between columns. */
+  --box-padding: calc(1.25rem * var(--density-scale, 1));
+  --section-gap: calc(1.25rem * var(--density-scale, 1));
   --surface-tint-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
   --surface-tint-selected: color-mix(in srgb, var(--foreground) 8%, transparent);
   /* Motion (ADR-051). Durations and easings for entrances. */
@@ -216,7 +219,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
   --workspace-gutter-end: calc(env(safe-area-inset-right) + var(--workspace-gutter));
 
   @variant sm {
-    --workspace-gutter: 1.25rem;
+    --workspace-gutter: 1.5rem;
   }
 
   @variant dark {
@@ -2918,6 +2921,11 @@ html.tauri-overlay .orbit-title-strip {
 
 /* A short exit keeps the next click responsive while the overlay unmounts. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Menus open at once and only fade on the way out. */
+  :is([data-slot="menu-popup"], [data-slot="select-popup"])[data-ending-style] {
+    opacity: 0;
+    transition: opacity var(--motion-feedback) ease-out;
+  }
   :is([data-slot="menu-popup"], [data-slot="popover-popup"], [data-slot="dialog-popup"], [data-slot="dialog-backdrop"])[data-ending-style] {
     transition-duration: var(--motion-feedback);
     transition-timing-function: ease-in;
@@ -2943,4 +2951,67 @@ html.tauri-overlay .orbit-title-strip {
   outline: 2px solid var(--orbit-live, currentColor) !important;
   outline-offset: 3px;
   box-shadow: 0 0 0 7px color-mix(in srgb, var(--orbit-live, currentColor) 14%, transparent) !important;
+}
+
+/* Disclosures use one chevron that turns, in place of the browser triangle. */
+:is([data-orbit-page], [data-studio-window], .app-content-surface, [data-activity-scroll]) summary:not([class*="list-none"], [class*="details-marker"]) {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::before {
+    content: "";
+    display: inline-block;
+    flex: none;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline: 0.15em 0.6em;
+    vertical-align: 0.15em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: -45deg;
+    opacity: 0.7;
+  }
+}
+:is([data-orbit-page], [data-studio-window], .app-content-surface, [data-activity-scroll]) details[open] > summary::before {
+  rotate: 45deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-orbit-page], [data-studio-window], .app-content-surface, [data-activity-scroll]) summary::before {
+    transition: rotate var(--motion-pane) var(--motion-ease-pane);
+  }
+}
+
+/* Every closed dropdown is one control: same height, corner, edge and chevron. SelectMenus draws the open list. */
+select:not([data-slot="native-select"], [multiple], [size]) {
+  appearance: none;
+  height: 1.875rem;
+  padding: 0 1.75rem 0 0.625rem;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--select-chevron, none) no-repeat right 0.625rem center / 0.625rem, color-mix(in srgb, var(--foreground) 5%, var(--background));
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  /* The chevron is a mask-free image, so it carries its own mid grey for both themes. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.75 5 6.75 8 3.75'/%3E%3C/svg%3E");
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--foreground) 24%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+/* These sit on top of text. WebKit does not always blur it, so they need a solid fill to stay readable. */
+html :is([data-select-menu], .orbit-solid-popover) {
+  background: var(--popover) !important;
+  backdrop-filter: none !important;
 }

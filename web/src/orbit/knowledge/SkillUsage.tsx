@@ -16,7 +16,7 @@ export function SkillUsage({
   return (
     <section
       aria-label="Skill usage"
-      className="space-y-1.5 rounded-lg border border-border p-3 text-xs text-muted-foreground"
+      className="space-y-1.5 rounded-(--surface-radius) border border-border bg-card px-4 py-3 text-xs text-muted-foreground"
     >
       <p>
         <span className="font-medium text-foreground">Last used</span>{" "}
