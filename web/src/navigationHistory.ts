@@ -2,13 +2,20 @@ import { useSyncExternalStore } from "react";
 
 export type HistoryDirection = "back" | "forward";
 
+/** Old WebKit has no Navigation API. */
+const navigationApi = (): Navigation | undefined => (window as Partial<Window>).navigation;
+
 function subscribeToNavigationHistory(onChange: () => void): () => void {
-  window.navigation.addEventListener("currententrychange", onChange);
-  return () => window.navigation.removeEventListener("currententrychange", onChange);
+  const navigation = navigationApi();
+  navigation?.addEventListener("currententrychange", onChange);
+  return () => navigation?.removeEventListener("currententrychange", onChange);
 }
 
 export function canNavigateHistory(direction: HistoryDirection): boolean {
-  return direction === "back" ? window.navigation.canGoBack : window.navigation.canGoForward;
+  const navigation = navigationApi();
+  // Without the API the ends of the history are unknown. A step past the end does nothing.
+  if (!navigation) return true;
+  return direction === "back" ? navigation.canGoBack : navigation.canGoForward;
 }
 
 export function navigateHistory(direction: HistoryDirection) {
@@ -16,7 +23,6 @@ export function navigateHistory(direction: HistoryDirection) {
   else window.history.forward();
 }
 
-/** Only for Electron: the Navigation API is Chromium-only. */
 export function useCanNavigateHistory(direction: HistoryDirection): boolean {
   return useSyncExternalStore(subscribeToNavigationHistory, () => canNavigateHistory(direction));
 }

@@ -2,7 +2,7 @@ import { dragRegion } from "../lib/dragRegion";
 import { useCurrentWindowTitle } from "../lib/nativeWindowTitle";
 
 /** ADR-173. The desktop shell adds `tauri-overlay` to <html> when the title bar floats over the page. */
-const isOverlay = () => typeof document !== "undefined" && document.documentElement.classList.contains("tauri-overlay");
+export const isWindowOverlay = () => typeof document !== "undefined" && document.documentElement.classList.contains("tauri-overlay");
 
 /**
  * The 32 px strip under the traffic lights. The strip itself is the drag region: Tauri starts a drag only when the
@@ -18,5 +18,5 @@ export function WindowTitleStrip({ title }: { readonly title: string }) {
 
 export function WindowTitleStripHost() {
   const title = useCurrentWindowTitle();
-  return isOverlay() ? <WindowTitleStrip title={title} /> : null;
+  return isWindowOverlay() ? <WindowTitleStrip title={title} /> : null;
 }

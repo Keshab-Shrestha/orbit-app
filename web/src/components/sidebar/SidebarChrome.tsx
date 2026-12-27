@@ -117,7 +117,7 @@ export function SidebarBrandWidthProbe({
   );
 }
 
-function HistoryNavigationButton({
+export function HistoryNavigationButton({
   direction,
   onBackdrop,
 }: {

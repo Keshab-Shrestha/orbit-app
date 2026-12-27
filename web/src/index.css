@@ -2909,9 +2909,60 @@ html.tauri-overlay .orbit-title-strip {
   z-index: 30; /* above the page chrome (rail 20), below dialogs, menus, sheets and toasts (50+) */
   display: block;
   height: var(--orbit-titlebar-h);
-  background-color: var(--toolbar-background);
+  background-color: color-mix(in srgb, var(--foreground) 5%, var(--toolbar-background));
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Controls over the strip. The gaps take no pointer events, so the strip below still drags the window. */
+.orbit-top-bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 31;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: var(--orbit-titlebar-h);
+  padding-inline: var(--desktop-window-controls-inset, 90px) 12px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.orbit-top-bar :is(a, button) {
+  pointer-events: auto;
+}
+.orbit-top-bar-search,
+.orbit-top-bar-status {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  border-radius: 7px;
+  outline: none;
+  cursor: pointer;
+}
+.orbit-top-bar-search {
+  gap: 6px;
+  width: 100%;
+  padding-inline: 8px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
+  font-size: 12px;
+}
+.orbit-top-bar-search kbd {
+  font: inherit;
+}
+.orbit-top-bar-status {
+  justify-self: end;
+  padding-inline: 8px;
+}
+.orbit-top-bar :is(.orbit-top-bar-search, .orbit-top-bar-status):hover {
+  background-color: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+.orbit-top-bar :is(.orbit-top-bar-search, .orbit-top-bar-status):focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 /* Keep the window name accessible without repeating the page heading above it. */

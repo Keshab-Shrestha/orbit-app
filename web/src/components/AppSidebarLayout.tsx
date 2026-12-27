@@ -2,6 +2,7 @@ import { desktopAppearance, macDesktop } from "../lib/macDefaults";
 import "../synara/macSurfaces.css";
 import {StudioReady} from "../orbit/overview/StudioReady";
 import {ActivityHost} from "../orbit/overview/ActivityHost";
+import { WindowTopBar } from "./WindowTopBar";
 import { useSoftwareKeyboardOpen } from "../hooks/useSoftwareKeyboardOpen";
 import { GlassLight } from "../motion/GlassLight";
 
@@ -511,6 +512,7 @@ export function AppSidebarLayout({
 
         {pathname !== "/welcome" && <StudioReady />}
         <ActivityHost />
+        <WindowTopBar />
         <GlassLight />
         <BackgroundThreadAnnouncer />
         <SidebarControl showSidebar={showSidebar} paneAllowed={paneAllowed} />
