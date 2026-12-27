@@ -1,0 +1,235 @@
+#root [data-mac-orbit] .team-response a[href] { display:inline-block; vertical-align:bottom; max-width:min(30ch,100%); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#root [data-mac-orbit] .team-response pre { max-width:100%; overflow:auto; }
+#root [data-mac-orbit] .orbit-stage {background-color:var(--mac-paper)}
+#root [data-mac-orbit] [data-testid="org-canvas"] {
+  background-color: color-mix(in srgb, var(--background) 91%, transparent);
+}
+#root [data-mac-orbit] :is([data-org-you], [data-org-ceo-slot]) {
+  background-color: var(--mac-paper);
+}
+#root [data-mac-orbit] [data-org-band] { opacity: 1; }
+#root [data-mac-orbit] [data-org-node][data-overview] { justify-content:center; --orbit-text-body: max(17px,var(--text-reading)); --orbit-text-caption:max(15px,var(--text-sm)); }
+#root [data-mac-orbit] [data-workload] > :first-child { display:grid; gap:0; border:1px solid var(--mac-rule); border-radius:14px; background:var(--mac-paper); padding:16px 0; }
+#root [data-mac-orbit] [data-workload] > :first-child > div {padding-block:0;background:none;border:0;border-radius:0}
+#root [data-mac-orbit] [data-workload] > :first-child > div + div {border-left:1px solid var(--mac-rule)}
+#root [data-mac-orbit] :is([data-slot="project-files"],[aria-label="Commit history"],[data-testid="git-log"]) {background-color:var(--background);color:var(--foreground)}
+#root [data-mac-orbit] [data-slot="project-files"] pre {tab-size:2;}
+#root [data-mac-orbit] [data-slot="project-files"] ::selection {background-color:color-mix(in srgb,var(--mac-accent) 34%,transparent)}
+/* Mac only. Keep atmosphere in open space, stable contrast beneath content. */
+#root [data-mac-orbit] {
+  --mac-paper: color-mix(in srgb, var(--background) 96%, var(--foreground) 4%);
+  --mac-rule: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --mac-accent: var(--app-theme-accent, light-dark(#98400e, #ffab6a));
+  --orbit-text-caption: var(--text-xs);
+  --orbit-text-body: var(--text-sm);
+  --orbit-text-reading: var(--text-reading);
+  --orbit-text-title: var(--text-page);
+}
+.dark #root [data-mac-orbit] { --orbit-live: #72ded8; --orbit-warn: #ffc177; }
+#root [data-mac-orbit] [data-slot="sidebar-inner"] {
+  background: color-mix(in srgb, var(--sidebar) var(--sidebar-wallpaper-alpha, 96%), transparent);
+}
+#root [data-mac-orbit] :is([data-right-panel-surface-content],
+ [data-slot="sidebar-inset"]:has(.monaco-editor,.cm-editor,[data-file-tree])) {
+  background-color: var(--background);
+}
+#root [data-mac-orbit] :is([data-orbit-page] h1,[data-slot="workspace-header"] h1) {
+  font-size: var(--text-page); letter-spacing: -.02em; font-weight: 600;
+}
+#root [data-mac-orbit] [data-reading-conversation] :is(.prose,[data-message-content]) {
+  font-size: var(--text-reading); line-height: 1.58; overflow-wrap: anywhere;
+}
+/* The planet moves behind drafts. Keep its brightest rings clear of the
+   project name, connection prompt and suggestion buttons at every width. */
+#root [data-mac-orbit] [data-draft-intro]::before {
+  content: "";
+  position: absolute;
+  inset: -40px 0 -18px;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse 53% 60% at 50% 58%,
+    color-mix(in srgb, var(--background) 76%, transparent) 10%, color-mix(in srgb, var(--background) 54%, transparent) 56%, transparent);
+}
+#root [data-mac-orbit] .orbit-navigation [aria-current="page"] {
+  background: color-mix(in srgb, var(--mac-accent) 15%, var(--sidebar));
+  color: var(--mac-accent);
+}
+#root [data-mac-orbit] :focus-visible { outline-offset: 2px; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  #root [data-mac-orbit] :is([data-slot="sidebar-inner"],[data-reading-conversation],[data-orbit-page]) {background-color:var(--background)}
+}
+
+html[data-orbit-mac]:not([data-theme-id]) {
+  --background: light-dark(#f8f5ed, #191917);
+  --foreground: light-dark(#28241f, #f8f5ed);
+  --sidebar: light-dark(#f0ede6, #151514);
+  --card: light-dark(#fffdfa, #242422);
+  --popover: light-dark(#fffdfa, #2a2926);
+  --muted: light-dark(#ece8df, #32312f);
+  --muted-foreground: light-dark(#696157, #bab6ae);
+  --primary: light-dark(#983e0b, #ff9952);
+  --primary-foreground: light-dark(#ffffff, #25170d);
+  --ring: var(--primary);
+  --border: light-dark(#ded8cf, #41403b);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --orbit-accent: var(--primary);
+  --orbit-accent-on: var(--primary-foreground);
+  --orbit-surface-raised: var(--card);
+  --orbit-fg-2: var(--muted-foreground);
+  --orbit-bg: var(--background);
+  --orbit-fg: var(--foreground);
+  --orbit-border: var(--border);
+  --orbit-card-bg: var(--card);
+  --orbit-float-bg: var(--popover);
+}
+html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot="workspace-header"] {
+  background-color: var(--background);
+}
+#root [data-mac-orbit] :is([data-testid="git-log"], [data-slot="project-files"], [data-file-tree], .cm-editor, .cm-gutters, [aria-label="Commit history"]) {
+  background-color: var(--background);
+}
+#root [data-mac-orbit] :is(.memory-drawer, [aria-label="Memory details"], .memory-bar) {
+  background: var(--card);
+}
+#root [data-mac-orbit] .memory-drawer[data-memory-panel="search"] {
+  width: min(32rem, calc(100% - 24px));
+}
+html:not([data-theme-id]) #root [data-mac-orbit] .orbit-memory-orb-stage canvas {
+  filter: grayscale(.94) sepia(.68) saturate(1.7);
+}
+#root [data-mac-orbit] [data-orbit-page="memory"]:has(#brain-hits) .orbit-memory-orb-stage {
+  opacity: .42;
+}
+#root [data-mac-orbit] [aria-label="My skills"] [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--mac-accent) 11%, var(--card));
+  border-color: var(--mac-accent);
+}
+#root [data-mac-orbit] [data-slot="composer-shell"] {
+  box-shadow: none;
+}
+html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot="sidebar-inset"] {
+  background-image: none;
+}
+@media not (prefers-reduced-transparency: reduce) {
+  @media (prefers-contrast: no-preference) and (forced-colors: none) {
+    #root:has(.orbit-sky, [data-slot="background-image"]) {
+      --reading-tint-alpha: 44%;
+      --sidebar-wallpaper-alpha: 68%;
+      --orbit-card-alpha: 76%;
+    }
+    #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-reading-conversation] {
+      background-color: transparent;
+    }
+    html[data-glass="on"] #root:has(.orbit-sky) [data-chat-composer-stack]:has([data-draft-intro]) [data-slot="composer-shell"] {
+      --composer-glass-alpha: max(94%, var(--glass-opacity));
+    }
+  }
+}
+html[data-orbit-mac] [data-draft-hero] .orbit-portrait {
+  filter: grayscale(.9) sepia(.8) saturate(1.8);
+}
+#root [data-mac-orbit] [aria-label^="Diff of "] {
+  background: var(--background);
+  color: var(--foreground);
+}
+#root [data-mac-orbit] [aria-label^="Diff of "] [data-kind] td:nth-child(-n+2) {
+  color: var(--muted-foreground);
+}
+#root [data-mac-orbit] [data-slot="project-files"] :is(pre, textarea) {
+  font-variant-ligatures: none;
+  line-height: 1.6;
+  tab-size: 2;
+}
+#root [data-mac-orbit] [aria-label="Orchestration list"] button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (min-width: 1050px) {
+  #root [data-mac-orbit] .orbit-page-enter:has([data-inbox-review]) {
+    padding-inline-end: min(40%, 28rem);
+  }
+}
+@media (max-width: 767px) {
+  #root [data-mac-orbit] .orbit-page-enter:has([data-skill-detail]) > :not(:has([data-skill-detail])) {
+    display: none;
+  }
+}
+
+html[data-orbit-mac] #root [data-mac-orbit] {
+  --orbit-fg-2: color-mix(in srgb, var(--muted-foreground) 86%, var(--foreground));
+  --orbit-fg-3: var(--orbit-fg-2);
+  --orbit-text-caption: max(12px, var(--text-xs));
+}
+html[data-orbit-mac] :is([data-mac-orbit], [role="dialog"], [role="menu"], [data-slot="popover-popup"]) .text-muted-foreground {
+  color: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
+}
+html[data-orbit-mac] :is(button, a[href], summary, select, [role="tab"], [role="option"], [role="menuitem"], [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ring) 75%, var(--foreground));
+  outline-offset: 2px;
+  scroll-margin: 6px;
+}
+html[data-orbit-mac] :is([role="menuitem"],[role="option"],.team-event,.map-node,.orbit-pages a):focus-visible {
+  outline-offset: -2px;
+}
+html[data-orbit-mac] :is(.team-scope,.team-progress,.team-indicators,.team-map .map-node,.phase-filter) {
+  font-size: max(12px,var(--text-xs));
+}
+html[data-orbit-mac] :is(.map-node .map-meta,.map-node .map-link,.map-node .map-status,.team-indicators .metric-heading :is(span,time),.team-report summary) {
+  font-size: max(11px, var(--text-xs));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+html[data-orbit-mac] .team-map .map-node .map-title { font-size: max(13px,var(--text-sm)); }
+html[data-orbit-mac] :is(.team-map .map-heading strong,.team-event strong) { font-size: max(14px,var(--text-reading)); }
+html[data-orbit-mac] :is(.team-scope,.phase-filter,[aria-label="Assignment view"]) button { min-height: 24px; }
+html[data-orbit-mac] .team-indicators .metric-heading { flex-wrap: wrap; }
+html[data-orbit-mac] .team-event { content-visibility: auto; contain-intrinsic-block-size: auto 116px; }
+html[data-orbit-mac] [data-reading-conversation] :is(.prose,[data-message-content]) a[href]:focus-visible { text-decoration: underline; }
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  html[data-orbit-mac] :is(#root [data-mac-orbit],[role="dialog"],[role="menu"],[data-slot="popover-popup"]) {
+    --muted-foreground: var(--foreground);
+    --orbit-fg-2: var(--foreground);
+    --orbit-fg-3: var(--foreground);
+    --mac-rule: color-mix(in srgb, var(--foreground) 58%, var(--background));
+    --border: var(--mac-rule);
+  }
+  html[data-orbit-mac] .team-map .map-node[data-phase] { opacity: 1 !important; }
+  html[data-orbit-mac] .team-map [data-highlight="true"] { outline: 2px solid currentColor; }
+  html[data-orbit-mac] button[aria-pressed="true"] { outline: 1px solid currentColor; outline-offset: -1px; }
+  html[data-orbit-mac] :is(button,a[href],summary,select,input):focus-visible { outline: 3px solid currentColor; }
+  html[data-orbit-mac] [data-reading-conversation] a[href] { text-decoration: underline; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  html[data-orbit-mac] #root [data-mac-orbit] {
+    --reading-tint-alpha: 100%;
+    --sidebar-wallpaper-alpha: 100%;
+    --orbit-card-alpha: 100%;
+  }
+  html[data-orbit-mac] :is([role="dialog"],[role="menu"],[data-slot="popover-popup"],[data-slot="composer-shell"],[data-slot="orbit-card"]) {
+    backdrop-filter: none !important;
+    background-color: var(--popover) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-orbit-mac] :is(.team-map,.team-progress,.orbit-navigation,[data-orbit-page],[role="dialog"],[role="menu"],[data-slot="popover-popup"]),
+  html[data-orbit-mac] :is(.team-map,.team-progress,.orbit-navigation,[data-orbit-page],[role="dialog"],[role="menu"],[data-slot="popover-popup"]) :is(button, a, svg, .animate-pulse, .animate-spin, .team-meter span, .orbit-page-enter) {
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-orbit-mac] [data-slot="composer-shell"] .composer-tiptap[role="textbox"]:focus {
+  outline: none;
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  html[data-orbit-mac] [data-slot="composer-host"]:has(.composer-tiptap[role="textbox"]:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

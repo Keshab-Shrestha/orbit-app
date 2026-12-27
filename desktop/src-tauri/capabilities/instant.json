@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "instant",
+  "description": "Allow the Orbit main window and quick panels to request an approved computer action.",
+  "local": false,
+  "windows": ["main", "mini", "panel"],
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": ["allow-instant-command"]
+}

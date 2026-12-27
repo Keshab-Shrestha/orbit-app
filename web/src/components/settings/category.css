@@ -1,0 +1,32 @@
+[data-settings-page-scroll] > .orbit-settings-content {
+  max-width: 760px;
+  --orbit-text-body: var(--interface-size, 13px);
+  --orbit-text-caption: max(11px, calc(var(--orbit-text-body) - 1px));
+}
+.orbit-category :is([data-slot="settings-group"],[data-slot="settings-row"]) {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.orbit-category [data-slot="settings-row"] {
+  min-height: 38px;
+  padding-block: 8px;
+}
+.orbit-category :is(h2,h3) {
+  font-size: var(--orbit-text-body);
+  line-height: 1.35;
+}
+.orbit-category :is(p,[data-slot="settings-row"] small) {
+  font-size: var(--orbit-text-caption);
+  line-height: 1.4;
+}
+.orbit-category :is(section,[id]) {scroll-margin-block: 16px}
+.orbit-category [data-setting-panel]:focus-visible {outline: 2px solid var(--ring);outline-offset: 3px}
+@media (prefers-reduced-motion:no-preference) {
+  #category-advanced-content:not([hidden]) {animation: orbit-expand-settings 180ms ease-out}
+  @keyframes orbit-expand-settings {from {opacity:0;transform:translateY(-3px)}}
+}
+@media(max-width: 767px) {
+  .orbit-category :is(button:not([role=switch],[role=checkbox]),select),
+  .orbit-category [data-slot="settings-row"], [data-activity-scroll] button {min-height:44px}
+  [data-settings-page-scroll] > .orbit-settings-content {padding-inline:12px}
+}

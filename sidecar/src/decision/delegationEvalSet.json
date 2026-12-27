@@ -1,0 +1,98 @@
+[
+  {
+    "task": "What is 29 times 31? Reply with the number and one short sentence.",
+    "truth": "alone"
+  },
+  {
+    "task": "Fix the typo in the README title.",
+    "truth": "alone"
+  },
+  {
+    "task": "Explain what a closure is in JavaScript in three sentences.",
+    "truth": "alone"
+  },
+  {
+    "task": "Rename the variable userId to accountId in auth.ts.",
+    "truth": "alone"
+  },
+  {
+    "task": "Write a two-line email telling Sam the meeting moved to 3pm.",
+    "truth": "alone"
+  },
+  {
+    "task": "What time is it in Tokyo when it is 9am in London?",
+    "truth": "alone"
+  },
+  {
+    "task": "Summarize this paragraph in one sentence: The meeting covered budget, hiring and the roadmap, and ended with no decisions.",
+    "truth": "alone"
+  },
+  {
+    "task": "Why does my loop print undefined for the last item?",
+    "truth": "alone"
+  },
+  {
+    "task": "Convert 5 miles to kilometers.",
+    "truth": "alone"
+  },
+  {
+    "task": "Write a blog post about our new feature, around 500 words.",
+    "truth": "alone"
+  },
+  {
+    "task": "Compare React and Vue for our dashboard and give me a recommendation.",
+    "truth": "alone"
+  },
+  {
+    "task": "Refactor the payment module to use the new API client.",
+    "truth": "alone"
+  },
+  {
+    "task": "Add a dark mode toggle to the settings page.",
+    "truth": "alone"
+  },
+  {
+    "task": "Add password reset to our web app: write the plan with acceptance criteria, build the code changes across the backend and frontend, and review the security risks.",
+    "truth": "team"
+  },
+  {
+    "task": "Research our three main competitors, write a landing page for our app, and set up the code structure for the site.",
+    "truth": "team"
+  },
+  {
+    "task": "Migrate our database from SQLite to Postgres, update all queries, write the migration scripts and tests, and update the deployment docs.",
+    "truth": "team"
+  },
+  {
+    "task": "Plan a product launch: market research, pricing analysis, announcement copy, a launch checklist and the website changes.",
+    "truth": "team"
+  },
+  {
+    "task": "Build a Telegram bot that answers support questions, with a knowledge base, an admin dashboard and a test suite.",
+    "truth": "team"
+  },
+  {
+    "task": "Use the team to review our onboarding flow, find the problems, redesign the screens and write the new copy.",
+    "truth": "team"
+  },
+  {
+    "task": "Audit the whole codebase for security problems, fix the critical ones, and write a report for the board.",
+    "truth": "team"
+  },
+  {
+    "task": "I need a launch kit for a small coffee-shop ordering app: 3 bullets of competitor research, a headline plus 2 sentences of landing copy, and a 5-line code outline.",
+    "truth": "team"
+  },
+  {
+    "task": "Set up CI for the repo, add linting, write tests for the three core modules and document how to run them.",
+    "truth": "team"
+  },
+  {
+    "task": "Project: I am adding a password-reset feature to a small web app. I need the Planner to write a short plan, the Builder to outline the code changes in 3 files, and the Reviewer to list 4 risks.",
+    "truth": "team"
+  },
+  {
+    "task": "Do the thing.",
+    "truth": "alone"
+  }
+]

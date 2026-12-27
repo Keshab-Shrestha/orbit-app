@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+ <defs>
+  <linearGradient id="gem" x2=".7" y2="1"><stop stop-color="#fff1ff"/><stop offset=".33" stop-color="#fd91ef"/><stop offset=".68" stop-color="#854df2"/><stop offset="1" stop-color="#52e0ff"/></linearGradient>
+ </defs>
+ <path d="M80 10l43 35 9 42-52 61-52-61 9-42z" fill="url(#gem)" stroke="#ffe0ff" stroke-linejoin="round" stroke-width="3"/>
+ <path d="M37 45l43-35-22 45-30 32z" fill="#ffedff" opacity=".65"/>
+ <path d="M80 10l43 35-22 10zM28 87l52 61-16-48z" fill="#5825ba" opacity=".6"/>
+ <path d="M132 87l-52 61 16-48z" fill="#87faff" opacity=".8"/>
+ <path d="M37 45l43 11 43-11-7 44-36 18-36-18z" fill="#29134d" stroke="#ffceff" stroke-linejoin="round" stroke-width="2"/>
+ <path d="M54 76l8-8 8 8m20 0 8-8 8 8" fill="none" stroke="#ffd4ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M16 37l3 10 9 3-9 3-3 10-3-10-9-3 9-3zm122 57 4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#e5c8ff"/>
+</svg>

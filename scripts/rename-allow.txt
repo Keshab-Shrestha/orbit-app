@@ -1,0 +1,18 @@
+# Allowlist for scripts/check-names.sh. Keep it tiny. Format: kind<TAB>value<TAB>reason
+# kind "path": a file or directory (prefix match) that check-names does not scan.
+# kind "class": documentation of a hit shape that check-names ignores by design (the regex lives in check-names.sh).
+path	LICENSE	MIT needs the upstream copyright and permission notice here.
+path	NOTICE	MIT needs the upstream copyright and permission notice here.
+path	scripts/import/NOTICE.template	Text of NOTICE. MIT needs the upstream name there.
+path	scripts/rename-allow.txt	This file.
+path	DECISIONS.md	Owner-written decision log: it names the upstream project on purpose.
+path	PARITY.md	Owner-written parity map: it names the upstream project on purpose.
+path	README.md	Owner-written project overview.
+path	parity	Owner-written parity inventories: they name the upstream project on purpose.
+path	spike	Owner-written spike notes: they name the upstream project on purpose.
+path	pnpm-patches/@cursor__sdk@1.2.0.patch	Byte-exact patch of a third-party package. Its context holds a minified symbol of that package that equals the upstream name.
+class	letter+name or name+digit	Name inside a longer word or number: int32/uint32/float32 names, random ids, ids t30..t39, Digit3, Object3D. Not the product name.
+class	integrity hashes	Random base64 in pnpm-lock.yaml integrity fields. The rename pass leaves them byte-exact and check-names strips them before the check.
+class	binary files	Random bytes in glb, png, mp3, woff2 and wasm files. Only strict name strings are checked in binaries.
+path	web/public/chat/Synara-LICENSE.txt	Verbatim copyright notice shipped with the chat assets.
+path	UI-UPGRADE-PLAN.md	Design research cites the upstream repository by name.

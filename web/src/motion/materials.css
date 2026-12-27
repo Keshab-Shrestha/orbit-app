@@ -1,0 +1,526 @@
+/* The neutral base inherits the selected palette. Reflections borrow the companion's colours. */
+:root {
+  --orb-ice: light-dark(#2e6081, #b8ecff);
+  --orb-violet: light-dark(#694394, #ccbbff);
+  --orb-rim: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --orb-shine: light-dark(#ffffffc9, #ffffff14);
+  --orb-edge: inset 0 1px 0 var(--orb-shine), inset 0 -1px 0 #0000000a;
+  --orb-depth: var(--orb-edge), 0 8px 22px -16px #0005;
+  --orb-reflection: linear-gradient(147deg, var(--orb-shine), transparent 43%);
+  --orb-tint: color-mix(in srgb, var(--orb-violet) 10%, transparent);
+}
+[data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
+  background-size: 100% 100%;
+  background-image:
+    radial-gradient(
+      ellipse 68% 340px at 5% 0%,
+      color-mix(in srgb, var(--page-ink, var(--orb-ice)) 5%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 48% 320px at 95% 0%,
+      color-mix(in srgb, var(--orb-violet) 3%, transparent),
+      transparent
+    );
+  background-repeat: no-repeat;
+}
+html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-theme-id]))
+  [data-slot="sidebar-inset"] {
+  background-color: #040405;
+}
+[data-sidebar-layout="rail"] [data-slot="workspace-header"] {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--foreground) 3%, transparent),
+    transparent
+  );
+  box-shadow: inset 0 -1px var(--orb-rim);
+}
+[data-slot="route-title"] .orbit-page-emblem {
+  border-radius: 10px;
+  background: var(--orb-reflection), color-mix(in srgb, currentColor 8%, var(--card));
+  box-shadow: var(--orb-depth);
+}
+[data-sidebar-layout="rail"] [data-slot="orbit-rail"] {
+  background-image: linear-gradient(180deg, var(--orb-tint), transparent 19%);
+}
+[data-slot="orbit-rail"] :is(a, button)[data-active="true"],
+.phone-dock button[aria-current] {
+  color: var(--orb-ice);
+  background: var(--orb-reflection), var(--orb-tint);
+  box-shadow:
+    var(--orb-depth),
+    inset 0 0 0 1px var(--orb-rim);
+}
+[data-slot="orbit-rail"] [data-active="true"]::before {
+  background: linear-gradient(var(--orb-ice), var(--orb-violet));
+  box-shadow: 0 0 10px var(--orb-tint);
+}
+[data-orbit-mark] > img {
+  width: 24px;
+  height: 24px;
+  border-radius: 24%;
+  box-shadow:
+    0 0 0 1px var(--orb-rim),
+    0 2px 12px var(--orb-tint);
+}
+[data-sidebar-row][aria-current="page"] {
+  background-image: linear-gradient(100deg, var(--orb-tint), transparent);
+  box-shadow: inset 2px 0 var(--orb-ice);
+}
+[data-orbit-page] .orbit-page-enter {
+  gap: calc(20px * var(--density-scale, 1));
+}
+[data-orbit-page] [data-slot="orbit-card"],
+[data-slot="orbit-empty-state"],
+[data-slot="settings-group"],
+.orbit-assignment {
+  border-radius: 16px;
+  border-color: var(--orb-rim);
+  box-shadow: var(--orb-depth);
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--foreground) 3%, transparent),
+    transparent 55%
+  );
+}
+[data-orbit-page] [data-slot="orbit-card"]:not([data-testid="orchestration-graph"]) {
+  background-color: color-mix(in srgb, var(--card) var(--orbit-card-alpha, 91%), transparent);
+}
+[data-slot="orbit-empty-state"] [data-slot="empty-description"],
+.orbit-ready > span {
+  max-width: 44ch;
+  text-wrap: balance;
+  line-height: 1.6;
+  font-size: var(--orbit-text-body);
+}
+[data-slot="orbit-empty-state"] {
+  padding-block: clamp(26px, 5vh, 56px);
+}
+[data-slot="tabs"] {
+  border-color: var(--orb-rim);
+  box-shadow: inset 0 1px 3px #0001;
+}
+[data-slot="tabs"] > [aria-hidden="true"] {
+  background-image: var(--orb-reflection);
+  box-shadow:
+    var(--orb-depth),
+    0 0 0 1px var(--orb-rim);
+}
+[data-slot="tab"] {
+  min-height: 30px;
+  font-size: var(--text-sm);
+}
+[data-button-tone="default"]:not(:disabled) {
+  background-image: linear-gradient(165deg, #ffffff36, transparent 47%, #8a8ac114);
+  box-shadow:
+    inset 0 1px 0 #ffffff36,
+    0 2px 6px #0001;
+}
+[data-button-tone="outline"] {
+  background-image: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--foreground) 5%, transparent),
+    transparent
+  );
+  border-color: var(--orb-rim);
+}
+[data-orbit-page]
+  :is([data-button-tone="outline"], [data-button-tone="default"]):not(.rounded-full) {
+  border-radius: 8px;
+}
+[data-slot="composer-shell"] {
+  --chat-composer-outline: var(--orb-rim);
+  --composer-radius: 20px;
+}
+[data-slot="composer-shell"] [data-slot="composer-host"] {
+  background-image: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--foreground) 4%, transparent),
+    transparent 62%
+  );
+  box-shadow:
+    var(--orb-edge),
+    0 10px 36px -18px #0007;
+}
+[data-slot="composer-shell"] [data-slot="composer-host"]:focus-within {
+  --chat-composer-outline: color-mix(in srgb, var(--orb-ice) 40%, var(--orb-rim));
+  box-shadow:
+    var(--orb-edge),
+    0 0 0 3px var(--orb-tint),
+    0 8px 26px -12px var(--orb-tint);
+}
+[data-slot="composer-host"] button:is([aria-label="Attach files"], [aria-label="Add to chat"]) {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  background: var(--orb-reflection), var(--orb-tint);
+  color: var(--foreground);
+  box-shadow: var(--orb-edge);
+}
+[data-testid="needs-you-count"] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-size: max(0.77rem, 11px);
+}
+[data-testid="orchestration-graph"] .orbit-stage {
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, currentColor 8%, transparent) 0.65px,
+      transparent 0.85px
+    ),
+    radial-gradient(
+      ellipse 46% 90% at 44% 25%,
+      color-mix(in srgb, var(--orb-ice) 6%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 44% 90% at 56% 43%,
+      color-mix(in srgb, var(--orb-violet) 6%, transparent),
+      transparent
+    );
+  background-size:
+    20px 20px,
+    100% 100%,
+    100% 100%;
+}
+[data-testid="orchestration-graph"] .orbit-stage:has(.orbit-ready) {
+  min-height: clamp(300px, 44dvh, 500px);
+  max-height: none;
+}
+.orbit-ready strong {
+  font-size: clamp(17px, 1.2rem, 22px);
+  letter-spacing: -0.025em;
+}
+.orbit-ready > span {
+  color: var(--muted-foreground);
+}
+[data-slot="agent-row"]:hover,
+[data-slot="agent-row-compact"]:hover,
+[data-slot="settings-row"]:focus-within {
+  background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+:where(
+  [data-slot="dialog-popup"],
+  [data-slot="sheet-popup"],
+  [data-slot="menu-popup"],
+  [data-slot="select-popup"],
+  [data-slot="popover-popup"],
+  [data-slot="combobox-popup"],
+  .phone-capture
+) {
+  box-shadow:
+    var(--orb-edge),
+    0 0 0 1px var(--orb-rim),
+    0 18px 58px #0003;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    :root:not([data-glass="off"])
+      :is(
+        [data-slot="dialog-popup"],
+        [data-slot="sheet-popup"],
+        [data-slot="menu-popup"],
+        [data-slot="select-popup"],
+        [data-slot="popover-popup"],
+        [data-slot="combobox-popup"],
+        .phone-capture,
+        .phone-dock
+      ) {
+      background-color: color-mix(in srgb, var(--popover) max(93%, var(--glass-opacity)), transparent);
+      background-image: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--foreground) 4%, transparent),
+        transparent 50%
+      );
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(125%);
+      backdrop-filter: blur(var(--glass-blur)) saturate(125%);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-button-tone]:is([data-button-tone="outline"], [data-button-tone="default"]) {
+    transition:
+      translate 0.16s ease,
+      background-color 0.16s,
+      box-shadow 0.16s;
+  }
+  [data-button-tone]:is([data-button-tone="outline"], [data-button-tone="default"]):active:not(
+      :disabled
+    ) {
+    translate: 0 1px;
+  }
+}
+@media (max-width: 640px) {
+  [data-orbit-page] .orbit-page-enter {
+    gap: 16px;
+  }
+  [data-slot="tab"] {
+    min-height: 36px;
+  }
+  .orbit-ready {
+    padding: 16px 12px;
+  }
+  [data-testid="needs-you-block"] [data-button-tone] {
+    min-height: 36px;
+  }
+}
+.phone-mic svg {
+  box-shadow:
+    var(--orb-depth),
+    0 0 14px var(--orb-tint);
+}
+@media (forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .orbit-silver {
+    display: none;
+  }
+  [data-orbit-page] [data-slot="orbit-card"]:not([data-testid="orchestration-graph"]) {
+    background-color: var(--card);
+  }
+}
+[data-empty-tools="true"] {
+  display: none;
+}
+.orbit-recording-wave {
+  display: flex;
+  width: 70px;
+}
+.orbit-recording-wave > div > span {
+  background: var(--orb-ice);
+}
+.orbit-audio-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.orbit-player {
+  margin: auto;
+  max-width: 440px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid var(--orb-rim);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at top, var(--orb-tint), transparent 77%), var(--card);
+  box-shadow: var(--orb-depth);
+}
+.orbit-disc {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 50%;
+  width: clamp(72px, 15vh, 120px);
+  aspect-ratio: 1;
+  background:
+    radial-gradient(ellipse 36% 8% at 50% 13%, #ffffff63, transparent),
+    radial-gradient(
+      ellipse at 50% 38%,
+      #11101e 22%,
+      #18162d 46%,
+      #8066bc 61%,
+      #8bcbe4 68%,
+      #141520 69%
+    );
+  box-shadow:
+    inset 0 1px 2px #fff8,
+    0 8px 24px var(--orb-tint);
+}
+.orbit-disc svg {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--orb-ice);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.orbit-equalizer {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 38%;
+  color: #daffff;
+}
+.orbit-equalizer i {
+  width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: currentColor;
+  transform: scaleY(0.32);
+}
+.orbit-equalizer i:nth-child(even) {
+  transform: scaleY(0.65);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-player[data-playing="true"] .orbit-equalizer i {
+    animation: audio-beat 0.58s ease-in-out infinite alternate;
+  }
+  @keyframes audio-beat {
+    from {
+      transform: scaleY(0.2);
+    }
+    to {
+      transform: scaleY(0.95);
+    }
+  }
+}
+.orbit-motif {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 78px;
+  width: min(100%, 260px);
+  isolation: isolate;
+  background: radial-gradient(ellipse closest-side, var(--orb-tint), transparent);
+}
+.orbit-motif::before {
+  content: "";
+  position: absolute;
+  width: 58%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--orb-ice), var(--orb-violet));
+  opacity: 0.48;
+  z-index: -1;
+}
+.orbit-motif span {
+  background: var(--orb-reflection), var(--card);
+  color: var(--orb-ice);
+  box-shadow: var(--orb-depth);
+  border: 1px solid var(--orb-rim);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.orbit-motif span:nth-child(2) {
+  color: var(--page-ink, var(--orb-violet));
+  width: 62px;
+  height: 62px;
+  border-radius: 21px;
+  background:
+    var(--orb-reflection), radial-gradient(ellipse at bottom, var(--orb-tint), var(--card));
+  box-shadow:
+    var(--orb-edge),
+    0 6px 23px var(--orb-tint);
+}
+.orbit-motif + [data-slot="empty-header"] [data-slot="empty-title"] {
+  font-size: max(16px, 1.1rem);
+  letter-spacing: -0.02em;
+}
+[data-slot="orbit-empty-state"]:has(.orbit-motif) {
+  background-image: radial-gradient(ellipse 320px 200px at 50% 0%, var(--orb-tint), transparent);
+}
+[data-orbit-page="dashboard"] [data-slot="route-toolbar"] {
+  min-width: 0;
+}
+[data-testid="needs-you-block"] {
+  row-gap: 6px;
+}
+[data-slot="orbit-rail"],
+[data-slot="workspace-header"],
+[data-slot="composer-host"] {
+  background-size: 100% 100%;
+}
+@media (max-width: 600px) {
+  [data-orbit-page="dashboard"] [data-slot="route-toolbar"] {
+    margin-block: 0 10px;
+    flex: 1 0 100%;
+  }
+  [data-orbit-page="dashboard"] [data-slot="route-toolbar"] > div {
+    width: 100%;
+  }
+  [data-orbit-page="dashboard"] [data-testid="needs-you-block"] button {
+    padding-inline: 9px;
+  }
+  [data-orbit-page="dashboard"] [data-testid="needs-you-count"] {
+    font-size: 11px;
+  }
+}
+[data-slot="task-card"],
+[data-slot="process-list"],
+[data-slot="project-files"],
+[data-orbit-page] .orbit-memory-orb-stage {
+  border-radius: 14px;
+  border-color: var(--orb-rim);
+  box-shadow: var(--orb-depth);
+}
+[data-slot="project-files"] > div:first-child {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--page-ink) 5%, transparent),
+    transparent 52%
+  );
+}
+[data-slot="task-card"] {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--foreground) 4%, transparent),
+    transparent 45%
+  );
+}
+[data-task-tone="live"] {
+  --task-edge: var(--orb-ice);
+}
+[data-task-tone="warn"] {
+  --task-edge: var(--orbit-warn);
+}
+[data-task-tone="danger"] {
+  --task-edge: var(--orbit-danger);
+}
+[data-slot="task-card"]:is(
+  [data-task-tone="live"],
+  [data-task-tone="warn"],
+  [data-task-tone="danger"]
+) {
+  border-inline-start: 2px solid var(--task-edge);
+}
+[data-slot="process-list"] progress {
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  accent-color: var(--orb-ice);
+}
+[data-slot="process-list"] progress::-webkit-progress-bar {
+  background: var(--orb-rim);
+}
+[data-slot="process-list"] progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--orb-violet), var(--orb-ice));
+}
+[data-slot="process-list"] progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--orb-violet), var(--orb-ice));
+}
+[data-slot="agent-row"][aria-pressed="true"],
+[data-slot="agent-row-compact"][aria-pressed="true"] {
+  background-image: linear-gradient(105deg, var(--orb-tint), transparent);
+  box-shadow: inset 2px 0 var(--orb-violet);
+}
+[data-testid="heatmap"] [data-level]:not([data-level="0"]) {
+  box-shadow: inset 0 1px var(--orb-shine);
+}
+[data-testid="heatmap"] [data-level="0"] {
+  opacity: 0.68;
+}
+[data-testid="heatmap"] [data-level]:hover {
+  opacity: 1;
+  outline: 1px solid var(--orb-ice);
+}
+[data-orbit-page] .orbit-artifact-preview {
+  box-shadow: var(--orb-edge);
+  border-radius: 13px;
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--page-ink) 17%, transparent) 0.65px, transparent 0.8px),
+    radial-gradient(ellipse at 12% 4%, var(--orb-tint), transparent 74%);
+}

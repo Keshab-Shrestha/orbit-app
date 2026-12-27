@@ -1,0 +1,8 @@
+{
+  "identifier": "workspace",
+  "description": "The local workspace can update its own native title.",
+  "windows": ["workspace"],
+  "platforms": ["linux", "windows"],
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": ["core:window:allow-set-title"]
+}

@@ -1,0 +1,65 @@
+.orbit-activity {
+  position: fixed;
+  inset: var(--orbit-titlebar-h, 0px) 0 0 auto;
+  z-index: 39;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 52px);
+  background: color-mix(in srgb, var(--orbit-surface-2, var(--background)) 96%, transparent);
+  backdrop-filter: blur(28px);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 40px #0002;
+  outline: 0;
+  container-type: inline-size;
+  color: var(--orbit-fg);
+}
+.activity-resize {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.activity-resize:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.orbit-activity [data-activity-scroll] > * {
+  min-width: 0;
+}
+.orbit-activity :is(p, button) {
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-activity {
+    animation: activity-enter 0.16s ease-out;
+  }
+  @keyframes activity-enter {
+    from {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+  }
+}
+@media (max-width: 720px) {
+  .orbit-activity {
+    inset: auto 0 calc(64px + env(safe-area-inset-bottom)) 0;
+    max-width: 100%;
+    width: 100% !important;
+    height: 78dvh;
+    border-radius: 20px 20px 0 0;
+    border: 1px solid var(--border);
+  }
+  .activity-resize {
+    display: none;
+  }
+  .orbit-activity button {
+    min-height: 40px;
+  }
+}
+
+/* The underlying workspace controls float above the normal chat content. */
+body:has(.orbit-activity) [data-workspace-titlebar-controls] {
+  visibility: hidden;
+}

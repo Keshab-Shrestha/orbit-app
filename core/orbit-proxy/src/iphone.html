@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect iPhone to Orbit</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/orbit-64.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Orbit" />
+<style>
+:root{color-scheme:light dark;font:17px/1.5 -apple-system,system-ui,sans-serif}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:light-dark(#f4f5fa,#101114);color:light-dark(#191b22,#f3f3f5)}
+main{margin:24px;max-width:23rem}
+strong{letter-spacing:.12em;font-size:.78rem;color:light-dark(#5849bf,#aca0ff)}
+h1{font-size:1.85rem;line-height:1.15;letter-spacing:-.04em;margin:.6em 0}
+p{opacity:.84}
+button{background:light-dark(#4938bc,#b7aeff);color:light-dark(white,#14122b);font:inherit;font-weight:600;width:100%;padding:14px;border-radius:16px;border:0;margin-top:12px}
+button:disabled{opacity:.65}
+</style>
+<main><strong>ORBIT</strong><h1>Connect to your Mac</h1><p>This device receives the access level shown on your Mac. Full access includes chat, files and agent controls. Only connect a phone you trust.</p>
+<button>Connect this iPhone</button><p role="status"></p>
+</main><script>
+const token=location.hash.slice(1), button=document.querySelector('button'), output=document.querySelector('[role=status]');
+history.replaceState(null,'',location.pathname);
+if(!/^[0-9a-f]{64}$/.test(token)){
+ button.disabled=true;
+ output.textContent='Scan a new QR code on your Mac. If already paired, open your Orbit bookmark.';
+}
+button.onclick=async()=>{
+ button.disabled=true;
+ try {
+ const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'text/plain'},body:token});
+ if(response.ok){location.replace('/');return}
+ output.textContent='This code expired or was used. Make a new code on the Mac.';
+ }catch{button.disabled=false;output.textContent='Check Tailscale and try again.'}
+};
+</script></html>

@@ -1,91 +1,92 @@
 # Orbit
 
-Orbit is a Mac assistant with a team of agents. It runs on your Mac, talks to the AI providers you already use, and keeps your data on your machine.
+Orbit runs local AI agents for chat, coding, project work and automation. Use your own providers and accounts. [Download a published Mac release](https://github.com/Keshab-Shrestha/orbit-app/releases/latest) or build from this source. Windows and Linux packaging is available for local builds. Native installer testing is still pending.
 
-This repository holds the **downloads and install steps**. Get the app from the [latest release](../../releases/latest).
+## Build from source
 
-> Version 0.1.1 is an early release. It is signed with a local identity and not notarized by Apple, so macOS asks you to confirm the first open. The steps are below.
+Orbit runs a local Rust service, a Node service and a web interface on the same computer. Windows, Linux and macOS each have a native Tauri desktop shell. The Mac app includes additional native helpers. Orbit Companion for iPhone connects to a paired Mac.
 
-## What it does
+| Platform | Build from this source | Requirements |
+| --- | --- | --- |
+| Windows x64 | NSIS desktop installer and local web app | Git, Node 22.23, pnpm 12.14, Rust 1.99.1 MSVC, Visual Studio C++ build tools, Windows SDK, WebView2 Evergreen runtime, Python 3 |
+| Linux x64 | Debian desktop package and local web app | Git, Node 22.23, pnpm 12.14, Rust 1.99.1, C/C++ compiler, make, Python 3, WebKitGTK 4.1 |
+| macOS | Local web app, plus Orbit.app on Apple silicon | Same tools, Xcode with command line tools |
+| iOS 17+ | SwiftUI companion using the private Orbit gateway | A Mac with Xcode and the iPhone SDK, signing for device installation |
 
-- **Chats and agents.** Talk to Claude, Codex, OpenCode, Grok and other providers in one app. Give each agent its own role, memory and limits.
-- **Work.** A board of tasks, plans that split big goals, and an inbox of drafts that need you.
-- **Automations.** Workflows that run on a trigger or a timer, and schedules that your agents create.
-- **Memory and library.** Facts and notes that agents remember, skills, plugins, small apps that an agent builds, and a skill hub that you point at one GitHub repository.
-- **Computer control.** An agent can look at the screen and use the mouse and keyboard, with approval cards and a halt key.
-- **Voice.** Dictate with a hold key, and have answers read aloud.
-- **Telegram.** Chat with your agent from your phone through a bot that you own.
-- **Providers.** Add any Claude-compatible API with a key, or use a local OmniRoute gateway as a backup.
-- **Usage.** See what every connected provider used.
-- **Menu bar.** An Orbit icon with a panel for what needs you, what runs, and a quick message.
+## Windows, Linux and macOS
 
-## Requirements
+Clone the repository into a short local path and open a terminal in its root. On Windows use a native PowerShell terminal. Install the tools above and use the Node installer from nodejs.org. The first build needs internet access for dependencies. Run the following commands in order.
 
-- A Mac with Apple silicon (M1 or newer). Intel Macs are not supported.
-- macOS 13 or newer. I built and tried the app on macOS 27 only. I have not tried older versions.
-- At least one AI provider: a provider command-line tool that you have signed in to (for example `claude`, `opencode` or `grok`), the Codex that comes with the ChatGPT app, or an API key. Orbit does not include any model and does not give you access to one.
+```sh
+rustup toolchain install 1.99.1 --profile minimal
+rustup override set 1.99.1
+npm install --global pnpm@12.14.0
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm rebuild node-pty
+```
 
-## Install
+## Desktop on Windows and Linux
 
-1. Download `Orbit-0.1.1-arm64.zip` from the [latest release](../../releases/latest).
-2. Check the download (optional but recommended). In Terminal, in the folder with the file:
+Build on the target x64 operating system. The package includes the local Rust host, Node runtime, web interface, native modules, notices and verified offline speech assets. Each machine runs its own providers. No Mac or separate server is required. The installers are unsigned.
 
-   ```sh
-   shasum -a 256 -c Orbit-0.1.1-arm64.zip.sha256
-   ```
+On Windows use the official Node distribution with its license file, the MSVC Rust toolchain and the Desktop development with C++ workload. On Debian 12 or Ubuntu 24.04 install these additional build dependencies first.
 
-   It must print `Orbit-0.1.1-arm64.zip: OK`.
-3. Double-click the zip. Drag **Orbit.app** into your **Applications** folder.
-4. Open Orbit. macOS blocks the first open, because the app is not notarized. Use one of these:
-   - **System Settings.** Open System Settings > Privacy & Security, scroll to the message about Orbit, and click **Open Anyway**. Confirm with your password.
-   - **Terminal.** Remove the download mark, then open the app:
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libdbus-1-dev libsecret-1-dev xdg-utils
+```
 
-     ```sh
-     xattr -dr com.apple.quarantine /Applications/Orbit.app
-     open /Applications/Orbit.app
-     ```
+After the shared setup above, run this in the repository root on Windows or Linux.
 
-You need to do this once for each downloaded version.
+```sh
+pnpm build:desktop
+```
 
-## First run
+- **Windows** — Run the installer under `core/target/release/bundle/nsis/` and open Orbit from Start. The installer runs for the current Windows account.
+- **Linux** — Run `sudo apt install ./core/target/release/bundle/deb/*.deb` and launch Orbit from the desktop menu or run `orbit`. This package targets Debian-based desktops with WebKitGTK 4.1.
 
-1. Open **Settings > Providers** and connect a provider. For Claude, OpenCode or Grok, click **Sign in** and follow the terminal in the window. For an API key, use **API key providers**.
-2. Start a chat. Pick a model in the composer.
-3. Optional: pin Orbit to the Dock (right-click its Dock icon > Options > Keep in Dock), and use the Orbit icon in the menu bar for quick access.
+To check the installation, run the installed executable with `--smoke-test` in a graphical session. The test opens a temporary window and profile, checks sign-in, replay rejection, the WebSocket and agent store, then verifies the planet canvas, gold theme variable and authenticated request in the webview. It closes automatically. Exit code zero indicates success.
 
-## Permissions
+Desktop and browser builds on Windows and Linux use the same local profile by default. Quit one before starting the other. Set `ORBIT_WEB_HOME` to a private absolute directory to use a separate profile. The app bundles Node for its own service. Install any external provider CLIs you need and sign in on that machine.
 
-Orbit asks for a macOS permission only when you use the feature that needs it. You can say no and still use the rest.
+## Local browser on Windows, Linux and macOS
 
-| Permission | Used for |
-| --- | --- |
-| Microphone | Voice dictation |
-| Input Monitoring | The hold key for dictation |
-| Accessibility | Computer control and typing into other apps |
-| Screen Recording | Computer control that reads the screen |
+Run these after the shared setup if you want to use Orbit in a browser.
 
-## Downloads on first use
+```sh
+pnpm build:local
+pnpm smoke:local
+pnpm start:local
+```
 
-The app itself contains no speech model. When you first use voice, Orbit asks before it downloads a model. It checks every file against a fixed SHA-256 value. The models and their licences are listed in [THIRD_PARTY.md](THIRD_PARTY.md). The speech-to-text model is about 740 MB.
+Open the private one-use link printed by the last command in a browser on this computer within 60 seconds. Keep the terminal open and press Ctrl+C to stop. Restart for a fresh link. Keep the link out of logs, screenshots and messages.
 
-## Privacy
+The server binds to 127.0.0.1 on a dynamically assigned port. The web interface needs the local services. Serving web/dist as a static site alone will not run Orbit. The smoke check uses a temporary profile, verifies sign-in, checks that a used link is refused and creates and reads back a temporary agent in a real store.
 
-- Orbit makes no outbound call by default. A feature that needs the network asks first or starts only when you turn it on.
-- Keys and tokens are write-only. They are kept in Orbit's own secret store and never shown again.
-- Your data lives in `~/Library/Application Support/dev.orbit.app`.
+Each computer starts with its own profile in `~/.orbit-web`. Use a private local folder owned by your account if changing `ORBIT_WEB_HOME`. Windows files inherit the parent folder's permissions. Do not share a profile between running instances or place it in a checkout. Configure your own provider CLIs and accounts. Computer control, global hotkeys, the menu bar and iPhone pairing require the native Mac build.
 
-## Uninstall
+## Native Mac app
 
-1. Quit Orbit. Move `Orbit.app` to the Trash.
-2. Delete the data folder `~/Library/Application Support/dev.orbit.app`.
-3. If you turned on **Open Orbit when I log in**, turn it off first, or delete `~/Library/LaunchAgents/dev.orbit.app.login.plist`.
+Use Apple silicon, an official Node 22.23 binary, Xcode and the tools above. Build from a Git checkout. The build downloads and verifies offline speech models.
 
-## Known limits
+```sh
+sh scripts/build-app.sh
+sh scripts/app-smoke.sh
+open core/target/debug/bundle/macos/Orbit.app
+```
 
-- Apple silicon only. Not notarized yet.
-- Telegram reaches Orbit only while Orbit is open and your Mac is awake.
-- This is version 0.1.1. Expect rough edges. Please [report them](../../issues/new).
+The native app uses `~/.orbit`. The smoke check uses a disposable profile.
 
-## Licence
+## iPhone
 
-MIT. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY.md](THIRD_PARTY.md).
+Open `native/OrbitCompanion/OrbitCompanion.xcodeproj`, select the OrbitCompanion scheme and choose your development team and unique bundle identifier for a physical device. To check compilation without signing, run this from the repository root on macOS.
+
+```sh
+xcodebuild -project native/OrbitCompanion/OrbitCompanion.xcodeproj -scheme OrbitCompanion -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+With Tailscale on both devices, open Connections → Connect iPhone → Companion on the native Mac app, select access and scan the single-use code in Orbit Companion. The Mac runs the providers and must remain available.
+
+## Source distribution
+
+The portable workflow in `.github/workflows/portable.yml` builds and checks each target on its own operating system. The build-only snapshot excludes the original Git history, owner planning notes, recorded provider sessions, test credentials and JavaScript test suites. Use the smoke checks above for the snapshot. Check [Orbit releases](https://github.com/Keshab-Shrestha/orbit-app/releases) for available downloads and [report issues here](https://github.com/Keshab-Shrestha/orbit-app/issues). Retain LICENSE, NOTICE and third-party notices.

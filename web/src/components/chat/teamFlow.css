@@ -1,0 +1,105 @@
+.team-scope, .team-progress, .team-map {
+  --flow-accent: var(--mac-accent, light-dark(#92580a, #ffd17b));
+  --flow-ok: light-dark(#20694b, #8dd6ad);
+  --flow-warn: light-dark(#92500a, #f6bf71);
+  --flow-danger: light-dark(#ac3739, #ff9691);
+  --flow-subtle: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+:is(.team-map, .team-progress) [data-phase] { --tone: var(--muted-foreground); }
+:is(.team-map, .team-progress) [data-phase="Working"] { --tone: var(--flow-accent); }
+:is(.team-map, .team-progress) [data-phase="Done"] { --tone: var(--flow-ok); }
+:is(.team-map, .team-progress) [data-phase="Review"] { --tone: var(--flow-warn); }
+:is(.team-map, .team-progress) [data-phase="Failed"] { --tone: var(--flow-danger); }
+.team-scope, .phase-filter { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+.team-scope { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.team-scope button, .phase-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.team-scope button[aria-pressed="true"], .phase-filter button[aria-pressed="true"] {
+  color: var(--foreground); background: var(--flow-subtle); font-weight: 600;
+}
+.phase-filter [data-phase]::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone);
+}
+.team-progress { container-type: inline-size; padding: 0 0 12px; min-width: 0; font-size: 12px; }
+.event-time, .event-label {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px; justify-content: space-between;
+}
+.team-indicators {
+  display: grid;
+  grid-template-areas: "overall" "counts" "execution";
+  border: 1px solid var(--mac-rule, var(--border));
+  border-radius: 14px;
+  background: var(--mac-paper, var(--card));
+  margin-block: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.team-indicators > section { min-width: 0; padding: 9px 12px; }
+.team-overall { grid-area: overall; }
+.team-execution { grid-area: execution; border-top: 1px solid var(--border); }
+.team-counts { grid-area: counts; }
+.team-overall ~ .team-counts { border-top: 1px solid var(--border); }
+.team-indicators:has(> :only-child) { grid-template-areas: "counts"; }
+.metric-heading {
+  display: flex; align-items: center; gap: 6px; font-weight: 600; flex-wrap: wrap;
+}
+.metric-heading svg { width: 15px; height: 15px; color: var(--flow-accent); }
+.metric-heading :is(span,time) { margin-left: auto; color: var(--muted-foreground); font-size: 11px; font-weight: 500; }
+.team-report { margin-top: 4px; color: var(--muted-foreground); }
+.team-report summary { cursor: pointer; font-size: 11px; }
+.team-report p { margin-top: 6px; white-space: pre-wrap; }
+.team-meter {
+  height: 5px; overflow: hidden; background: var(--flow-subtle); border-radius: 5px; margin-top: 7px;
+}
+.team-meter span { display: block; height: 100%; border-radius: inherit; background: var(--flow-ok); transition: width .32s ease; }
+.team-overall .team-meter span { background: var(--flow-accent); }
+.team-indicators .phase-filter { margin: 6px -5px -3px; gap: 2px; }
+.team-indicators .phase-filter button { padding: 3px 6px; font-size: 11px; }
+.execution-line { margin-top: 5px; }
+.execution-line span { color: var(--muted-foreground); }
+.execution-line span::before { content: " · "; }
+.execution-line::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--muted-foreground); border-radius: 50%; margin: 0 7px 2px 3px; }
+.execution-line[data-running="true"]::before { background: var(--flow-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--flow-ok) 14%, transparent); }
+@container (min-width: 580px) {
+  .team-indicators { grid-template-areas: "overall counts" "execution counts"; grid-template-columns: 1fr 1fr; }
+  .team-indicators:has(> :only-child) { grid-template-columns: 1fr; }
+  .team-overall ~ .team-counts { border-top: none; border-left: 1px solid var(--border); align-content: center; }
+  .team-indicators > section { padding: 11px 14px; }
+  .team-indicators .phase-filter { margin-top: 10px; }
+}
+.team-event {
+  display: grid; width: 100%; gap: 4px; text-align: left; padding: 13px 5px;
+  border-top: 1px solid var(--border); overflow-wrap: anywhere; cursor: pointer;
+}
+.team-event strong { font-size: 14px; font-weight: 600; }
+.team-event:hover, .phase-filter button:hover, .team-scope button:hover { background: var(--flow-subtle); }
+.event-label { color: var(--tone); font-weight: 600; justify-content: flex-start; }
+.event-label svg:last-child { margin-left: auto; }
+.event-time, .run-report, .team-from { color: var(--muted-foreground); }
+.event-time { margin-top: 4px; }
+.team-action { font-weight: 500; color: var(--tone, var(--foreground)); }
+.run-pulse { display: grid; gap: 7px; padding-block: 5px; }
+.run-wave { height: 4px; border-radius: 4px; overflow: hidden; background: var(--flow-subtle); }
+.run-wave::before {
+  display: block; content: ""; width: 40%; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--tone), transparent);
+}
+.run-report { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .run-wave::before { animation: team-sweep 1.9s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-meter span { transition: none; }
+  .run-wave::before { width: 100%; background: repeating-linear-gradient(120deg,var(--tone) 0 3px, transparent 3px 6px); }
+}
+@keyframes team-sweep { from { transform: translateX(-35%); } to { transform: translateX(185%); } }

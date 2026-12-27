@@ -1,0 +1,22 @@
+{
+  "name": "Notes typing success path",
+  "goal": "Write a short line in the open note",
+  "scope": ["com.apple.Notes"],
+  "driver": {
+    "apps": [{ "bundle_id": "com.apple.Notes", "name": "Notes", "pid": 100 }],
+    "windows": [{
+      "app": "com.apple.Notes", "window_id": 1, "focused": 1,
+      "elements": [
+        { "id": 1, "role": "AXTextArea", "label": "Note body" },
+        { "id": 2, "role": "AXButton", "label": "Bold" }
+      ]
+    }]
+  },
+  "steps": [
+    { "action": { "kind": "look", "app": "Notes" } },
+    { "action": { "kind": "click", "element": 2 } },
+    { "action": { "kind": "type", "element": 1, "text": "hello orbit" }, "answer": "allow" },
+    { "action": { "kind": "look", "app": "Notes" } },
+    { "action": { "kind": "scroll", "element": 1, "dy": -3 } }
+  ]
+}

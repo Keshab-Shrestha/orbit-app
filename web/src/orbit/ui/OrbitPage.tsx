@@ -1,0 +1,106 @@
+import { useLayoutEffect,useRef,type ReactNode } from "react";
+
+import { ORBIT_PAGES } from "../orbitPages";
+import { workspaceAreaProps } from "../../lib/workspaceFocus";
+import { SidebarInset } from "../../components/ui/sidebar";
+import { RouteSurface, RouteSurfaceHeader, RouteTitle, RouteToolbar } from "../../synara/RouteSurface";
+import "../orbit.css";
+import {macDesktop} from "../../lib/macDefaults";
+import {ReviewPanel} from "./ReviewPanel";
+
+export type OrbitPageWidth = "narrow" | "wide" | "full";
+
+/** One column width for every Orbit page, so no page looks narrower than another (ADR-029). */
+const offsets=new Map<string,number>();
+
+function usePagePosition(id:string|undefined){
+ const ref=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+  const el=ref.current;
+  if(!el || !id || location.hash) return;
+  const key=id+location.search;
+  const offset=offsets.get(key) ?? 0;
+  const observer=new ResizeObserver(()=>{
+   if(!offset) return;
+   el.scrollTo({top:offset,behavior:"instant"});
+   if(el.scrollTop>=offset-1) observer.disconnect();
+  });
+  if(offset && el.firstElementChild) observer.observe(el.firstElementChild);
+  const cancel=()=>observer.disconnect();
+  el.addEventListener("wheel",cancel);
+  el.addEventListener("pointerdown",cancel);
+  return ()=>{
+   cancel();
+   el.removeEventListener("wheel",cancel);
+   el.removeEventListener("pointerdown",cancel);
+   offsets.delete(key);
+   offsets.set(key,el.scrollTop);
+   if(offsets.size>80)offsets.delete(offsets.keys().next().value!);
+  };
+ },[id]);
+ return ref;
+}
+
+const PAGE_WIDTH_CLASS = "max-w-[1480px]";
+
+const WIDTH_CLASS: Record<OrbitPageWidth, string> = {
+  narrow: PAGE_WIDTH_CLASS,
+  wide: PAGE_WIDTH_CLASS,
+  full: PAGE_WIDTH_CLASS,
+};
+
+export interface OrbitPageProps {
+  /** Page title. One h1 per page. */
+  readonly title: string;
+  /** One sentence that says what the page is for. */
+  readonly description?: string;
+  /** Right side of the top bar: buttons and filters. */
+  readonly toolbar?: ReactNode;
+  /** Tab bar under the top bar, above the description. */
+  readonly tabs?: ReactNode;
+  /** Short id for the test hooks and the focus area (for example "agents"). */
+  readonly pageId?: string;
+  /** Kept for old callers. Every value gives the same column (1480 px at most). */
+  readonly width?: OrbitPageWidth;
+  /** Fills the rest of the page height, full width (an endless canvas). `children` then shrink to the top. */
+  readonly canvas?: ReactNode;
+  readonly fullBleed?: boolean;
+  readonly children: ReactNode;
+}
+
+/** Shell of every Orbit page: top bar with title and toolbar, then a scrolling column (see `width`). */
+export function OrbitPage({ title, description, toolbar, tabs, pageId, width = "narrow", canvas, fullBleed, children }: OrbitPageProps) {
+  const scroll = usePagePosition(pageId);
+  const widthClass = WIDTH_CLASS[width];
+  const Icon = ORBIT_PAGES.find((page) => page.id === pageId)?.icon;
+  const area = workspaceAreaProps("home", 1, title);
+  return (
+    <SidebarInset
+      {...area}
+      role="main"
+      data-orbit-page={pageId}
+      data-review-host={macDesktop?"":undefined}
+      className="h-dvh min-h-0 overflow-hidden overscroll-y-none text-[var(--orbit-fg)]"
+    >
+      <RouteSurface>
+        {fullBleed ? <div className="relative min-h-0 flex-1 overflow-hidden">
+          <h1 className="sr-only">{title}</h1>
+          {children}
+        </div> : <>
+        <RouteSurfaceHeader>
+          <RouteTitle title={title} icon={Icon} description={description} />
+          {toolbar && <RouteToolbar>{toolbar}</RouteToolbar>}
+        </RouteSurfaceHeader>
+        <div ref={scroll} className={`min-h-0 overflow-y-auto motion-safe:scroll-smooth px-3 pt-4 sm:px-5 ${canvas ? "max-h-[40%] flex-none pb-3" : "flex-1 pb-8"}`}>
+          <div className={`orbit-page-enter mx-auto flex w-full ${widthClass} flex-col gap-5`}>
+            {tabs}
+            {children}
+          </div>
+        </div>
+        {canvas ? <div className="min-h-0 flex-1">{canvas}</div> : null}
+        </>}
+      </RouteSurface>
+      {macDesktop&&<ReviewPanel/>}
+    </SidebarInset>
+  );
+}

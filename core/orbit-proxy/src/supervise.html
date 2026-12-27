@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151412">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Orbit · Activity</title>
+<style>
+:root{color-scheme:dark;--bg:#11110f;--fg:#f6f3ed;--muted:#bdb7ab;--line:#ffffff1c;--surface:#22211ff2;--gold:#f5bf70;--good:#85dfbf;--bad:#ffb697;font:16px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--fg);background:var(--bg)}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f3ef;--fg:#24211c;--muted:#685f52;--line:#392c151e;--surface:#fffefb;--gold:#935608;--good:#186552;--bad:#9e3924}}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:auto;max-width:46rem;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(80% 19rem at 90% -4%,#d9963120,transparent)}
+h1,h2,p{margin:0}h1{font-size:1.37rem;letter-spacing:-.035em}h2{font-size:1rem;line-height:1.3}small,.sub{font-size:.83rem;color:var(--muted)}.tag{color:var(--gold);font-size:.73rem;letter-spacing:.09em;text-transform:uppercase;font-weight:650}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:14px}.brand{display:flex;align-items:center;gap:10px}nav{justify-content:start;margin:12px 0}
+button,a,input,select,textarea{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 13px}
+button,a{font-size:.9rem;font-weight:550;cursor:pointer;text-decoration:none}button:disabled{opacity:.5}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--gold)}.primary{background:var(--gold);color:var(--bg)}.danger,.attention{color:var(--bad)}.good{color:var(--good)}
+article,details,dialog{background:var(--surface);padding:15px;border:1px solid var(--line);border-radius:18px;margin:12px 0;overflow-wrap:anywhere}article>*+*,details>*+*,dialog>*+*{margin-top:10px}article h2{flex:1;min-width:50%}summary{font-weight:550;cursor:pointer;line-height:1.7}
+progress{appearance:none;width:100%;height:7px;display:block;border:0;border-radius:20px;overflow:hidden;background:var(--line)}progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:var(--gold);border-radius:20px}progress::-moz-progress-bar{background:var(--gold)}
+#rows{display:flex;flex-direction:column;gap:12px}#rows article{margin:0}#rows article:first-child{margin-top:12px}
+#notice:not(:empty){border-left:3px solid var(--gold);padding:8px 12px;margin:10px 0}dialog{max-height:80dvh;width:min(92%,32rem);margin:auto;color:var(--fg);background:var(--bg)}dialog::backdrop{background:#0009}
+textarea,select{width:100%}.receipt{border-top:1px solid var(--line);padding-top:10px;white-space:pre-wrap}.group{display:flex;flex-wrap:wrap;gap:8px}
+@media(prefers-reduced-motion:no-preference){.live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px}}
+</style>
+<header><div class="brand"><img src="/orbit-64.png" width="40" height="40" alt=""><div><h1>Team activity</h1><p class="sub" id="machine">Connecting to your Mac…</p></div></div><button id="refresh">Refresh</button></header>
+<div class="row sub"><span id="connection">Checking connection</span><time id="age"></time></div>
+<p id="notice" role="status"></p>
+<nav id="links" hidden></nav>
+<main>
+<article><p id="period" class="tag">Overview</p><h1 id="summary">Waiting for an update</h1><p id="workers" class="sub"></p><p id="resource" class="sub"></p></article>
+<section id="teams" aria-label="Team goals"></section>
+<section id="rows" aria-label="Project operations"></section>
+<details id="native" hidden><summary>Recent Mac workflows</summary><div id="receipts"></div></details>
+<details id="continue" hidden><summary>Continue a conversation</summary><div id="chats"></div></details>
+<details id="compose" hidden><summary>Prepare instructions for the Mac</summary>
+<label>Project<select id="project"></select></label>
+<textarea rows="4" id="draft" maxlength="3000" placeholder="What should the team do next?"></textarea>
+<p class="sub">Unsent text stays in this tab while offline. Review when reconnected. The Mac receives a draft only.</p>
+<button id="send">Review draft</button></details>
+<details><summary>Alerts and offline access</summary>
+<label class="row">Completion and decisions<input id="alerts" type="checkbox"></label>
+<label class="row">Milestones every 25%<input id="milestones" type="checkbox"></label>
+<label class="row">Keep offline counts in this tab for 1 hour<input id="cache" type="checkbox"></label>
+<p class="sub">Alerts update while this page can reach your Mac. Locking your phone may suspend updates. Offline counts exclude names, messages and evidence.</p></details>
+</main>
+<dialog id="review" aria-labelledby="question"><h2 id="question"></h2><div id="body"></div><div class="row"><button id="cancel">Close</button><button id="confirm" class="primary">Confirm</button></div></dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const create=(tag,txt,cls="")=>{const e=document.createElement(tag);e.textContent=txt;e.className=cls;return e};
+const button=(txt,fn,cls="")=>{const b=create("button",txt,cls);b.onclick=fn;return b};
+const link=(title,href)=>{const a=create("a",title);a.href=href;
+ if(href.startsWith("/#resume-orbit="))a.onclick=()=>remember("resume",JSON.stringify({id:href.split("=")[1],at:Date.now()}));
+ return a};
+const safeGet=k=>{try{return sessionStorage.getItem("orbit21-"+k)}catch{return null}};
+const remember=(k,v)=>{try{if(v===null)sessionStorage.removeItem("orbit21-"+k);else sessionStorage.setItem("orbit21-"+k,v)}catch{}};
+const say=t=>$("notice").textContent=t;
+let data,last=0,timeoutId,loading=false,posting=false,stale=true,failures=0,draftId="",selected,requestSerial=0,revisionSeen="",teamRevision="";
+const minutes=n=>Math.max(1,Math.round(n/60000))+" min";
+const fresh=()=>!stale&&last&&Date.now()-last>=0&&Date.now()-last<20000&&navigator.onLine!==false;
+async function post(input){
+ const r=await fetch("/api/rag/companion",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",redirect:"error",body:JSON.stringify({...input,pairing:data?.pairing}),signal:AbortSignal.timeout(12000)});
+ if(r.status===401||r.status===403){clearPrivate();throw new Error("Access changed. Check pairing on the Mac.")}
+ const json=await r.json();
+ if(!r.ok)throw new Error(json.error||"Cannot check the result. Refresh first.");
+ return json;
+}
+function clearPrivate(){
+ requestSerial++;
+ data=null;last=0;stale=true;revisionSeen="";teamRevision="";draftId="";$("draft").value="";$("machine").textContent="Orbit";
+ for(const id of ["rows","teams","receipts","chats","links","project","body","workers","resource","summary"])$(id).replaceChildren();
+ for(const id of ["native","continue","compose"])$(id).hidden=true;
+ remember("counts",null);remember("resume",null);$("review").close();
+}
+function age(){
+ const seconds=Math.max(0,Math.floor((Date.now()-last)/1000));
+ $("age").textContent=last?"Updated "+(seconds>59?Math.floor(seconds/60)+"m":seconds+"s")+" ago":"";
+ $("connection").textContent=fresh()?"Connected":last?"Last known status":"Waiting for Mac";
+ $("connection").className=fresh()?"live good":"attention";
+ $("confirm").disabled=$("send").disabled=posting||!fresh();
+ for(const b of $("rows").querySelectorAll("button"))b.disabled=posting||!fresh();
+ if(!fresh()&&$("review").open){$("review").close();selected=null}
+ if(last && !fresh() && Date.now()-last>3600000){clearPrivate();say("Offline snapshot expired. Reconnect to refresh.")}
+}
+function show(title,lines,cmd,label){
+ $("question").textContent=title;$("body").replaceChildren(...lines.map(t=>create("p",t,"receipt")));
+ selected=cmd||null;$("confirm").hidden=!cmd;$("confirm").textContent=label||"Confirm";
+ if(!$("review").open)$("review").showModal();
+}
+$("cancel").onclick=()=>$("review").close();
+$("review").onclose=()=>{selected=null;requestSerial++};
+$("confirm").onclick=async()=>{
+ const cmd=selected;
+ if(!cmd||posting||!fresh())return;
+ posting=true;age();$("review").close();
+ try{
+  await post(cmd);
+  if(cmd.action==="draft"){
+    if($("draft").value.trim()===cmd.message){$("draft").value="";draftId=""}
+    say("Draft received by your Mac. Review in Home activity.");
+  }else say("Mac confirmed "+cmd.action+". Refreshing progress…");
+ }catch(e){say(e.message+" Check the latest state. No automatic retry.")}
+ finally{posting=false;refresh()}
+};
+async function detail(row){
+ if(!fresh())return;
+ const ticket=++requestSerial;
+ try{
+  const d=await post({action:"detail",id:row.id,revision:row.revision});
+  if(ticket!==requestSerial||!fresh()||!data.rows.some(r=>r.id===row.id&&r.revision===row.revision))return say("Work changed. Open the report again.");
+  const lines=d.items.map(i=>["Item "+i.index,i.phase,i.agent,i.model,i.verified?"Independently verified":"",i.evidence].filter(Boolean).join(" · "));
+  const canExpand=data.role==="execute"&&d.sample&&d.items.some(i=>i.index===1&&i.verified&&i.evidence);
+  if(canExpand)lines.push("Approving the sample releases remaining items under existing project access and spending limits.");
+  show(row.name,lines.length?lines:["No verified or active items yet."],canExpand?{action:"expand",id:row.id,revision:row.revision}:null,"Approve sample");
+ }catch(e){say(e.message)}
+}
+function card(r){
+ const c=create("article",""),head=create("div","","row");c.id="work-"+r.id;
+ head.append(create("h2",r.name),create("span",r.state,r.attention?"attention":r.end?"good":"sub"));c.append(head);
+ const p=create("progress","");p.max=Math.max(1,r.total);p.value=r.done;p.setAttribute("aria-label",r.name+" completed");c.append(p);
+ c.append(create("p",r.done+" / "+r.total+" done · "+r.verified+" verified · "+r.blocked+" blocked"));
+ if(r.working.length)c.append(create("p","Working · "+r.working.join(", "),"sub"));
+ c.append(create("p",[r.queued+" queued",r.eta?"~"+minutes(r.eta)+" left":"",r.tokens.toLocaleString()+" tokens"+(r.unknown?" measured":""),r.cost!=null?"~$"+Number(r.cost).toFixed(2):""].filter(Boolean).join(" · "),"sub"));
+ if(r.attention||r.sample)c.append(create("p",r.sample?"Review the first verified item before the team continues.":r.reason||"Check the affected items on your Mac.", "attention"));
+ if(data.role!=="view"){
+   const actions=create("div","","group");actions.append(button("Review",()=>detail(r)));
+   if(!r.end&&r.state!=="Stopping"){
+     for(const action of [r.paused?"resume":"pause","stop"]){
+       const label=action[0].toUpperCase()+action.slice(1);
+       const meaning={pause:"Hold new assignments. Current work may finish.",resume:"Continue eligible assignments under the existing limits. Provider usage may resume.",stop:"Cancel remaining assignments. Work in progress may finish. This cannot be undone."}[action];
+       actions.append(button(label,()=>show(label+" this operation?",[r.name,meaning],{action,id:r.id,revision:r.revision},label),action==="stop"?"danger":""));
+     }
+   }
+   c.append(actions)
+ }
+ return c
+}
+function teamCard(t){
+ const c=create("article",""),head=create("div","","row");
+ c.id="work-"+t.id;head.append(create("h2",t.title),create("span",t.review?t.review+" need review":t.total===t.returned?"Returned":"Team",t.review?"attention":"tag"));
+ const progress=create("progress","");progress.max=t.total;progress.value=t.returned;progress.setAttribute("aria-label","Assignments returned");
+ const byAgent=create("details","");byAgent.append(create("summary",t.agents.length+" agents · "+t.checked+" checked"));
+ for(const a of t.agents)byAgent.append(create("p",a.name+" · "+a.returned+"/"+a.total+" returned · "+a.checked+" checked","receipt"));
+ c.append(head,progress,create("p",t.returned+" / "+t.total+" assignments returned"),byAgent);
+ if(t.thread){const wrap=create("div","","group");wrap.append(link("Open manager chat","/#resume-orbit="+encodeURIComponent(t.thread)));c.append(wrap)}
+ return c
+}
+function notify(key,message,subject){
+ say(subject+" · "+message);
+ try{if(window.Notification?.permission==="granted"){
+ const n=new Notification("Orbit · "+message,{tag:"orbit-"+key});n.onclick=()=>{window.focus();document.getElementById("work-"+key)?.scrollIntoView({block:"center"});n.close()}
+ }}catch{}
+}
+function alerts(old){
+ if(!old||!$("alerts").checked)return;
+ if(data.mac.diskHolds&&!old.mac.diskHolds)notify("mac","A project drive needs attention",data.machine);
+ if(!data.mac.stale&&data.mac.level==="critical"&&old.mac.level!=="critical")notify("mac","Critical resource pressure",data.machine);
+ for(const t of data.teams){
+   const before=old.teams.find(v=>v.id===t.id);
+   if(before&&t.review>before.review)notify(t.id,"Review an assignment",t.title);
+   else if(before&&before.returned<t.total&&t.returned===t.total)notify(t.id,"All assignments returned",t.title);
+ }
+ for(const row of data.rows){
+  const prev=old.rows.find(r=>r.id===row.id);
+  if(!prev)continue;
+  const milestone=x=>Math.floor(4*x.done/Math.max(1,x.total));
+  const message=row.end&&!prev.end?"Operation "+row.state.toLowerCase():row.sample&&!prev.sample?"Sample ready for review":row.attention&&!prev.attention?"A decision is needed":$("milestones").checked&&milestone(row)>milestone(prev)?milestone(row)*25+"% completed":"";
+  if(!message)continue;
+  notify(row.id,message,row.name);
+ }
+}
+function render(old){
+ const full=data.role==="execute";
+ $("machine").textContent=data.machine+" · "+data.role;
+ const hour=new Date().getHours();
+ $("period").textContent=(hour<12?"Morning":hour<18?"Afternoon":"Evening")+" overview";
+ const rows=data.rows,open=rows.filter(r=>!r.end).length+data.teams.filter(t=>t.returned<t.total).length,decisions=rows.filter(r=>r.attention||r.sample).length+data.teams.filter(t=>t.review>0).length;
+ $("summary").textContent=open+" open · "+decisions+" need review";
+ $("workers").textContent=data.jobs.map(j=>j.count+" "+j.status).join(" · ")||"No active chat runs";
+ $("resource").textContent=data.mac.stale?"Mac resources unavailable":"Pressure "+data.mac.level+" · "+data.mac.limit+" agent slots · Thermal "+data.mac.thermal;
+ if($("cache").checked)remember("counts",JSON.stringify({at:last,open,decisions}));
+ if(data.mac.diskHolds)$("resource").textContent+=" · "+data.mac.diskHolds+" drive holds";
+ const newest=JSON.stringify(data.teams);
+ if(newest!==teamRevision){
+   const opened=new Set([...$("teams").querySelectorAll("details[open]")].map(d=>d.parentElement.id));
+   $("teams").replaceChildren(...data.teams.map(teamCard));teamRevision=newest;
+   for(const t of $("teams").children)if(opened.has(t.id))t.querySelector("details").open=true;
+ }
+ const revision=JSON.stringify([data.pairing,rows.map(r=>[r.id,r.revision,r.state,r.attention,r.reason])]);
+ if(revisionSeen!==revision){
+   $("rows").replaceChildren(...rows.map(card));revisionSeen=revision;
+   if(!rows.length&&!data.teams.length)$("rows").append(create("p","No operations yet. Start one on your Mac.","sub"));
+ }
+ if(selected?.id&&selected.action!=="draft"&&!rows.some(r=>r.id===selected.id&&r.revision===selected.revision)){
+   $("review").close();say("This operation changed. Review its latest state.")
+ }
+ $("native").hidden=!data.receipts.length;
+ $("receipts").replaceChildren(...data.receipts.map(r=>create("p",r.mode+" · "+r.steps+"/"+r.total+" steps · "+r.state+" · "+new Date(r.at).toLocaleString(),"receipt")));
+ $("links").hidden=!full;
+ if(full){
+  $("continue").hidden=!data.threads.length;
+  $("chats").replaceChildren(...data.threads.map(t=>{const p=create("p","","receipt");p.append(link(t.title,"/#resume-orbit="+encodeURIComponent(t.id)));return p}));
+  $("compose").hidden=!data.projects.length;
+  if(JSON.stringify(old?.projects)!==JSON.stringify(data.projects)){
+    const before=$("project").value;
+    $("project").replaceChildren(new Option("Choose project",""),...data.projects.map(p=>new Option(p.title,p.id)));
+    $("project").value=before;
+    if(before&&!$("project").value){draftId="";if(selected?.action==="draft")$("review").close()}
+  }
+  if(!$("links").childElementCount){
+   $("links").append(link("Workspace & voice","/"),button("Daily briefing",async()=>{
+     try{const b=await post({action:"briefing"});show("Today · "+b.completed+" completed · "+b.verified+" verified",b.items.map(i=>i.title+" · "+i.why))}
+     catch(e){say(e.message)}
+   }));
+  }
+ }
+ alerts(old);age()
+}
+async function refresh(){
+ if(loading||posting)return;
+ loading=true;clearTimeout(timeoutId);
+ try{
+  const next=await post({action:"snapshot"});
+  if(data&&next.pairing!==data.pairing)clearPrivate();
+  if(failures>0)say("Connection restored. Review the latest state.");
+  const old=data;data=next;last=Date.now();failures=0;stale=false;render(old);
+ }catch(e){
+  failures++;stale=true;age();
+  say(e.message+" Reconnecting. Actions are disabled.");
+ }finally{
+  loading=false;
+  timeoutId=setTimeout(refresh,document.hidden?30000:Math.min(60000,5000*2**Math.min(4,failures)))
+ }
+}
+$("send").onclick=()=>{
+ const project=$("project").value,message=$("draft").value.trim();
+ if(!fresh()||!message||!project)return say("Select a project and enter instructions while connected.");
+ draftId ||= crypto.randomUUID();
+ show("Send to your Mac for review?",[$("project").selectedOptions[0].textContent,message],{action:"draft",project,message,id:draftId},"Send draft");
+};
+$("project").onchange=$("draft").oninput=()=>{draftId=""};
+$("alerts").onchange=async()=>{
+ if($("alerts").checked&&window.Notification?.permission==="default")try{await Notification.requestPermission()}catch{}
+};
+$("cache").onchange=()=>{if(!$("cache").checked)remember("counts",null);else refresh()};
+try{
+ const saved=JSON.parse(safeGet("counts"));
+ if(saved&&Date.now()-saved.at<3600000&&saved.at<=Date.now()){
+   $("cache").checked=true;last=saved.at;
+   $("summary").textContent=saved.open+" open · "+saved.decisions+" need review";
+ }else remember("counts",null);
+}catch{remember("counts",null)}
+$("refresh").onclick=refresh;
+window.addEventListener("offline",()=>{stale=true;age()});
+window.addEventListener("pagehide",()=>{stale=true;age()});
+window.addEventListener("online",refresh);
+window.addEventListener("pageshow",refresh);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){age();refresh()}});
+setInterval(age,1000);age();refresh()
+</script></html>

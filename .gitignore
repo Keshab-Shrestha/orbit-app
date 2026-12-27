@@ -1,2 +1,92 @@
-_dist/
+node_modules/
+dist/
+target/
+*.log
 .DS_Store
+.env
+.env.*
+!.env.example
+/data/
+/logs/
+/models/
+*.tsbuildinfo
+
+# desktop app build inputs and outputs (made by scripts/build-app.sh)
+/desktop/src-tauri/resources/
+/desktop/src-tauri/gen/
+# Mac only (ADR-002): icon sizes for other platforms that `tauri icon` also writes
+/desktop/src-tauri/icons/android/
+/desktop/src-tauri/icons/ios/
+/desktop/src-tauri/icons/Square*.png
+/desktop/src-tauri/icons/StoreLogo.png
+/desktop/src-tauri/icons/icon.ico
+/desktop/src-tauri/icons/64x64.png
+
+# editor, tool and test byproducts
+.claude/
+.idea/
+.vscode/
+.vite/
+.cache/
+coverage/
+*.tgz
+
+# not required to build, run or test Orbit: notes, reports and one-time import tooling
+# (ignored, so the files can stay on a disk but do not belong in the repository)
+/docs/
+/parity/
+/spike/
+/overlay/
+/patches/
+/scripts/import/
+/scripts/import-upstream.sh
+/scripts/IMPORT-NOTES.md
+/PARITY.md
+/desktop/NOTES.md
+/core/NOTES.md
+/web/src/orbit/NOTES.md
+
+# owner working documents (design notes, audits, plans, decision log, status): not needed to build the app
+/ARCHITECTURE.md
+/UI-ARCHITECTURE.md
+/BOARD-DESIGN.md
+/UI_AUDIT.md
+/UI_REDESIGN_PLAN.md
+/DECISIONS.md
+/STATUS.md
+/TASK.md
+
+# developer-only helper scripts that nothing in the build, the tests or CI calls
+/scripts/claude-token-usage.mjs
+/scripts/ui-check.mjs
+/scripts/ui-shots.mjs
+/scripts/voice-shots.mjs
+
+# the owner's own data and local settings (Orbit keeps these in ~/.orbit, never in the repository)
+/.orbit/
+.env.local
+*.sqlite
+*.sqlite-*
+*.sqlite.before-*
+
+.orbit-build-cache/
+
+# Local profiles, device provisioning and diagnostic exports
+.orbit-web/
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.p12
+*.pfx
+*.mobileprovision
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.xcarchive/
+*.ipa
+*.dmg
+*.key
+*.pem
+*.ndjson
+*.jsonl
+/desktop/src-tauri/portable-resources/

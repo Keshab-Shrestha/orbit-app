@@ -9,3 +9,14 @@ Some Swift input-handling code is derived from MIT-licensed work by the copyrigh
 The design of task runs and later orchestration steps follows ideas from Paperclip (https://github.com/paperclipai/paperclip), an MIT-licensed project.
 Orbit copies no code from it.
 Orbit can start OmniRoute (npm package omniroute), an MIT-licensed local AI gateway that the owner installs. Orbit copies no code from it and does not bundle it.
+
+The Synara frontend components in web/src/synara, shared primitives in
+web/src/components/ui, and the chat scene in
+web/public/chat are adapted from Emanuele-web04/synara, revision
+240c05506a672fc4a31b064e8679309fce7669eb. The MIT copyright and
+permission notice is included in web/src/synara/LICENSE.
+
+Activity patterns and animation in TraceSignal, plus adaptations of Better T3 chat components,
+are based on paolo-auletta/better-t3, revision f61ef8c28f10500794f7a9d5cf549906023e4df8
+(https://github.com/paolo-auletta/better-t3). Copyright (c) 2026 T3 Tools Inc.
+The MIT notice and permission are included in LICENSE.

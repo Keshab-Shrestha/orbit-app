@@ -1,0 +1,313 @@
+html:has([data-phone-shell]) {
+  --text-sm: max(14px, var(--interface-size, 13px));
+  -webkit-text-size-adjust: 100%;
+  --phone-dock-height: calc(72px + env(safe-area-inset-bottom));
+}
+[data-phone-shell] {
+  height: calc(100dvh - var(--phone-dock-height));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+[data-phone-shell] [data-sidebar-control] {
+  display: none;
+}
+[data-phone-shell] [data-slot="sidebar-inset"] {
+  height: 100% !important;
+  min-height: 0;
+}
+[data-phone-shell] [data-slot="route-title"] {
+  flex: 1 1 auto;
+  min-height: 54px;
+}
+[data-phone-shell] .orbit-page-title {
+  font-size: 16px;
+}
+[data-phone-shell] [data-slot="route-title"] p {
+  display: none;
+}
+html:has([data-phone-shell]) :is([data-phone-shell], [data-slot="sheet-popup"], [data-slot="dialog-popup"], [data-slot="popover-popup"]) :is(input, textarea, select, [contenteditable="true"]) {
+  font-size: 16px;
+}
+[data-phone-shell] [data-orbit-page] button:not([role="switch"], [role="checkbox"], [aria-label]) {
+  min-height: 44px;
+}
+[data-phone-shell] [aria-label="Needs you"] > div:first-child {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.phone-dock,
+.phone-voice {
+  position: fixed;
+  bottom: 0;
+  z-index: 35;
+  height: var(--phone-dock-height, 72px);
+  padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+  color: var(--foreground);
+}
+.phone-dock {
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: color-mix(in srgb, var(--sidebar) 95%, transparent);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(22px);
+  padding-inline: max(5px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.phone-dock button,
+.phone-mic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 13px;
+  font: 550 12px/15px var(--font-sans);
+  color: var(--muted-foreground);
+  touch-action: manipulation;
+}
+.phone-dock button svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.8;
+}
+.phone-dock button[aria-current],
+.phone-dock button:active,
+.phone-sheet button[aria-current],
+.phone-sheet button:active {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+.phone-voice {
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 36;
+}
+.phone-mic {
+  width: 56px;
+  gap: 2px;
+  color: var(--primary);
+}
+.phone-mic svg {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.phone-capture {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100vw;
+  height: 100%;
+  background: var(--background);
+}
+.phone-sheet[data-slot="sheet-popup"] {
+  max-height: 88dvh;
+  overflow-y: auto;
+  border-radius: 24px 24px 0 0;
+  gap: 12px;
+  padding: 18px max(16px, env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));
+}
+.phone-sheet [data-slot="sheet-title"] {
+  font-size: 15.2px;
+}
+.phone-sheet button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.phone-sheet button:not(.absolute) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 10px;
+  min-height: 56px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  background-color: var(--muted);
+  border-radius: 14px;
+}
+.phone-sheet button svg {
+  flex-shrink: 0;
+  color: var(--primary);
+  width: 21px;
+  height: 21px;
+}
+
+html:has([data-phone-shell]) [data-testid="voice-pill-host"] {
+  bottom: calc(var(--phone-dock-height) + 8px);
+}
+html:has(.phone-capture) .phone-dock {
+  visibility: hidden;
+}
+.phone-voice:has(.phone-capture) {
+  background: var(--background);
+}
+[data-phone-shell] [data-slot="sidebar-container"] {
+  height: calc(100dvh - var(--phone-dock-height));
+  padding-top: env(safe-area-inset-top);
+}
+html:has([data-phone-shell]) [data-sidebar="sidebar"][data-mobile] {
+  max-width: calc(100vw - 36px);
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+[data-phone-shell] [data-slot="empty-header"] :is(button, a) {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+@media (max-width: 359px) {
+  .phone-sheet button:not(.absolute) {
+    font-size: 12px;
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .phone-sheet button svg {
+    width: 18px;
+    height: 18px;
+  }
+  [data-phone-shell] .orbit-page-enter {
+    gap: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html:has([data-phone-shell]) {
+    --phone-dock-height: calc(54px + env(safe-area-inset-bottom));
+  }
+  .phone-dock button,
+  .phone-mic {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .phone-mic {
+    width: auto;
+  }
+  .phone-sheet[data-slot="sheet-popup"] {
+    padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .phone-sheet > .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Keep the header, filters and scrolling content on the same inset. */
+[data-phone-shell] [data-slot="workspace-header"]:has([data-slot="route-bar"]) {
+  padding-inline: 16px !important;
+}
+[data-phone-shell] [data-orbit-page] .app-content-surface > :has(> .orbit-page-enter) {
+  padding: 14px 16px 24px;
+}
+[data-phone-shell] [data-slot="route-toolbar"] {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-phone-shell] [data-slot="route-toolbar"] > button {
+  padding-inline: 10px;
+}
+[data-phone-shell] [data-slot="route-toolbar"] :is(input, select) {
+  min-height: 44px;
+}
+.phone-dock button[aria-current] {
+  background: transparent;
+}
+.phone-dock button[aria-current] svg {
+  stroke-width: 2.2;
+}
+.board-action-short { display: none; }
+html:has(.phone-voice) .has-telemetry-notice {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+@media (min-width: 370px) and (max-width: 600px) {
+  [data-phone-shell] [data-slot="route-bar"]:has(.board-views) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 0 6px;
+    padding-bottom: 10px;
+  }
+  [data-phone-shell] [data-slot="route-toolbar"]:has(.board-views) {
+    display: contents;
+  }
+  [data-phone-shell] .board-views {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+  [data-phone-shell] :is(.board-search [data-slot="input-control"], .board-agent) {
+    width: 100%;
+    min-width: 0;
+  }
+  [data-phone-shell] .board-search [data-slot="input-control"] {
+    padding-left: 19px;
+  }
+  [data-phone-shell] [data-slot="route-toolbar"]:has(.board-views) > button {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  [data-phone-shell] [data-slot="route-toolbar"] .board-action-short { display: inline; }
+  [data-phone-shell] .board-action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+html:has([data-phone-shell]) [data-slot="toast-viewport"][data-position="bottom-center"] {
+  bottom: calc(var(--phone-dock-height) + 20px);
+}
+[data-phone-shell] [aria-label="AI provider for Q&A"] {
+  min-width: 0;
+  flex: 1 1 8rem;
+  height: 44px;
+}
+
+[data-phone-shell] :is(.orbit-memory-orb-stage button, [data-slot="route-bar"] input[type="search"], [data-liquid-panel] input[type="search"]) {
+  min-height: 44px;
+  min-width: 44px;
+}
+html:has([data-phone-shell][data-keyboard-open]) :is([data-slot="sheet-popup"], [data-slot="dialog-popup"]) {
+  max-height: calc(var(--phone-visible-height, 100dvh) - 16px);
+  overflow-y: auto;
+}
+@media (max-width: 369px) {
+  [data-phone-shell] [data-slot="route-toolbar"] :is(.needs-label, .memory-import-label, .board-action-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-phone-shell] [data-testid="needs-you-block"] {
+    width: 100%;
+  }
+  [data-phone-shell] [data-orbit-page="memory"] [data-slot="route-toolbar"] > button {
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+  [data-phone-shell] [data-slot="route-toolbar"]:has(.board-views) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  [data-phone-shell] .board-views { grid-column: 1 / -1; }
+  [data-phone-shell] [data-slot="route-toolbar"] .board-action-short { display: inline; }
+  [data-phone-shell] :is(.board-search, .board-search input, .board-search [data-slot="input-control"], .board-agent) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Portals render beside the phone shell, including in landscape. */
+html:has([data-phone-shell]) :is([data-slot="sheet-popup"], [data-slot="dialog-popup"])
+  :is(button[data-slot="button"], input[data-slot="input"], select) {
+  min-height: 44px;
+  min-width: 44px;
+}
+html:has([data-phone-shell]) [data-slot="toast-close"]::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}

@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-companion-voice-state"
+description = "Allows the main Orbit webview to control visibility and publish voice status to the desktop companion."
+commands.allow = ["shared_skills", "plugin_scan", "plugin_account", "companion_voice_state", "companion_visibility"]
+
+[[permission]]
+identifier = "allow-panel-companion"
+description = "Allows the Orbit panel to check and change companion visibility."
+commands.allow = ["plugin_account", "companion_visibility"]

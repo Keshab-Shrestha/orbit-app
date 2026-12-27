@@ -1,0 +1,248 @@
+/* Synara rail shell and inset surface, adapted to Orbit theme variables. */
+  [data-sidebar-layout="rail"] {
+    --app-rail-shell-tone: color-mix(in srgb, var(--background) 97%, black);
+    --app-rail-shell-background: color-mix(
+      in srgb,
+      var(--app-rail-shell-tone) var(--app-rail-shell-opacity, 100%),
+      transparent
+    );
+    /* Keep the window frame independent of the surface color. */
+    --app-rail-inset-border-width: 0.5px;
+    --app-rail-inset-border: color-mix(in srgb, black 10%, transparent);
+  }
+
+  .dark [data-sidebar-layout="rail"] {
+    --app-rail-shell-tone: color-mix(in srgb, var(--background) 95%, white);
+    --app-rail-inset-border: color-mix(in srgb, white 9%, transparent);
+  }
+
+[data-sidebar-layout="rail"] {
+
+  --color-border-focus: var(--ring);
+  --color-background-button-secondary: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --color-text-foreground: var(--foreground);
+}
+/* One window-sized background spans routes, with a tint under navigation and text. */
+#root {
+  isolation: isolate;
+  --field-surface: transparent;
+}
+[data-sidebar-layout="rail"] {
+  background-color: transparent;
+}
+[data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
+  background-color: color-mix(in srgb, var(--background) 42%, transparent);
+}
+html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
+  background-color: var(--field-surface-page);
+}
+[data-sidebar-layout="rail"] :is([data-slot="orbit-rail"], [data-slot="sidebar-inner"]) {
+  background-color: color-mix(in srgb, var(--sidebar) var(--sidebar-wallpaper-alpha, 62%), transparent);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  #root { --field-surface: var(--background); }
+  [data-sidebar-layout="rail"] [data-slot="sidebar-inset"],
+  html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
+    background-color: var(--background);
+  }
+  [data-sidebar-layout="rail"] :is([data-slot="orbit-rail"], [data-slot="sidebar-inner"]) {
+    background-color: var(--sidebar);
+  }
+}
+
+/* UI SDK controls and portaled menus resolve the same tokens outside the rail. */
+:root {
+  --color-border-focus: var(--ring);
+  --color-text-foreground: var(--foreground);
+  --color-text-foreground-secondary: var(--muted-foreground);
+  --color-background-surface: var(--background);
+  --color-background-button-secondary: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --color-background-button-secondary-hover: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --color-background-elevated-secondary: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --color-background-elevated-primary-opaque: var(--popover);
+}
+
+/* Surface defaults for the unthemed shell. */
+:root:not([data-theme-id],[data-bg-image="on"],[data-glass="on"]) [data-sidebar-layout="rail"] {
+  --app-rail-shell-tone: var(--background);
+  --app-rail-inset-border: var(--border);
+  --sidebar-wallpaper-alpha: 100%;
+}
+:root:not([data-theme-id],[data-bg-image="on"]) [data-slot="workspace-header"] {
+  background-color: var(--toolbar-background);
+}
+:root:not([data-theme-id]) [data-slot="composer-shell"] {
+  --chat-composer-glass-surface: var(--card);
+  --chat-composer-outline: var(--input);
+}
+.orbit-chat-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: #111;
+  border: 1px solid #ffffff26;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 1px #ffffff1a, 0 6px 16px #0002,
+    0 0 46px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* The sidebar owns the only window edge. */
+[data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
+  max-height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: clip;
+}
+
+/* The rail keeps the same footprint and hit targets at every pane width. */
+.orbit-side-by-side {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+[data-sidebar-layout] > .orbit-side-by-side {
+  flex: 0 0 var(--sidebar-width-icon);
+  background: var(--sidebar);
+}
+.orbit-navigation {
+  display: flex;
+  flex: 0 0 calc(var(--sidebar-width-icon) - 1px);
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-block: 6px 10px;
+  color: var(--sidebar-foreground);
+}
+.orbit-conversations:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-inline-start: 1px solid var(--sidebar-border);
+}
+.orbit-pages, .orbit-pins, .orbit-utilities {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 2px;
+}
+.orbit-pages, .orbit-utilities {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-block: 2px;
+}
+.orbit-pages { min-height: 0; }
+.orbit-pins { flex: none; padding-top: 4px; }
+.orbit-pins:empty { display: none; }
+.orbit-utilities {
+  margin-top: auto;
+  flex: none;
+  max-height: 45%;
+}
+.orbit-navigation :is(a,button) {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--sidebar-muted-foreground, var(--muted-foreground));
+}
+.orbit-navigation :is(a,button) > span:not([data-slot],[data-orbit-mark]) {
+  display: none;
+}
+.orbit-navigation :is(a,button) svg { width: 16px; height: 16px; }
+.orbit-navigation :is(a,button):is(:hover,:focus-visible) { color: var(--foreground); }
+.orbit-navigation :is([aria-current="page"],[data-active="true"]) {
+  color: var(--orb-ice, var(--foreground));
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  box-shadow: none;
+}
+.orbit-pages:has(.orbit-rail-selection) :is([aria-current="page"],[data-active="true"]) {
+  background: transparent;
+}
+.orbit-rail-selection {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--foreground) 5%, transparent), transparent 65%),
+    color-mix(in srgb, var(--foreground) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.orbit-rail-selection::before {
+  content: "";
+  position: absolute;
+  inset: 10px auto 10px -6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--orb-ice, currentColor);
+}
+.orbit-sortable-pin {
+  position: relative;
+  display: flex;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.orbit-sortable-pin :is(a,button,svg) { -webkit-user-drag: none; }
+.orbit-sortable-pin[data-moving] {
+  z-index: 2;
+  background: var(--popover);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px #0003, inset 0 0 0 1px var(--border);
+}
+.orbit-sortable-pin[data-moving] :is(a,button) { cursor: grabbing; }
+
+.orbit-navigation [data-slot="orbit-rail-badge"] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 13px;
+  height: 13px;
+  padding-inline: 3px;
+  font-size: 10px;
+  box-shadow: 0 0 0 1px var(--sidebar);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-rail-selection {
+    transition: transform var(--motion-sidebar) var(--motion-ease-pane);
+  }
+  .orbit-navigation :is(a,button) {
+    transition: background-color var(--motion-feedback), color var(--motion-feedback);
+  }
+  .orbit-navigation :is(a,button) > :is(svg,[data-orbit-mark]) {
+    transition: transform var(--motion-pane) var(--motion-ease-pane);
+  }
+  .orbit-navigation :is(a,button):active:not(:disabled) > :is(svg,[data-orbit-mark]) {
+    transform: scale(.91);
+    transition-duration: var(--motion-feedback);
+  }
+  .orbit-conversations:not([hidden]) {
+    animation: orbit-conversations-in var(--motion-sidebar) var(--motion-ease-pane);
+  }
+  @media (hover:hover) and (pointer:fine) {
+    .orbit-navigation :is(a,button):hover:not(:active,:disabled,[data-dragging]) > :is(svg,[data-orbit-mark]) {
+      transform: translateY(-1px) scale(1.06);
+    }
+  }
+}
+@keyframes orbit-conversations-in {
+  from { opacity: .35; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (forced-colors: active) {
+  .orbit-navigation [aria-current="page"] { outline: 2px solid Highlight; }
+}

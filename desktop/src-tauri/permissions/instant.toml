@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-instant-command"
+description = "Try a direct owner command in an approved computer session."
+commands.allow = ["instant_command"]

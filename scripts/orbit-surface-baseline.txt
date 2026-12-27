@@ -1,0 +1,2413 @@
+action.appearance.cycle
+action.chat.find
+action.chat.new
+action.chat.newLocal
+action.chat.newWithoutProject
+action.commandPalette.toggle
+action.composer.branch
+action.composer.cycleHost
+action.composer.decreaseEffort
+action.composer.dictation
+action.composer.effort
+action.composer.host
+action.composer.increaseEffort
+action.composer.mode
+action.composer.previousWorktree
+action.composer.sendAlternate
+action.composer.sendAndNewThread
+action.composer.sendBackground
+action.composer.stash
+action.composer.workspace
+action.diff.toggle
+action.editor.openFavorite
+action.filePicker.toggle
+action.modelPicker.jump.1
+action.modelPicker.jump.2
+action.modelPicker.jump.3
+action.modelPicker.jump.4
+action.modelPicker.jump.5
+action.modelPicker.jump.6
+action.modelPicker.jump.7
+action.modelPicker.jump.8
+action.modelPicker.jump.9
+action.modelPicker.nextProvider
+action.modelPicker.previousProvider
+action.modelPicker.toggle
+action.navigation.back
+action.navigation.forward
+action.preview.find
+action.preview.focusUrl
+action.preview.refresh
+action.preview.resetZoom
+action.preview.toggle
+action.preview.zoomIn
+action.preview.zoomOut
+action.projectSearch.toggle
+action.pullRequest.copyNumber
+action.rightPanel.close
+action.rightPanel.new
+action.rightPanel.toggle
+action.rightPanel.toggleMaximized
+action.sidebar.toggle
+action.terminal.close
+action.terminal.new
+action.terminal.split
+action.terminal.splitVertical
+action.terminal.toggle
+action.theme.select
+action.themeEditor.toggle
+action.thread.copyReference
+action.thread.editQueuedMessage
+action.thread.jump.1
+action.thread.jump.2
+action.thread.jump.3
+action.thread.jump.4
+action.thread.jump.5
+action.thread.jump.6
+action.thread.jump.7
+action.thread.jump.8
+action.thread.jump.9
+action.thread.next
+action.thread.pin
+action.thread.previous
+action.thread.regenerateTitle
+action.thread.settle
+action.thread.steerQueuedMessage
+action.thread.stop
+action.thread.undo
+action.threadPanel.toggle
+action.usage.cost
+action.usage.limits
+action.usage.open
+action.usage.period.day
+action.usage.period.month
+action.usage.period.quarter
+action.usage.period.week
+action.usage.tokens
+action.view.reopenClosed
+action.workspace.focusNext
+action.workspace.focusPrevious
+api.AgentProposalsApi.approve
+api.AgentProposalsApi.list
+api.AgentProposalsApi.reject
+api.AppsApi.approve
+api.AppsApi.get
+api.AppsApi.keys
+api.AppsApi.list
+api.AppsApi.page
+api.AppsApi.reject
+api.AppsApi.remove
+api.AppsApi.restore
+api.AppsApi.set
+api.AppsApi.version
+api.AppsApi.versions
+api.BackgroundsApi.add
+api.BackgroundsApi.list
+api.BackgroundsApi.remove
+api.BrainApi.addSource
+api.BrainApi.deleteNote
+api.BrainApi.forgetScreenMemory
+api.BrainApi.graph
+api.BrainApi.rag
+api.BrainApi.ragEmbed
+api.BrainApi.ragUnembedded
+api.BrainApi.removeSource
+api.BrainApi.saveNote
+api.BrainApi.screenMemory
+api.BrainApi.search
+api.BrainApi.syncSource
+api.BrainApi.updateSource
+api.ComputerApi.audit
+api.ComputerApi.requestPermissions
+api.ComputerApi.settings
+api.ComputerApi.status
+api.ComputerApi.updateSettings
+api.CrudApi.create
+api.CrudApi.get
+api.CrudApi.list
+api.CrudApi.remove
+api.CrudApi.update
+api.HelpersApi.addNote
+api.HelpersApi.moveTask
+api.HelpersApi.moveTaskFromRun
+api.HelpersApi.saveSoul
+api.HelpersApi.setPaused
+api.HelpersApi.setReportsTo
+api.HelpersApi.soulVersions
+api.HelpersApi.taskDetail
+api.HelpersApi.undoCheckpoint
+api.HelpersApi.usage
+api.HubApi.get
+api.HubApi.install
+api.HubApi.limits
+api.HubApi.reject
+api.HubApi.search
+api.HubApi.set
+api.HubApi.status
+api.HubApi.uninstall
+api.HubApi.update
+api.ImprovementsApi.approve
+api.ImprovementsApi.list
+api.ImprovementsApi.propose
+api.ImprovementsApi.reject
+api.ImprovementsApi.revert
+api.MemoryApi.accept
+api.MemoryApi.add
+api.MemoryApi.clear
+api.MemoryApi.deny
+api.MemoryApi.edit
+api.MemoryApi.forget
+api.MemoryApi.keepChat
+api.MemoryApi.list
+api.MemoryApi.propose
+api.MemoryApi.status
+api.MemoryApi.undo
+api.OrbitApi.brief
+api.OrbitApi.check
+api.OrbitApi.clear
+api.OrbitApi.commit
+api.OrbitApi.dismiss
+api.OrbitApi.dismissNotice
+api.OrbitApi.draft
+api.OrbitApi.edit
+api.OrbitApi.get
+api.OrbitApi.git
+api.OrbitApi.insert
+api.OrbitApi.list
+api.OrbitApi.needsYou
+api.OrbitApi.notices
+api.OrbitApi.regenerate
+api.OrbitApi.save
+api.OrbitApi.send
+api.OrbitApi.stats
+api.OrbitApi.status
+api.OrbitApi.usageStatus
+api.OrbitApi.usageSummary
+api.PreferencesApi.get
+api.PreferencesApi.put
+api.RoutinesApi.pause
+api.SkillChangesApi.approve
+api.SkillChangesApi.list
+api.SkillChangesApi.propose
+api.SkillChangesApi.reject
+api.SkillChangesApi.restore
+api.SkillChangesApi.review
+api.SkillChangesApi.suggest
+api.WorkflowsApi.duplicate
+api.WorkflowsApi.history
+api.WorkflowsApi.run
+api.WorkflowsApi.runner
+api.WorkflowsApi.setEnabled
+confirmedVoice.web/src/components/chat/BackgroundWorkDetails.tsx.background.stop
+confirmedVoice.web/src/components/chat/ProjectContext.tsx.context.style
+confirmedVoice.web/src/components/chat/RoomComposer.tsx.room.retry
+confirmedVoice.web/src/components/settings/ConnectIPhone.tsx.iphone.access
+confirmedVoice.web/src/components/settings/ConnectIPhone.tsx.iphone.revoke
+confirmedVoice.web/src/components/settings/DiagnosticsSettings.tsx.child.interrupt
+confirmedVoice.web/src/components/settings/DiagnosticsSettings.tsx.child.terminate
+confirmedVoice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.process.interrupt
+confirmedVoice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.process.kill
+confirmedVoice.web/src/components/settings/TelegramInboxCard.tsx.telegram.retry
+confirmedVoice.web/src/components/settings/VoiceSettingsPanel.tsx.setup.speechModel
+confirmedVoice.web/src/orbit/helpers/TaskDrawer.tsx.task.note
+confirmedVoice.web/src/orbit/helpers/TaskDrawer.tsx.task.transition
+confirmedVoice.web/src/orbit/knowledge/HubRevision.tsx.hub.version
+confirmedVoice.web/src/orbit/knowledge/HubSource.tsx.skills.source
+confirmedVoice.web/src/orbit/knowledge/PluginAccess.tsx.plugin.access
+confirmedVoice.web/src/orbit/knowledge/PluginAccount.tsx.plugin.connect
+confirmedVoice.web/src/orbit/knowledge/PluginAccount.tsx.plugin.disconnect
+confirmedVoice.web/src/orbit/knowledge/PluginDiscovery.tsx.plugin.scan
+confirmedVoice.web/src/orbit/knowledge/PluginProbe.tsx.plugin.stopTest
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.approve
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.block
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.deny
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.jobCancel
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.pause
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.project
+confirmedVoice.web/src/orbit/knowledge/PluginTimeline.tsx.plugin.unblock
+confirmedVoice.web/src/orbit/knowledge/PluginVersion.tsx.plugin.version
+confirmedVoice.web/src/orbit/knowledge/RunSkillDraft.tsx.skill.saveDraft
+confirmedVoice.web/src/orbit/knowledge/ServerCard.tsx.plugin.trust
+confirmedVoice.web/src/orbit/knowledge/ServerDialogs.tsx.plugin.add
+confirmedVoice.web/src/orbit/knowledge/ServerDialogs.tsx.plugin.import
+confirmedVoice.web/src/orbit/knowledge/SharedSkills.tsx.skills.hermes
+confirmedVoice.web/src/orbit/knowledge/SkillPreview.tsx.hub.approve
+confirmedVoice.web/src/orbit/knowledge/usePluginVoice.ts.plugin.enabled
+confirmedVoice.web/src/orbit/knowledge/usePluginVoice.ts.plugin.remove
+confirmedVoice.web/src/orbit/knowledge/usePluginVoice.ts.plugin.revoke
+confirmedVoice.web/src/orbit/knowledge/usePluginVoice.ts.plugin.test
+confirmedVoice.web/src/orbit/overview/ActiveRunsCard.tsx.home.interrupt
+confirmedVoice.web/src/orbit/overview/InternalWorkers.tsx.plugin.signal
+confirmedVoice.web/src/orbit/overview/InternalWorkers.tsx.worker.schedule
+confirmedVoice.web/src/orbit/overview/ProjectFiles.tsx.workspace.edit
+confirmedVoice.web/src/orbit/pages/Scheduled.tsx.schedule.enabled
+confirmedVoice.web/src/orbit/pages/Scheduled.tsx.schedule.run
+control.web/src/browser/BrowserDeviceToolbar.tsx.Browser device preset
+control.web/src/browser/BrowserDeviceToolbar.tsx.Browser device toolbar
+control.web/src/browser/BrowserDeviceToolbar.tsx.Close device toolbar
+control.web/src/browser/BrowserDeviceToolbar.tsx.Rotate viewport
+control.web/src/browser/BrowserDeviceToolbar.tsx.Viewport dimensions
+control.web/src/browser/BrowserDeviceToolbar.tsx.Viewport height
+control.web/src/browser/BrowserDeviceToolbar.tsx.Viewport width
+control.web/src/browser/ServerBrowserSurface.tsx.Browser dialog
+control.web/src/browser/ServerBrowserSurface.tsx.Browser page
+control.web/src/browser/ServerBrowserSurface.tsx.Choose files for the page
+control.web/src/browser/ServerBrowserSurface.tsx.Dialog response
+control.web/src/components/AddProjectToMachineDialog.tsx.Clone protocol
+control.web/src/components/AddProjectToMachineDialog.tsx.Machine to add the project to
+control.web/src/components/AppRouteModal.tsx.Close
+control.web/src/components/AppSidebarLayout.tsx.Threads
+control.web/src/components/AppSidebarLayout.tsx.Workspace sidebar
+control.web/src/components/BranchPicker.tsx.Start worktree from remote
+control.web/src/components/BranchToolbarEnvModeSelector.tsx.Workspace
+control.web/src/components/BranchToolbarEnvironmentSelector.tsx.Run on
+control.web/src/components/ChatMarkdown.tsx.Toggle task
+control.web/src/components/CommandBlock.tsx.Copy command
+control.web/src/components/CommandPalette.tsx.Back
+control.web/src/components/CommandPalette.tsx.Command palette
+control.web/src/components/CommandPaletteAddProject.tsx.Host for the new repository
+control.web/src/components/CustomSnoozeDialog.tsx.Choose snooze date
+control.web/src/components/CustomSnoozeDialog.tsx.Decrease duration
+control.web/src/components/CustomSnoozeDialog.tsx.Increase duration
+control.web/src/components/CustomSnoozeDialog.tsx.Schedule type
+control.web/src/components/DiffFilePathCopyButton.tsx.Copy file path
+control.web/src/components/DiffPanel.tsx.Collapse all files
+control.web/src/components/DiffPanel.tsx.Diff layout
+control.web/src/components/DiffPanel.tsx.Disable diff line wrapping
+control.web/src/components/DiffPanel.tsx.Enable diff line wrapping
+control.web/src/components/DiffPanel.tsx.Expand all files
+control.web/src/components/DiffPanel.tsx.Hide file tree
+control.web/src/components/DiffPanel.tsx.Hide test files
+control.web/src/components/DiffPanel.tsx.Hide whitespace changes
+control.web/src/components/DiffPanel.tsx.Refresh diff
+control.web/src/components/DiffPanel.tsx.Refreshing diff
+control.web/src/components/DiffPanel.tsx.Remote only
+control.web/src/components/DiffPanel.tsx.Show file tree
+control.web/src/components/DiffPanel.tsx.Show whitespace changes
+control.web/src/components/DiffPanel.tsx.Split diff view
+control.web/src/components/DiffPanel.tsx.Stacked diff view
+control.web/src/components/GitActionsControl.tsx.Git action options
+control.web/src/components/GitActionsControl.tsx.Git actions
+control.web/src/components/ProjectScriptsControl.tsx.Add action
+control.web/src/components/ProjectScriptsControl.tsx.Add project script
+control.web/src/components/ProjectScriptsControl.tsx.Choose project action
+control.web/src/components/ProjectScriptsControl.tsx.Import
+control.web/src/components/ProjectScriptsControl.tsx.Project actions
+control.web/src/components/ProjectScriptsControl.tsx.Project scripts
+control.web/src/components/ProjectScriptsControl.tsx.Script actions
+control.web/src/components/RightPanelTabs.tsx.Add panel surface
+control.web/src/components/RightPanelTabs.tsx.Device tab name
+control.web/src/components/RightPanelTabs.tsx.Open a surface
+control.web/src/components/RightPanelTabs.tsx.Open browser in a profile
+control.web/src/components/RightPanelTabs.tsx.Scroll panel tabs
+control.web/src/components/RightPanelTabs.tsx.Scroll tabs left
+control.web/src/components/RightPanelTabs.tsx.Scroll tabs right
+control.web/src/components/Sidebar.tsx.Choose project groups
+control.web/src/components/Sidebar.tsx.New Quick Chat
+control.web/src/components/Sidebar.tsx.Thread search results
+control.web/src/components/chat/AssignmentTrace.tsx.Assignment handoffs
+control.web/src/components/chat/AssignmentTrace.tsx.Assignment view
+control.web/src/components/chat/AssistantCitationChip.tsx.Add comment to citation
+control.web/src/components/chat/AssistantCitationChip.tsx.Edit citation comment
+control.web/src/components/chat/AssistantCitationCommentEditor.tsx.Comment on selected text
+control.web/src/components/chat/AssistantSelectionToolbar.tsx.Cite selection in composer
+control.web/src/components/chat/AssistantSelectionToolbar.tsx.Selection is too long to cite
+control.web/src/components/chat/BriefingSchedule.tsx.Daily briefing time
+control.web/src/components/chat/ChangedFilesTree.tsx.Collapse all folders
+control.web/src/components/chat/ChangedFilesTree.tsx.Expand all folders
+control.web/src/components/chat/ChangedFilesTree.tsx.Open diff
+control.web/src/components/chat/ChatComposer.tsx.Expand composer
+control.web/src/components/chat/ChatComposer.tsx.Live transcription
+control.web/src/components/chat/ChatHeader.tsx.Thread title
+control.web/src/components/chat/ChatMarkdownMedia.tsx.Loading image
+control.web/src/components/chat/CompactComposerControlsMenu.tsx.More composer controls
+control.web/src/components/chat/ComposerAttachmentStrip.tsx.Add a project folder
+control.web/src/components/chat/ComposerAttachmentStrip.tsx.Draft attachment may not persist
+control.web/src/components/chat/ComposerAttachmentStrip.tsx.Image attachment
+control.web/src/components/chat/ComposerBannerStack.tsx.Notice details
+control.web/src/components/chat/ComposerCodeBlockLanguagePicker.tsx.Search languages
+control.web/src/components/chat/ComposerFooterControls.tsx.Permissions
+control.web/src/components/chat/ComposerPendingApprovalActions.tsx.More approval options
+control.web/src/components/chat/ComposerPendingUserInputPanel.tsx.Dismiss question without answering
+control.web/src/components/chat/ComposerPrimaryActions.tsx.Previous question
+control.web/src/components/chat/ComposerSpeechButton.tsx.Cancel voice input
+control.web/src/components/chat/ComposerSpeechButton.tsx.Finish voice input
+control.web/src/components/chat/ComposerStashMenu.tsx.Close stash
+control.web/src/components/chat/ComposerStashMenu.tsx.Delete stashed prompt
+control.web/src/components/chat/ComposerStashMenu.tsx.Stashed prompts
+control.web/src/components/chat/ComposerTokenGauge.tsx.Token usage
+control.web/src/components/chat/DraftHeroHeadline.tsx.Search projects
+control.web/src/components/chat/ExpandedImageDialog.tsx.Next media
+control.web/src/components/chat/ExpandedImageDialog.tsx.Previous media
+control.web/src/components/chat/GuestShareControls.tsx.Guest link
+control.web/src/components/chat/HtmlRenderDialog.tsx.Close
+control.web/src/components/chat/HtmlRenderDialog.tsx.Reset zoom
+control.web/src/components/chat/HtmlRenderDialog.tsx.Zoom in
+control.web/src/components/chat/HtmlRenderDialog.tsx.Zoom out
+control.web/src/components/chat/HtmlRenderFrame.tsx.Open full screen
+control.web/src/components/chat/MacChatTabs.tsx.Needs you
+control.web/src/components/chat/MacChatTabs.tsx.Open conversations
+control.web/src/components/chat/MacChatTabs.tsx.Running
+control.web/src/components/chat/MacChatTabs.tsx.Switch chat
+control.web/src/components/chat/MacChatTabs.tsx.Unread
+control.web/src/components/chat/MacTimeline.tsx.Chat timeline
+control.web/src/components/chat/MacTimeline.tsx.Show chat timeline
+control.web/src/components/chat/MarkdownCodeBlock.tsx.Code block actions
+control.web/src/components/chat/MarkdownCodeBlock.tsx.Run in terminal
+control.web/src/components/chat/McpAppFrame.tsx.Exit full screen
+control.web/src/components/chat/MermaidDiagram.tsx.Expand diagram
+control.web/src/components/chat/MessageHistory.tsx.Chat history actions
+control.web/src/components/chat/MessageHistory.tsx.Fork or rewind chat
+control.web/src/components/chat/MessagesTimeline.tsx.Load earlier turns
+control.web/src/components/chat/MessagesTimeline.tsx.Loading work history
+control.web/src/components/chat/ModelListRow.tsx.Add to favorites
+control.web/src/components/chat/ModelListRow.tsx.New model
+control.web/src/components/chat/ModelListRow.tsx.Remove from favorites
+control.web/src/components/chat/ModelPickerSidebar.tsx.Favorites
+control.web/src/components/chat/ModelPickerSidebar.tsx.Providers
+control.web/src/components/chat/OpenInPicker.tsx.Choose editor
+control.web/src/components/chat/OpenInPicker.tsx.Open in editor
+control.web/src/components/chat/PanelLayoutControls.tsx.Toggle right panel
+control.web/src/components/chat/PanelLayoutControls.tsx.Toggle terminal drawer
+control.web/src/components/chat/PanelLayoutControls.tsx.Toggle thread details panel
+control.web/src/components/chat/ProjectContext.tsx.Project context
+control.web/src/components/chat/ProjectContext.tsx.Reply style duration
+control.web/src/components/chat/ProjectContext.tsx.Search project history
+control.web/src/components/chat/ProposedPlanCard.tsx.Plan actions
+control.web/src/components/chat/QueuedRunsControl.tsx.Cancel editing queued message
+control.web/src/components/chat/QueuedRunsControl.tsx.Edit queued message
+control.web/src/components/chat/QueuedRunsControl.tsx.Remove queued message
+control.web/src/components/chat/RegionNote.tsx.Mark a preview region
+control.web/src/components/chat/RegionNote.tsx.Region note
+control.web/src/components/chat/RoomComposer.tsx.Recipients
+control.web/src/components/chat/RoomComposer.tsx.Unconfirmed deliveries
+control.web/src/components/chat/SideChatPane.tsx.Close agent
+control.web/src/components/chat/SideChatPane.tsx.Close side chat
+control.web/src/components/chat/SideChatPane.tsx.Delete side chat
+control.web/src/components/chat/SnapShotAttachmentDetails.tsx.No accessibility data
+control.web/src/components/chat/SnapShotAttachmentDetails.tsx.View accessibility data
+control.web/src/components/chat/TeamActivity.tsx.Assignment handoffs
+control.web/src/components/chat/TeamActivity.tsx.Open team activity
+control.web/src/components/chat/TeamActivity.tsx.Open team board
+control.web/src/components/chat/TeamBoard.tsx.Team board
+control.web/src/components/chat/TeamBriefing.tsx.Conversation briefing
+control.web/src/components/chat/TeamIndicators.tsx.Completed assignments
+control.web/src/components/chat/TeamIndicators.tsx.Filter assignments
+control.web/src/components/chat/TeamIndicators.tsx.Highlight agents
+control.web/src/components/chat/TeamIndicators.tsx.Live execution
+control.web/src/components/chat/TeamIndicators.tsx.Outputs changed
+control.web/src/components/chat/TeamIndicators.tsx.Overall progress
+control.web/src/components/chat/TeamIndicators.tsx.Reported progress
+control.web/src/components/chat/TeamIndicators.tsx.Team activity
+control.web/src/components/chat/TeamIndicators.tsx.Verified progress
+control.web/src/components/chat/TeamProgress.tsx.Actions to review
+control.web/src/components/chat/TeamProgress.tsx.Assignment progress
+control.web/src/components/chat/TeamReplay.tsx.Conversation replay
+control.web/src/components/chat/TeamReplay.tsx.Replay event
+control.web/src/components/chat/TeamReplay.tsx.Replay participant
+control.web/src/components/chat/TeamReplay.tsx.Replay speed
+control.web/src/components/chat/TeamReplay.tsx.Replay timeline
+control.web/src/components/chat/TerminalContextInlineChip.tsx.Captured terminal output
+control.web/src/components/chat/ThreadAgentsPanel.tsx.Agents of this goal
+control.web/src/components/chat/ThreadAutomationsPanel.tsx.Manage schedules
+control.web/src/components/chat/ThreadDeliveryPanel.tsx.State of each part
+control.web/src/components/chat/ThreadDetailsPrRow.tsx.Preparing fix
+control.web/src/components/chat/ThreadErrorBanner.tsx.Dismiss error
+control.web/src/components/chat/ThreadFindBar.tsx.Close find
+control.web/src/components/chat/ThreadFindBar.tsx.Find in thread
+control.web/src/components/chat/ThreadFindBar.tsx.Next match
+control.web/src/components/chat/ThreadFindBar.tsx.Previous match
+control.web/src/components/chat/ThreadProcessPanel.tsx.Thinking and process steps
+control.web/src/components/chat/ThreadRelationshipsControl.tsx.More thread actions
+control.web/src/components/chat/ThreadRelationshipsControl.tsx.Related threads
+control.web/src/components/chat/ThreadRoomPanel.tsx.Agent run status
+control.web/src/components/chat/ThreadRoomPanel.tsx.Assignment period
+control.web/src/components/chat/ThreadRoomPanel.tsx.Conversation history
+control.web/src/components/chat/ThreadRoomPanel.tsx.Team conversation
+control.web/src/components/chat/TimelineAssistantRows.tsx.Fork from this response
+control.web/src/components/chat/TimelineAssistantRows.tsx.Reply to this response
+control.web/src/components/chat/TimelineUserMessageRow.tsx.Edit from here
+control.web/src/components/chat/TimelineUserMessageRow.tsx.Sending attachment
+control.web/src/components/chat/TimelineWorkEntryRow.tsx.Open subagent thread
+control.web/src/components/chat/TimelineWorkGroupRows.tsx.Activity
+control.web/src/components/chat/TimelineWorkGroupRows.tsx.Tool calls
+control.web/src/components/chat/VoiceInputErrorPill.tsx.Dismiss voice input error
+control.web/src/components/chat/VoiceInputSetup.tsx.Microphone
+control.web/src/components/chat/VoiceInputSetup.tsx.Refresh microphones
+control.web/src/components/chat/VoiceInputSetup.tsx.Speech model download progress
+control.web/src/components/chat/WorkspaceContext.tsx.Destination project
+control.web/src/components/chat/WorkspaceContext.tsx.Handoff instructions
+control.web/src/components/chat/WorktreeSetupCard.tsx.Worktree setup
+control.web/src/components/clerk/MobileClientsUserProfilePage.tsx.Loading mobile clients
+control.web/src/components/cloud/RelayClientInstallDialog.tsx.Relay client installation progress
+control.web/src/components/cloud/TunnelUsage.tsx.Orbit Connect tunnels in use
+control.web/src/components/device/DeviceAndroidFoldControls.tsx.Android fold controls
+control.web/src/components/device/DeviceAndroidFoldControls.tsx.Fold device
+control.web/src/components/device/DeviceAndroidFoldControls.tsx.Unfold device
+control.web/src/components/device/DeviceControlsRail.tsx.Device controls
+control.web/src/components/device/DeviceControlsRail.tsx.Device text size
+control.web/src/components/device/DeviceControlsRail.tsx.More device actions
+control.web/src/components/device/DeviceControlsRail.tsx.Rotate device
+control.web/src/components/device/DeviceDuoControls.tsx.Device stance
+control.web/src/components/device/DeviceDuoControls.tsx.Fold shape
+control.web/src/components/device/DeviceDuoControls.tsx.iPhone Duo stands
+control.web/src/components/device/DeviceDuoViewport.tsx.Interactive 3D iPhone Duo. Drag the screen to interact. Drag outside it or swipe with two fingers to turn. Pinch over the device to open or close its hinge.
+control.web/src/components/device/DevicePanel.tsx.Dismiss device error
+control.web/src/components/device/DevicePhoneViewport.tsx.Interactive 3D device. Drag the screen to interact. Drag outside it or swipe with two fingers to turn.
+control.web/src/components/device/DeviceSetup.tsx.Allow agents to control devices
+control.web/src/components/device/DeviceSetup.tsx.Enable device hub
+control.web/src/components/device/DeviceToolsPanel.tsx.Appearance
+control.web/src/components/device/DeviceToolsPanel.tsx.Close tools
+control.web/src/components/device/DeviceToolsPanel.tsx.Liquid Glass
+control.web/src/components/device/DeviceToolsPanel.tsx.Location preset
+control.web/src/components/diffs/DiffCommentAnnotation.tsx.Delete comment
+control.web/src/components/diffs/DiffFileLoadingBoundary.tsx.Loading diff…
+control.web/src/components/diffs/DiffFileStatus.tsx.Partial diff preview
+control.web/src/components/diffs/DiffFileStatus.tsx.Retry loading diff
+control.web/src/components/diffs/DiffFileTree.tsx.Collapse all folders
+control.web/src/components/diffs/DiffFileTree.tsx.Expand all folders
+control.web/src/components/files/BinaryViewer.tsx.Archive entries
+control.web/src/components/files/BinaryViewer.tsx.Table
+control.web/src/components/files/FileBreadcrumbs.tsx.File path
+control.web/src/components/files/FileBrowserPanel.tsx.Refresh workspace files
+control.web/src/components/files/FileExplorerPane.tsx.File explorer
+control.web/src/components/files/FilePreviewPanel.tsx.File contents
+control.web/src/components/files/OfficeViewer.tsx.Chapter
+control.web/src/components/files/OfficeViewer.tsx.Sheet
+control.web/src/components/files/PdfViewer.tsx.Find in PDF
+control.web/src/components/files/ProjectFilePicker.tsx.File picker
+control.web/src/components/files/ReadingTools.tsx.Find in document
+control.web/src/components/files/ReadingTools.tsx.Jump to heading
+control.web/src/components/files/ReadingTools.tsx.Next match
+control.web/src/components/files/ReadingTools.tsx.Previous match
+control.web/src/components/files/fileSurfaceChrome.tsx.Loading file
+control.web/src/components/files/office/Presentation.tsx.Speaker notes
+control.web/src/components/files/office/Spreadsheet.tsx.Sheets
+control.web/src/components/guest/GuestPage.tsx.Attach files
+control.web/src/components/guest/GuestPage.tsx.Attached files
+control.web/src/components/guest/GuestPage.tsx.Files to attach
+control.web/src/components/guest/GuestPage.tsx.Message
+control.web/src/components/guest/GuestPage.tsx.Send
+control.web/src/components/media/MediaVideoPlayer.tsx.Loading video
+control.web/src/components/media/MediaVideoPlayer.tsx.Video preview unavailable
+control.web/src/components/onboarding/MacSetup.tsx.Jump to lesson
+control.web/src/components/onboarding/MacSetup.tsx.Microphone level
+control.web/src/components/onboarding/MacSetup.tsx.Practice question
+control.web/src/components/onboarding/MacSetup.tsx.Setup and Health
+control.web/src/components/onboarding/PracticeProject.tsx.Practice project
+control.web/src/components/preview/PreviewChromeRow.tsx.Annotate preview
+control.web/src/components/preview/PreviewChromeRow.tsx.Back
+control.web/src/components/preview/PreviewChromeRow.tsx.Cancel annotation
+control.web/src/components/preview/PreviewChromeRow.tsx.Capture screenshot
+control.web/src/components/preview/PreviewChromeRow.tsx.Close floating preview
+control.web/src/components/preview/PreviewChromeRow.tsx.Float preview over chat
+control.web/src/components/preview/PreviewChromeRow.tsx.Forward
+control.web/src/components/preview/PreviewChromeRow.tsx.Navigation
+control.web/src/components/preview/PreviewChromeRow.tsx.Open in system browser
+control.web/src/components/preview/PreviewChromeRow.tsx.Refresh
+control.web/src/components/preview/PreviewChromeRow.tsx.Search or enter URL
+control.web/src/components/preview/PreviewChromeRow.tsx.Stop
+control.web/src/components/preview/PreviewChromeRow.tsx.Stop recording
+control.web/src/components/preview/PreviewFindBar.tsx.Close find
+control.web/src/components/preview/PreviewFindBar.tsx.Find in page
+control.web/src/components/preview/PreviewFindBar.tsx.Next match
+control.web/src/components/preview/PreviewFindBar.tsx.Previous match
+control.web/src/components/preview/PreviewMoreMenu.tsx.Preview menu
+control.web/src/components/preview/PreviewMoreMenu.tsx.Reset zoom
+control.web/src/components/preview/PreviewMoreMenu.tsx.Zoom in
+control.web/src/components/preview/PreviewMoreMenu.tsx.Zoom out
+control.web/src/components/preview/ThreadPreviewMiniPlayer.tsx.Close floating preview
+control.web/src/components/preview/ThreadPreviewMiniPlayer.tsx.Close popped-out preview
+control.web/src/components/preview/ThreadPreviewMiniPlayer.tsx.Open preview in right panel
+control.web/src/components/preview/ThreadPreviewMiniPlayer.tsx.Pop preview into separate window
+control.web/src/components/projectScriptEditor.tsx.Choose icon
+control.web/src/components/pullRequest/PullRequestActionsMenu.tsx.Allow edits from maintainers
+control.web/src/components/pullRequest/PullRequestBaseBranch.tsx.Stacked pull request
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Changed
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Collapse all files
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Collapse diff
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Diff layout
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Diff options
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Disable diff line wrapping
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Enable diff line wrapping
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Expand all files
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Expand diff
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Hide file tree
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Hide test files
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Hide whitespace changes
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Line comments are written from the whole change
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Show file tree
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Show whitespace changes
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Some of this diff was not shown
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Split diff view
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Stacked diff view
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.These ticks are kept here, not on the host
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.This count covers only part of the change
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Viewed
+control.web/src/components/pullRequest/PullRequestCodeTab.tsx.Your ticks could not be read
+control.web/src/components/pullRequest/PullRequestComposer.tsx.Close composer
+control.web/src/components/pullRequest/PullRequestComposer.tsx.Composer mode
+control.web/src/components/pullRequest/PullRequestComposer.tsx.Discard pending line comments
+control.web/src/components/pullRequest/PullRequestDetailActions.tsx.Ready for review
+control.web/src/components/pullRequest/PullRequestDetailCrumbs.tsx.Back to this thread's pull requests
+control.web/src/components/pullRequest/PullRequestDetailLayout.tsx.Pull request tabs
+control.web/src/components/pullRequest/PullRequestDetailLayout.tsx.receives changes from
+control.web/src/components/pullRequest/PullRequestDetailPanel.tsx.receives changes from
+control.web/src/components/pullRequest/PullRequestGhosts.tsx.Back to this thread's pull requests
+control.web/src/components/pullRequest/PullRequestGhosts.tsx.Labels loading
+control.web/src/components/pullRequest/PullRequestGhosts.tsx.Loading people
+control.web/src/components/pullRequest/PullRequestGhosts.tsx.Loading timeline
+control.web/src/components/pullRequest/PullRequestGhosts.tsx.Reviewers loading
+control.web/src/components/pullRequest/PullRequestLabelPicker.tsx.Applied
+control.web/src/components/pullRequest/PullRequestListFilters.tsx.Search authors
+control.web/src/components/pullRequest/PullRequestListFilters.tsx.Search labels
+control.web/src/components/pullRequest/PullRequestListFilters.tsx.Search pull requests
+control.web/src/components/pullRequest/PullRequestMarkdownEditor.tsx.Markdown editor mode
+control.web/src/components/pullRequest/PullRequestReactions.tsx.Add a reaction
+control.web/src/components/pullRequest/PullRequestReviewAnnotation.tsx.Discard this comment
+control.web/src/components/pullRequest/PullRequestReviewAnnotation.tsx.Edit comment
+control.web/src/components/pullRequest/PullRequestReviewAnnotation.tsx.Reply to this conversation
+control.web/src/components/pullRequest/PullRequestReviewForm.tsx.Review summary
+control.web/src/components/pullRequest/PullRequestReviewForm.tsx.Review verdict
+control.web/src/components/pullRequest/PullRequestReviewerPicker.tsx.Already asked
+control.web/src/components/pullRequest/PullRequestSummaryTab.tsx.Checks
+control.web/src/components/pullRequest/PullRequestSummaryTab.tsx.Edit comment
+control.web/src/components/pullRequest/PullRequestSummaryTab.tsx.Edit description
+control.web/src/components/pullRequest/PullRequestSummaryTab.tsx.Filter comments
+control.web/src/components/pullRequest/PullRequestThreadLinks.tsx.Choose a thread
+control.web/src/components/pullRequest/PullRequestTimelineTab.tsx.Add to chat
+control.web/src/components/pullRequest/PullRequestTimelineTab.tsx.Edit comment
+control.web/src/components/pullRequest/PullRequestTimelineTab.tsx.Open activity on host
+control.web/src/components/pullRequest/PullRequestTitleEditor.tsx.Edit title
+control.web/src/components/pullRequest/PullRequestsColumn.tsx.Refresh pull requests
+control.web/src/components/pullRequest/PullRequestsColumn.tsx.Search pull requests
+control.web/src/components/pullRequest/ThreadPullRequestsPanel.tsx.Waiting for host state
+control.web/src/components/pullRequest/ThreadPullRequestsPanel.tsx.Watching
+control.web/src/components/pullRequest/guide/GuideRail.tsx.Review tour
+control.web/src/components/pullRequest/guide/GuideStop.tsx.Next stop
+control.web/src/components/pullRequest/guide/GuideStop.tsx.Previous stop
+control.web/src/components/search/ProjectContentSearchDialog.tsx.Search project contents
+control.web/src/components/settings/AcpRegistrySearchStep.tsx.Search ACP Registry
+control.web/src/components/settings/AcpSessionManagementSection.tsx.Project for ACP providers
+control.web/src/components/settings/AcpSessionManagementSection.tsx.Project for ACP sessions
+control.web/src/components/settings/AddCodexAccountDialog.tsx.Account name
+control.web/src/components/settings/AddEnvironmentDialog.tsx.Add environment
+control.web/src/components/settings/AddProviderInstanceDialog.tsx.More providers
+control.web/src/components/settings/AddUsageLimitSourceDialog.tsx.Management key
+control.web/src/components/settings/ApiKeyProvidersCard.tsx.API key
+control.web/src/components/settings/ApiKeyProvidersCard.tsx.Base URL
+control.web/src/components/settings/ApiKeyProvidersCard.tsx.Models
+control.web/src/components/settings/ApiKeyProvidersCard.tsx.Name
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Ambient background
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Chat width
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Compact layout
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Contrast
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Effort display
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Environment identification
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Glass opacity
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Glass surfaces
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Interface density
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Keep composer context visible in active threads
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Panel animation duration
+control.web/src/components/settings/AppearanceSettingsPanel.tsx.Render math
+control.web/src/components/settings/AuthorizedClientsSettings.tsx.Endpoint the pairing QR code and URL use
+control.web/src/components/settings/BackgroundActivitySettings.tsx.Background activity profile
+control.web/src/components/settings/BackgroundActivitySettings.tsx.Configure advanced background activity
+control.web/src/components/settings/BackgroundActivitySettings.tsx.Shared background policy
+control.web/src/components/settings/BackgroundPictureSettings.tsx.Background picture
+control.web/src/components/settings/BackgroundPictureSettings.tsx.Drop a picture here to add it
+control.web/src/components/settings/BranchNamingSettings.tsx.Branch naming instructions
+control.web/src/components/settings/BranchNamingSettings.tsx.Branch prefix
+control.web/src/components/settings/BranchNamingSettings.tsx.Worktree branch naming
+control.web/src/components/settings/CaptureShortcutConfig.tsx.Shortcut changes
+control.web/src/components/settings/ChatGptAccountPicker.tsx.ChatGPT account to connect
+control.web/src/components/settings/CloudVoiceConfiguration.tsx.OpenRouter model
+control.web/src/components/settings/CodexSetupSection.tsx.ChatGPT sign-in redirect URL
+control.web/src/components/settings/CodexSetupSection.tsx.Codex binary path
+control.web/src/components/settings/CodexSetupSection.tsx.Codex home path
+control.web/src/components/settings/CodexSetupSection.tsx.Codex setup
+control.web/src/components/settings/CodexSetupSection.tsx.Codex shadow home path
+control.web/src/components/settings/CodexSetupSection.tsx.Having trouble signing in?
+control.web/src/components/settings/ConnectIPhone.tsx.iPhone connection
+control.web/src/components/settings/ConnectionsSettings.tsx.Enable Tailscale HTTPS
+control.web/src/components/settings/ConnectionsSettings.tsx.Enable network access
+control.web/src/components/settings/ConnectionsSettings.tsx.Environment
+control.web/src/components/settings/ConnectionsSettings.tsx.More actions for this machine
+control.web/src/components/settings/ConnectionsSettings.tsx.Run WSL only
+control.web/src/components/settings/ConnectionsSettings.tsx.WSL backend
+control.web/src/components/settings/CustomModelEditor.tsx.Choice label
+control.web/src/components/settings/CustomModelEditor.tsx.Choice value
+control.web/src/components/settings/CustomModelEditor.tsx.Copy options from a built-in model
+control.web/src/components/settings/CustomModelEditor.tsx.Default choice
+control.web/src/components/settings/CustomModelEditor.tsx.Option id
+control.web/src/components/settings/CustomModelEditor.tsx.Option label
+control.web/src/components/settings/CustomModelEditor.tsx.Option type
+control.web/src/components/settings/CustomModelEditor.tsx.Remove choice
+control.web/src/components/settings/DecisionModelsSettings.tsx.Model
+control.web/src/components/settings/DecisionModelsSettings.tsx.Provider
+control.web/src/components/settings/DeviceSourcesSettings.tsx.More
+control.web/src/components/settings/DiagnosticsSettings.tsx.Copied trace ID
+control.web/src/components/settings/DiagnosticsSettings.tsx.Copy trace ID
+control.web/src/components/settings/DiagnosticsSettings.tsx.Diagnostics sections
+control.web/src/components/settings/DiagnosticsSettings.tsx.Open logs folder
+control.web/src/components/settings/DiagnosticsSettings.tsx.Process history period
+control.web/src/components/settings/EasDeviceHostEditor.tsx.Clear access token
+control.web/src/components/settings/EasDeviceHostEditor.tsx.EAS project
+control.web/src/components/settings/EasDeviceHostEditor.tsx.Expo access token
+control.web/src/components/settings/IntegrationsSettings.tsx.Agent browser access
+control.web/src/components/settings/IntegrationsSettings.tsx.Agent device access
+control.web/src/components/settings/IntegrationsSettings.tsx.Auto-show floating preview
+control.web/src/components/settings/IntegrationsSettings.tsx.Browser recording frame rate
+control.web/src/components/settings/IntegrationsSettings.tsx.Custom search URL
+control.web/src/components/settings/IntegrationsSettings.tsx.Default browser appearance
+control.web/src/components/settings/IntegrationsSettings.tsx.Default browser viewport
+control.web/src/components/settings/IntegrationsSettings.tsx.Default browser zoom
+control.web/src/components/settings/IntegrationsSettings.tsx.Default viewport height
+control.web/src/components/settings/IntegrationsSettings.tsx.Default viewport width
+control.web/src/components/settings/IntegrationsSettings.tsx.Device hub
+control.web/src/components/settings/IntegrationsSettings.tsx.Open links in
+control.web/src/components/settings/IntegrationsSettings.tsx.Open pull requests in Orbit
+control.web/src/components/settings/IntegrationsSettings.tsx.Search engine
+control.web/src/components/settings/IntegrationsSettings.tsx.Show key presses in recordings
+control.web/src/components/settings/IntegrationsSettings.tsx.Show mouse presses in recordings
+control.web/src/components/settings/KeybindingsSettings.tsx.Cancel new keybinding
+control.web/src/components/settings/KeybindingsSettings.tsx.Negate group
+control.web/src/components/settings/KeybindingsSettings.tsx.Open keybindings.json
+control.web/src/components/settings/KeybindingsSettings.tsx.Search keybindings
+control.web/src/components/settings/KeybindingsSettings.tsx.When expression
+control.web/src/components/settings/LabsSettingsPanel.tsx.Fast worktree checkout
+control.web/src/components/settings/LabsSettingsPanel.tsx.Guest links
+control.web/src/components/settings/LabsSettingsPanel.tsx.Linked environments
+control.web/src/components/settings/LabsSettingsPanel.tsx.Simlock device hosts
+control.web/src/components/settings/LabsSettingsPanel.tsx.Suggest next prompt
+control.web/src/components/settings/LoadBalancingSettings.tsx.Automatically balance load
+control.web/src/components/settings/LocalEnvironmentSetting.tsx.Local environment
+control.web/src/components/settings/MacResourcePanel.tsx.Dismiss this pressure warning for one hour
+control.web/src/components/settings/MacResourcePanel.tsx.Mac resources
+control.web/src/components/settings/MicrophoneOrderList.tsx.Microphones, preferred first
+control.web/src/components/settings/NotificationSettings.tsx.Thread notifications
+control.web/src/components/settings/OmniRouteGatewayCard.tsx.OmniRoute API key
+control.web/src/components/settings/OpenSourceLicenses.tsx.Search open-source licenses
+control.web/src/components/settings/PanelAnimationsPreview.tsx.Replay panel animation preview
+control.web/src/components/settings/ProcessSignalActions.tsx.Send SIGINT
+control.web/src/components/settings/ProcessSignalActions.tsx.Send SIGKILL
+control.web/src/components/settings/ProjectDefaultsSettings.tsx.Default automatic pull
+control.web/src/components/settings/ProjectDefaultsSettings.tsx.Default permissions
+control.web/src/components/settings/ProjectDefaultsSettings.tsx.Default pull request merge method
+control.web/src/components/settings/ProjectDefaultsSettings.tsx.Default workspace
+control.web/src/components/settings/ProjectDefaultsSettings.tsx.Remove agent credits when merging
+control.web/src/components/settings/ProjectDefaultsSettings.tsx.Worktree submodules
+control.web/src/components/settings/ProjectFaviconPickerDialog.tsx.Choose project icon
+control.web/src/components/settings/ProjectIconPickerDialog.tsx.Custom emoji
+control.web/src/components/settings/ProjectIconPickerDialog.tsx.Icon color
+control.web/src/components/settings/ProjectIconPickerDialog.tsx.Icon type
+control.web/src/components/settings/ProjectIconPickerDialog.tsx.Search Lucide icons
+control.web/src/components/settings/ProjectSettingsPanel.tsx.Choose a project icon
+control.web/src/components/settings/ProjectSettingsPanel.tsx.Choose a project icon file
+control.web/src/components/settings/ProjectSettingsPanel.tsx.Pin project
+control.web/src/components/settings/ProjectSettingsPanel.tsx.Project name
+control.web/src/components/settings/ProviderAccentColorPicker.tsx.Custom hex accent color
+control.web/src/components/settings/ProviderAuthTerminal.tsx.Provider sign-in terminal
+control.web/src/components/settings/ProviderAuthenticationSection.tsx.Cancel sign-in
+control.web/src/components/settings/ProviderAuthenticationSection.tsx.Copy sign-in link
+control.web/src/components/settings/ProviderAuthenticationSection.tsx.Sign-in method
+control.web/src/components/settings/ProviderInstanceCard.tsx.Copy update command
+control.web/src/components/settings/ProviderInstanceCard.tsx.Overridden for this project. Show where this value comes from
+control.web/src/components/settings/ProviderModelsSection.tsx.Filter models
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Devices
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Filter providers and accounts
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Use my Codex skills, plugins and MCP servers
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Use my personal Claude setup
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Use my personal Cursor setup
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Use my personal OpenCode setup
+control.web/src/components/settings/ProviderSettingsPanel.tsx.Use my personal Pi setup
+control.web/src/components/settings/ProviderSetupSection.tsx.Antigravity download
+control.web/src/components/settings/ProviderSetupSection.tsx.Antigravity setup
+control.web/src/components/settings/ProviderSetupSection.tsx.Remove downloaded runtime
+control.web/src/components/settings/ReadAloudSettings.tsx.Read aloud speed
+control.web/src/components/settings/ReadAloudSettings.tsx.Read aloud voice
+control.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.Refresh resource history
+control.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.Refresh resource telemetry
+control.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.Resource history period
+control.web/src/components/settings/SettingsFontPreviews.tsx.Terminal font preview
+control.web/src/components/settings/SettingsPanels.tsx.Add project base directory
+control.web/src/components/settings/SettingsPanels.tsx.Auto-settle inactive threads
+control.web/src/components/settings/SettingsPanels.tsx.Auto-settle merged threads
+control.web/src/components/settings/SettingsPanels.tsx.Check provider versions
+control.web/src/components/settings/SettingsPanels.tsx.Clone into host folders
+control.web/src/components/settings/SettingsPanels.tsx.Compact idle threads
+control.web/src/components/settings/SettingsPanels.tsx.Continue threads after restarts
+control.web/src/components/settings/SettingsPanels.tsx.Days of inactivity before auto-settle
+control.web/src/components/settings/SettingsPanels.tsx.Default diff file state
+control.web/src/components/settings/SettingsPanels.tsx.Diff colors
+control.web/src/components/settings/SettingsPanels.tsx.Diff layout
+control.web/src/components/settings/SettingsPanels.tsx.Follow-up behavior
+control.web/src/components/settings/SettingsPanels.tsx.Hide whitespace changes by default
+control.web/src/components/settings/SettingsPanels.tsx.Keep awake while agents work
+control.web/src/components/settings/SettingsPanels.tsx.Keep threads with a PR
+control.web/src/components/settings/SettingsPanels.tsx.Open pull requests and changes panels proactively
+control.web/src/components/settings/SettingsPanels.tsx.Response streaming
+control.web/src/components/settings/SettingsPanels.tsx.Resume after usage limits
+control.web/src/components/settings/SettingsPanels.tsx.Rich text composer
+control.web/src/components/settings/SettingsPanels.tsx.Screen reader announcements
+control.web/src/components/settings/SettingsPanels.tsx.Screen reader window title
+control.web/src/components/settings/SettingsPanels.tsx.Send shortcut
+control.web/src/components/settings/SettingsPanels.tsx.Show skills in slash menu
+control.web/src/components/settings/SettingsPanels.tsx.Snooze until limits reset
+control.web/src/components/settings/SettingsPanels.tsx.Tool calls in chat
+control.web/src/components/settings/SettingsPanels.tsx.Update track
+control.web/src/components/settings/SimlockDeviceHostEditor.tsx.Agent token
+control.web/src/components/settings/SimlockDeviceHostEditor.tsx.Clear agent token
+control.web/src/components/settings/SnapShotSettings.tsx.Animate snapshots
+control.web/src/components/settings/SnapShotSettings.tsx.Enable snapshots
+control.web/src/components/settings/SnapShotSettings.tsx.Flash captured window
+control.web/src/components/settings/SnapShotSettings.tsx.Include app text in snapshots
+control.web/src/components/settings/SnapShotSettings.tsx.Play Click
+control.web/src/components/settings/SnapShotSettings.tsx.Play Whoosh
+control.web/src/components/settings/SnoozePresetsSettings.tsx.Amount
+control.web/src/components/settings/SnoozePresetsSettings.tsx.Decrease
+control.web/src/components/settings/SnoozePresetsSettings.tsx.Increase
+control.web/src/components/settings/SnoozePresetsSettings.tsx.Time
+control.web/src/components/settings/SnoozePresetsSettings.tsx.Unit
+control.web/src/components/settings/SnoozePresetsSettings.tsx.When
+control.web/src/components/settings/SourceControlAppSignInSettings.tsx.Copy code
+control.web/src/components/settings/SourceControlSettings.tsx.Rescan server environment
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Commit and pull request writing
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Custom commit and pull request instructions
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Custom commit and pull request instructions for all selected environments
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Follow pull request templates
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Review guide instructions
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Review guides
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Use a separate review guide model
+control.web/src/components/settings/SourceControlWritingSettings.tsx.Use a separate source control writer model
+control.web/src/components/settings/SpeechLanguageSelect.tsx.Transcription language
+control.web/src/components/settings/StorageSettings.tsx.Automatic worktree cleanup
+control.web/src/components/settings/StorageSettings.tsx.Delete merged worktrees
+control.web/src/components/settings/StorageSettings.tsx.Delete unchanged worktrees
+control.web/src/components/settings/StorageSettings.tsx.Delete worktrees with deleted threads
+control.web/src/components/settings/StorageSettings.tsx.Keep worktrees with local changes
+control.web/src/components/settings/StorageSettings.tsx.Worktree location
+control.web/src/components/settings/StudioAppearance.tsx.Diff preview
+control.web/src/components/settings/StudioAppearance.tsx.Workspace preview
+control.web/src/components/settings/TaskRoutingSettings.tsx.Add approved model
+control.web/src/components/settings/TaskRoutingSettings.tsx.Allow other approved provider accounts
+control.web/src/components/settings/TaskRoutingSettings.tsx.Automatic task models
+control.web/src/components/settings/TaskRoutingSettings.tsx.Select skills by task
+control.web/src/components/settings/TelegramInboxCard.tsx.Automation deliveries
+control.web/src/components/settings/TelegramInboxCard.tsx.Keep awake
+control.web/src/components/settings/TelegramInboxCard.tsx.Start automatically when Orbit opens
+control.web/src/components/settings/TelegramInboxCard.tsx.Telegram bot token
+control.web/src/components/settings/TelegramInboxCard.tsx.Telegram mode
+control.web/src/components/settings/TelegramInboxCard.tsx.Telegram power
+control.web/src/components/settings/TelegramInboxCard.tsx.Telegram project
+control.web/src/components/settings/TextGeneratorsSettings.tsx.API key
+control.web/src/components/settings/TextGeneratorsSettings.tsx.Models
+control.web/src/components/settings/TextGeneratorsSettings.tsx.Search models
+control.web/src/components/settings/TextGeneratorsSettings.tsx.Service
+control.web/src/components/settings/ThemeEditorPanel.tsx.Cancel inspecting app colors
+control.web/src/components/settings/ThemeEditorPanel.tsx.Close the theme editor
+control.web/src/components/settings/ThemeEditorPanel.tsx.Create theme
+control.web/src/components/settings/ThemeEditorPanel.tsx.Edit theme
+control.web/src/components/settings/ThemeEditorPanel.tsx.Expand the theme editor
+control.web/src/components/settings/ThemeEditorPanel.tsx.Filter colors
+control.web/src/components/settings/ThemeEditorPanel.tsx.Inspect app colors
+control.web/src/components/settings/ThemeEditorPanel.tsx.Minimize the theme editor
+control.web/src/components/settings/ThemeEditorPanel.tsx.Theme appearance
+control.web/src/components/settings/ThemeEditorPanel.tsx.Use advanced theme colors
+control.web/src/components/settings/ThemeImportDialog.tsx.Theme JSON
+control.web/src/components/settings/ThemeSearchSection.tsx.Search Open VSX themes
+control.web/src/components/settings/ThemeSearchSection.tsx.Sort themes
+control.web/src/components/settings/ThemeSettings.tsx.Appearance mode
+control.web/src/components/settings/ThemeSettings.tsx.Light and dark theme variants
+control.web/src/components/settings/ThreadTitleInstructionsSettings.tsx.Thread title instructions
+control.web/src/components/settings/TypographySettings.tsx.Font smoothing
+control.web/src/components/settings/TypographySettings.tsx.Separate fonts
+control.web/src/components/settings/TypographySettings.tsx.Wrap code, diffs, and file previews by default
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Browse models by language
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Clean up transcripts
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Cleanup instructions
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Close model test
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Correction cue
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Custom cleanup instructions
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Dictation shortcut mode
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Path to a model file or folder already on this environment
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Refresh microphones
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Remove filler words
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Search languages
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Search transcription models
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Silence filtering
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Test transcript
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Transcribe with
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Transcription hardware
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Transcription models
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Translate to English
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Unload model
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Use a separate cleanup model
+control.web/src/components/settings/VoiceSettingsPanel.tsx.Voice sections
+control.web/src/components/settings/WorktreesSettings.tsx.Start new worktrees from remote by default
+control.web/src/components/settings/settingsLayout.tsx.Background policy details
+control.web/src/components/sidebar/GitHubCalendar.tsx.GitHub calendar
+control.web/src/components/sidebar/GitHubCalendar.tsx.GitHub contributions
+control.web/src/components/sidebar/SidebarChrome.tsx.Toggle main sidebar
+control.web/src/components/sidebar/SidebarDraftBlock.tsx.Discard draft
+control.web/src/components/sidebar/SidebarProviderUpdatePill.tsx.Dismiss provider update notice
+control.web/src/components/sidebar/SidebarThreadHeader.tsx.Clear thread search
+control.web/src/components/sidebar/SidebarThreadHeader.tsx.Search threads
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Delete thread
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Discard draft
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Dismiss Woke notification
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Pin thread
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Pinned
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Settle thread
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Thread title
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Un-settle thread
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Unpin thread
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Unsent draft
+control.web/src/components/sidebar/SidebarThreadRow.tsx.Wake thread now
+control.web/src/components/sidebar/SidebarUpdatePill.tsx.Update release notes
+control.web/src/components/ui/dialog.tsx.Close
+control.web/src/components/ui/sheet.tsx.Close
+control.web/src/components/ui/spinner.tsx.Loading
+control.web/src/components/ui/standalone-page.tsx.Orbit
+control.web/src/components/ui/toast.tsx.Dismiss notification
+control.web/src/components/ui/wizard.tsx.Setup progress
+control.web/src/components/usage/LimitForecast.tsx.Inspect remaining quota history
+control.web/src/components/usage/UsagePage.tsx.Choose custom date range
+control.web/src/components/usage/UsagePage.tsx.Connected providers
+control.web/src/components/usage/UsagePage.tsx.Refresh limits
+control.web/src/components/usage/UsagePage.tsx.Refresh usage
+control.web/src/components/usage/UsagePage.tsx.Some environments could not report usage
+control.web/src/components/usage/UsagePage.tsx.System machine
+control.web/src/components/usage/UsagePage.tsx.Unpriced usage details
+control.web/src/components/usage/UsagePage.tsx.Usage breakdown
+control.web/src/components/usage/UsagePage.tsx.Usage breakdown by time
+control.web/src/components/usage/UsagePage.tsx.Usage metric
+control.web/src/components/usage/UsagePage.tsx.Usage period
+control.web/src/components/usage/UsagePriceOverrides.tsx.Add model price
+control.web/src/components/usage/UsagePriceOverrides.tsx.Custom model prices
+control.web/src/components/usage/UsagePriceOverrides.tsx.New model ID
+control.web/src/components/usage/Wrapped.tsx.Inspect daily token use
+control.web/src/motion/AttachMenu.tsx.Add to chat
+control.web/src/motion/AttachMenu.tsx.Attach files
+control.web/src/orbit/apps/ArtifactVersions.tsx.Versions
+control.web/src/orbit/apps/ProposalCard.tsx.Page code
+control.web/src/orbit/automations/Agenda.tsx.Calendar range
+control.web/src/orbit/automations/Agenda.tsx.Next period
+control.web/src/orbit/automations/Agenda.tsx.Previous period
+control.web/src/orbit/automations/EditDrawer.tsx.Edit workflow
+control.web/src/orbit/automations/EditDrawer.tsx.Steps
+control.web/src/orbit/automations/EditDrawer.tsx.Trigger kind
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Failed step
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Filter by status or request
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Filter by workflow
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Recorded event
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Sort runs
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Steps in workflow order
+control.web/src/orbit/automations/ExecutionTimeline.tsx.Verified context
+control.web/src/orbit/automations/ListPane.tsx.Filter by trigger
+control.web/src/orbit/automations/ListPane.tsx.Workflows
+control.web/src/orbit/automations/ListPane.tsx.Workflows list
+control.web/src/orbit/automations/Operations.tsx.Batch items
+control.web/src/orbit/automations/RunStrip.tsx.Run history
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Calendar range
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Jump to date
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Next month
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Next week
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Next year
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Previous month
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Previous week
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Previous year
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Schedule calendar
+control.web/src/orbit/automations/ScheduleCalendar.tsx.Selected day
+control.web/src/orbit/automations/ScheduleDialog.tsx.Interval minutes
+control.web/src/orbit/automations/ScheduleDialog.tsx.Repeat on
+control.web/src/orbit/automations/ScheduleDialog.tsx.Run date
+control.web/src/orbit/automations/ScheduleDialog.tsx.Run time
+control.web/src/orbit/automations/ScheduleDialog.tsx.Time of day
+control.web/src/orbit/automations/SchedulePicker.tsx.Cron or custom schedule text
+control.web/src/orbit/automations/SchedulePicker.tsx.Days of the week
+control.web/src/orbit/automations/SharedMemory.tsx.Methods available to project
+control.web/src/orbit/automations/Toolbar.tsx.Confirm delete
+control.web/src/orbit/automations/Workspace.tsx.Review cancellation
+control.web/src/orbit/automations/ZoomControls.tsx.Zoom
+control.web/src/orbit/automations/nodes.tsx.Add first step
+control.web/src/orbit/automations/nodes.tsx.Add step
+control.web/src/orbit/chat/ChatPullRequestWatch.tsx.Chat CI and pull request watches
+control.web/src/orbit/chat/ChatPullRequestWatch.tsx.Watches for this chat
+control.web/src/orbit/chat/ChatRunReview.tsx.Run checkout
+control.web/src/orbit/chat/ChatRunReview.tsx.Run recovery
+control.web/src/orbit/chat/ChatRunReview.tsx.Task run
+control.web/src/orbit/chat/DraftExtras.tsx.Suggestions
+control.web/src/orbit/chat/TaskRunPublish.tsx.Diff to publish
+control.web/src/orbit/chat/TaskRunPublish.tsx.Publish approved changes
+control.web/src/orbit/chat/TaskRunPublish.tsx.Publish test results
+control.web/src/orbit/computer/ComputerHost.tsx.Computer activity
+control.web/src/orbit/computer/ComputerSettingsPanel.tsx.Computer access
+control.web/src/orbit/computer/ComputerSettingsPanel.tsx.Live input is not ready
+control.web/src/orbit/helpers/AgentDetail.tsx.Reports to
+control.web/src/orbit/helpers/AgentEvaluation.tsx.Model used
+control.web/src/orbit/helpers/AgentEvaluation.tsx.Task category
+control.web/src/orbit/helpers/AgentSettingsForm.tsx.Folders
+control.web/src/orbit/helpers/AgentWorkload.tsx.Agent workload
+control.web/src/orbit/helpers/CeoActivitySection.tsx.Made by the CEO
+control.web/src/orbit/helpers/ContinuousLearning.tsx.Learning review
+control.web/src/orbit/helpers/GoalPanel.tsx.Chats that did not stop
+control.web/src/orbit/helpers/GoalPanel.tsx.Portions
+control.web/src/orbit/helpers/GoalPanel.tsx.Proposed split
+control.web/src/orbit/helpers/ImprovementsSection.tsx.Changes
+control.web/src/orbit/helpers/InboxItemPanel.tsx.Files changed by the run
+control.web/src/orbit/helpers/LearningHistory.tsx.Agent performance
+control.web/src/orbit/helpers/LearningHistory.tsx.Filter performance by agent
+control.web/src/orbit/helpers/LearningHistory.tsx.Learning history
+control.web/src/orbit/helpers/LiveTeam.tsx.Available agent
+control.web/src/orbit/helpers/LiveTeam.tsx.Focus team
+control.web/src/orbit/helpers/LiveTeam.tsx.Queued task
+control.web/src/orbit/helpers/Modal.tsx.Expand the panel
+control.web/src/orbit/helpers/Modal.tsx.Resize panel. Arrow keys change the width. Double-click resets it.
+control.web/src/orbit/helpers/Modal.tsx.Restore the panel width
+control.web/src/orbit/helpers/ProposedAgents.tsx.Proposed agents
+control.web/src/orbit/helpers/SoulEditor.tsx.Edit soul
+control.web/src/orbit/helpers/SoulEditor.tsx.Soul versions
+control.web/src/orbit/helpers/TaskDrawer.tsx.Checkpoints
+control.web/src/orbit/helpers/TaskDrawer.tsx.Log lines
+control.web/src/orbit/helpers/TaskDrawer.tsx.Note for the agent
+control.web/src/orbit/helpers/TaskFamily.tsx.Subtasks
+control.web/src/orbit/helpers/TaskRatingSection.tsx.Rating
+control.web/src/orbit/helpers/TaskRatingSection.tsx.What should Orbit repeat or change? (optional)
+control.web/src/orbit/helpers/TaskRunChanges.tsx.Files changed by the run
+control.web/src/orbit/helpers/TaskRunReview.tsx.Changed files
+control.web/src/orbit/helpers/TaskRunReview.tsx.Recorded checks
+control.web/src/orbit/helpers/TaskRunReview.tsx.Recorded run diff
+control.web/src/orbit/helpers/TaskRunReview.tsx.Run checkout
+control.web/src/orbit/helpers/TeamInsights.tsx.Describe a task
+control.web/src/orbit/helpers/TeamInsights.tsx.Task category
+control.web/src/orbit/helpers/WorkIntelligence.tsx.Report project
+control.web/src/orbit/helpers/controls.tsx.Loading
+control.web/src/orbit/inbox/DecisionQueue.tsx.Search decisions
+control.web/src/orbit/inbox/DecisionQueue.tsx.Snooze until
+control.web/src/orbit/knowledge/ChatRecall.tsx.Recall notes in normal chats
+control.web/src/orbit/knowledge/ChatResearch.tsx.Save future research
+control.web/src/orbit/knowledge/ChatSuggestionDraft.tsx.Proposed fact
+control.web/src/orbit/knowledge/ChatSuggestionDraft.tsx.Proposed text
+control.web/src/orbit/knowledge/ChatSuggestionDraft.tsx.Reason for the change
+control.web/src/orbit/knowledge/FactRow.tsx.Text of the fact
+control.web/src/orbit/knowledge/GraphView.tsx.Knowledge graph. The list view shows the same notes as text.
+control.web/src/orbit/knowledge/HubCard.tsx.Review flags
+control.web/src/orbit/knowledge/HubSource.tsx.Source
+control.web/src/orbit/knowledge/Journal.tsx.Note revision
+control.web/src/orbit/knowledge/Legend.tsx.Legend
+control.web/src/orbit/knowledge/LibraryCatalog.tsx.Asset type
+control.web/src/orbit/knowledge/LibraryCatalog.tsx.Assigned agent
+control.web/src/orbit/knowledge/LibraryCatalog.tsx.Collection
+control.web/src/orbit/knowledge/LibraryCatalog.tsx.New collection
+control.web/src/orbit/knowledge/LibraryCatalog.tsx.Sort catalog
+control.web/src/orbit/knowledge/MemoryReview.tsx.Fact order
+control.web/src/orbit/knowledge/MemoryReview.tsx.Memory source
+control.web/src/orbit/knowledge/MemoryReview.tsx.Task to preview
+control.web/src/orbit/knowledge/PluginAccess.tsx.Choose plugin agent
+control.web/src/orbit/knowledge/PluginActivity.tsx.Server activity
+control.web/src/orbit/knowledge/PluginDiscovery.tsx.Discover integrations
+control.web/src/orbit/knowledge/PluginDiscovery.tsx.Search integrations
+control.web/src/orbit/knowledge/PluginDiscovery.tsx.Supabase project reference
+control.web/src/orbit/knowledge/PluginTimeline.tsx.Plugin requests
+control.web/src/orbit/knowledge/PluginVersion.tsx.Exact release version
+control.web/src/orbit/knowledge/PluginVersion.tsx.Plugin version
+control.web/src/orbit/knowledge/RunSkills.tsx.Orbit skills
+control.web/src/orbit/knowledge/RunSkills.tsx.Skills included in this run
+control.web/src/orbit/knowledge/ServerCard.tsx.Tools
+control.web/src/orbit/knowledge/ServerDialogs.tsx.How it runs
+control.web/src/orbit/knowledge/SharedSkills.tsx.Search shared skills
+control.web/src/orbit/knowledge/SharedSkills.tsx.Shared skills
+control.web/src/orbit/knowledge/SkillChanges.tsx.Affected agents
+control.web/src/orbit/knowledge/SkillChanges.tsx.Affected automations
+control.web/src/orbit/knowledge/SkillChanges.tsx.Reason
+control.web/src/orbit/knowledge/SkillEditor.tsx.My skills
+control.web/src/orbit/knowledge/SkillUsage.tsx.Skill usage
+control.web/src/orbit/knowledge/SuggestionStrip.tsx.Suggestions
+control.web/src/orbit/localBackup/Conversation.tsx.Backup conversation
+control.web/src/orbit/mini/MenuHub.tsx.Cancel dictation
+control.web/src/orbit/mini/MenuHub.tsx.Continue latest Quick Chat
+control.web/src/orbit/mini/MenuHub.tsx.Dictate message
+control.web/src/orbit/mini/MenuHub.tsx.Finish dictation
+control.web/src/orbit/mini/MenuHub.tsx.New Quick Chat
+control.web/src/orbit/mini/MenuHub.tsx.Open Orbit
+control.web/src/orbit/mini/MenuHub.tsx.Orbit menu
+control.web/src/orbit/mini/MenuHub.tsx.Settings
+control.web/src/orbit/mini/PanelView.tsx.Continue latest Quick Chat
+control.web/src/orbit/mini/PanelView.tsx.New Quick Chat
+control.web/src/orbit/mini/PanelView.tsx.Open Orbit
+control.web/src/orbit/mini/PanelView.tsx.Orbit
+control.web/src/orbit/mini/PanelView.tsx.Send
+control.web/src/orbit/mini/PanelView.tsx.Settings
+control.web/src/orbit/nav/MoreMenu.tsx.More destinations
+control.web/src/orbit/nav/OrbitRail.tsx.Orbit home
+control.web/src/orbit/nav/PhoneNav.tsx.Orbit
+control.web/src/orbit/nav/PhoneNav.tsx.Pending items
+control.web/src/orbit/onboarding/GetStartedCard.tsx.Hide the Get started checklist
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Assignment graph
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Assignment trace
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Filter active runs
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Graph project
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Orchestration list
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Reset graph zoom
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Zoom in graph
+control.web/src/orbit/overview/ActiveRunsCard.tsx.Zoom out graph
+control.web/src/orbit/overview/Assistance.tsx.Daily reminder time
+control.web/src/orbit/overview/FleetMap.tsx.Find an active chat or model
+control.web/src/orbit/overview/FleetMap.tsx.Zoom in
+control.web/src/orbit/overview/FleetMap.tsx.Zoom out
+control.web/src/orbit/overview/GitHistory.tsx.Commit history
+control.web/src/orbit/overview/HomeStudio.tsx.Customize Home
+control.web/src/orbit/overview/HomeStudio.tsx.Describe Home
+control.web/src/orbit/overview/HomeStudio.tsx.Preview layout version
+control.web/src/orbit/overview/HomeStudio.tsx.Task totals
+control.web/src/orbit/overview/HomeStudio.tsx.Workload bars
+control.web/src/orbit/overview/InternalWorkers.tsx.Filter workers
+control.web/src/orbit/overview/InternalWorkers.tsx.Worker history
+control.web/src/orbit/overview/LiveAssignments.tsx.Assignment activity
+control.web/src/orbit/overview/LiveAssignments.tsx.Filter assignments
+control.web/src/orbit/overview/LiveAssignments.tsx.Team goal
+control.web/src/orbit/overview/MachineActivity.tsx.Home activity source
+control.web/src/orbit/overview/NeedsYouList.tsx.Run checkout
+control.web/src/orbit/overview/ProcessChanges.tsx.Process history
+control.web/src/orbit/overview/ProcessFinder.tsx.Find process
+control.web/src/orbit/overview/ProcessFinder.tsx.Focused process
+control.web/src/orbit/overview/ProcessFinder.tsx.Process controls
+control.web/src/orbit/overview/ProcessFinder.tsx.Voice operations
+control.web/src/orbit/overview/ProjectDetail.tsx.New source folder
+control.web/src/orbit/overview/ProjectDetail.tsx.Project name
+control.web/src/orbit/overview/ProjectHistory.tsx.Git history project
+control.web/src/orbit/overview/ProjectIssues.tsx.Filter issues
+control.web/src/orbit/overview/ProjectIssues.tsx.Issue action
+control.web/src/orbit/overview/ProjectIssues.tsx.Link chat
+control.web/src/orbit/overview/ProjectIssues.tsx.Orbit agent
+control.web/src/orbit/overview/ProjectIssues.tsx.Status
+control.web/src/orbit/overview/ReplyCard.tsx.Tone
+control.web/src/orbit/overview/SourceReview.tsx.Local checkout
+control.web/src/orbit/overview/SourceReview.tsx.Main checkout chat for Git actions
+control.web/src/orbit/overview/StatStrip.tsx.Numbers now
+control.web/src/orbit/overview/WatchPanel.tsx.Personal objective
+control.web/src/orbit/overview/WatchPanel.tsx.Project to monitor
+control.web/src/orbit/overview/WorkspaceBrowser.tsx.Address
+control.web/src/orbit/overview/WorkspaceBrowser.tsx.Web panel
+control.web/src/orbit/overview/WorkspaceChanges.tsx.Changed files
+control.web/src/orbit/overview/WorkspaceFiles.tsx.Filter files
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Compare file
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Find text
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Outline
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Pinned and recent files
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Preview project replacement
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Project chat for panel
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Replacement
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Search project contents
+control.web/src/orbit/overview/WorkspaceStudio.tsx.Show file tree
+control.web/src/orbit/overview/WorkspaceTerminal.tsx.Terminal command
+control.web/src/orbit/overview/WorkspaceTerminal.tsx.Terminal output
+control.web/src/orbit/overview/checkoutReview.tsx.Owner check result
+control.web/src/orbit/pages/Automations.tsx.Search automations
+control.web/src/orbit/pages/Board.tsx.Filter by agent
+control.web/src/orbit/pages/Board.tsx.Search tasks
+control.web/src/orbit/pages/Dashboard.tsx.Needs you
+control.web/src/orbit/pages/Dashboard.tsx.Suggested next action
+control.web/src/orbit/pages/Dashboard.tsx.Worker health
+control.web/src/orbit/pages/Fleet.tsx.Activity machine
+control.web/src/orbit/pages/Fleet.tsx.Activity view
+control.web/src/orbit/pages/Fleet.tsx.Machine nodes
+control.web/src/orbit/pages/LibrarySearch.tsx.Search library
+control.web/src/orbit/pages/Memory.tsx.Filter by kind
+control.web/src/orbit/pages/Memory.tsx.Memory overview
+control.web/src/orbit/pages/Memory.tsx.New fact
+control.web/src/orbit/pages/Memory.tsx.Search memory
+control.web/src/orbit/pages/MemoryGraph.tsx.AI provider for Q&A
+control.web/src/orbit/pages/MemoryGraph.tsx.Chats & folders
+control.web/src/orbit/pages/MemoryGraph.tsx.Clear RAG query
+control.web/src/orbit/pages/MemoryGraph.tsx.Close memory tools
+control.web/src/orbit/pages/MemoryGraph.tsx.Close node details
+control.web/src/orbit/pages/MemoryGraph.tsx.Connection depth
+control.web/src/orbit/pages/MemoryGraph.tsx.Facts and episodes
+control.web/src/orbit/pages/MemoryGraph.tsx.Graph filters
+control.web/src/orbit/pages/MemoryGraph.tsx.Import files
+control.web/src/orbit/pages/MemoryGraph.tsx.Matching notes
+control.web/src/orbit/pages/MemoryGraph.tsx.Memory details
+control.web/src/orbit/pages/MemoryGraph.tsx.Memory layers
+control.web/src/orbit/pages/MemoryGraph.tsx.Memory tools
+control.web/src/orbit/pages/MemoryGraph.tsx.New note
+control.web/src/orbit/pages/MemoryGraph.tsx.Scope RAG to study folder
+control.web/src/orbit/pages/MemoryGraph.tsx.Search memory
+control.web/src/orbit/pages/MemoryGraph.tsx.Search memory by title or content
+control.web/src/orbit/pages/MemoryGraph.tsx.Show kinds
+control.web/src/orbit/pages/RunHistory.tsx.Agent runs
+control.web/src/orbit/pages/RunHistory.tsx.Run checkout
+control.web/src/orbit/pages/Scheduled.tsx.Schedule view
+control.web/src/orbit/pages/Scheduled.tsx.Schedules
+control.web/src/orbit/pages/Scheduled.tsx.Search schedules
+control.web/src/orbit/pages/Skills.tsx.Search the hub
+control.web/src/orbit/ui/ReviewPanel.tsx.Close all review tabs
+control.web/src/orbit/ui/ReviewPanel.tsx.Collapse review
+control.web/src/orbit/ui/ReviewPanel.tsx.Expand review
+control.web/src/orbit/ui/ReviewPanel.tsx.Review panel
+control.web/src/orbit/ui/ReviewPanel.tsx.Review panel width
+control.web/src/orbit/voice/CommandInspector.tsx.Type a command
+control.web/src/orbit/voice/CommandInspector.tsx.Type voice command
+control.web/src/orbit/voice/CommandInspector.tsx.Voice command input
+control.web/src/orbit/voice/DesktopCompanion.tsx.Companion character
+control.web/src/orbit/voice/DesktopCompanion.tsx.Show desktop companion
+control.web/src/orbit/voice/PhoneVoice.tsx.Command
+control.web/src/orbit/voice/PhoneVoice.tsx.Input level
+control.web/src/orbit/voice/PhoneVoice.tsx.iPhone voice controls
+control.web/src/orbit/voice/ProjectNarration.tsx.Project narration
+control.web/src/orbit/voice/ScreenControls.tsx.Close
+control.web/src/orbit/voice/ScreenControls.tsx.Close the theme editor
+control.web/src/orbit/voice/ScreenControls.tsx.Speech shortcuts
+control.web/src/orbit/voice/VoicePill.tsx.Find a voice command
+control.web/src/orbit/voice/VoicePushToTalkSettings.tsx.Control Orbit by voice
+control.web/src/orbit/voice/VoicePushToTalkSettings.tsx.Enable push-to-talk hotkeys
+control.web/src/orbit/voice/VoicePushToTalkSettings.tsx.Quiet hours
+control.web/src/orbit/voice/VoicePushToTalkSettings.tsx.Speak answers
+control.web/src/orbit/voice/VoicePushToTalkSettings.tsx.Team narration
+control.web/src/orbit/voice/workerContext.tsx.Selected Activity worker
+control.web/src/routes/_chat.orbit.fleet.tsx.Activity
+control.web/src/routes/_chat.orbit.fleet.tsx.Close activity
+control.web/src/routes/_chat.settings.tsx.Back to Settings
+control.web/src/routes/_chat.settings.tsx.More general settings
+control.web/src/synara/AppRail.tsx.Main
+control.web/src/synara/AppRail.tsx.Pinned pages
+control.web/src/synara/AppRail.tsx.Sidebar controls
+pluginOperation.plugin-context
+pluginOperation.plugin-resources
+pluginOperation.plugin-session-loading
+pluginOperation.plugin-tool-calls
+pluginOperation.plugin-tool-info
+producer.desktop/src-tauri/src/menu.rs
+producer.desktop/src-tauri/src/tray.rs
+producer.mac-helpers/orbit-screen/Sources/orbit-screen/TakeoverMonitor.swift
+producer.sidecar/src/background/HostPowerMonitor.ts
+producer.sidecar/src/background/InternalWorkers.ts
+producer.sidecar/src/background/MacMonitor.ts
+producer.sidecar/src/claude-history-worker.ts
+producer.sidecar/src/claudeHistoryWorker.ts
+producer.sidecar/src/cli/acpMcpBridge.ts
+producer.sidecar/src/cli/speechWorker.ts
+producer.sidecar/src/diagnostics/ProcessResourceMonitor.ts
+producer.sidecar/src/goals/GoalScheduler.ts
+producer.sidecar/src/mcp/AcpMcpStdioBridge.ts
+producer.sidecar/src/observability/EventLoopMonitor.ts
+producer.sidecar/src/orchestration-v2/DelegatedTaskQuestionReactor.ts
+producer.sidecar/src/orchestration-v2/EffectWorker.ts
+producer.sidecar/src/orchestration-v2/LaterResultReactor.ts
+producer.sidecar/src/orchestration-v2/ProviderContinuationService.ts
+producer.sidecar/src/orchestration-v2/ProviderRuntimeRecoveryService.ts
+producer.sidecar/src/orchestration-v2/PullRequestSyncReactor.ts
+producer.sidecar/src/orchestration-v2/PullRequestWatchReactor.ts
+producer.sidecar/src/orchestration-v2/RestartContinuation.ts
+producer.sidecar/src/orchestration-v2/UsageLimitRecoveryWorker.ts
+producer.sidecar/src/persistence/Migrations/079_DelegatedRecoveryIndexes.ts
+producer.sidecar/src/persistence/Migrations/101_TeamPortionRecovery.ts
+producer.sidecar/src/persistence/Migrations/OrchestrationV2/RecoveryIndexes.ts
+producer.sidecar/src/provider/documentTextWorker.ts
+producer.sidecar/src/resourceTelemetry/ResourceMonitorBinary.ts
+producer.sidecar/src/scheduling/Scheduler.ts
+producer.sidecar/src/speech/tts/kokoro-worker.ts
+producer.sidecar/src/taskRuns/TeamPortionRecovery.ts
+protectedWorker.agent-activity
+protectedWorker.branch-sync
+protectedWorker.browser-host
+protectedWorker.child-finalization
+protectedWorker.cleanup-events
+protectedWorker.cleanup-settings
+protectedWorker.delegated-analytics
+protectedWorker.delegated-questions
+protectedWorker.effect-worker
+protectedWorker.event-loop
+protectedWorker.idle-compaction
+protectedWorker.keep-awake
+protectedWorker.later-results
+protectedWorker.limit-events
+protectedWorker.limit-settings
+protectedWorker.pr-events
+protectedWorker.pr-states
+protectedWorker.pr-thread-events
+protectedWorker.process-metrics
+protectedWorker.provider-continuation
+protectedWorker.replay-markers
+protectedWorker.run-updates
+protectedWorker.secret-expiry
+protectedWorker.settlement-events
+protectedWorker.settlement-merges
+protectedWorker.settlement-settings
+protectedWorker.steering
+route.__root
+route._chat
+route._chat.$environmentId.$threadId
+route._chat.draft.$draftId
+route._chat.index
+route._chat.new
+route._chat.orbit.agents
+route._chat.orbit.apps
+route._chat.orbit.automations
+route._chat.orbit.backup
+route._chat.orbit.board
+route._chat.orbit.brain
+route._chat.orbit.dashboard
+route._chat.orbit.fleet
+route._chat.orbit.library
+route._chat.orbit.memory
+route._chat.orbit.plans
+route._chat.orbit.plugins
+route._chat.orbit.projects
+route._chat.orbit.replies
+route._chat.orbit.skills
+route._chat.orbit.work
+route._chat.orbit.workspace
+route._chat.pull-requests
+route._chat.settings
+route._chat.settings.about
+route._chat.settings.access
+route._chat.settings.appearance
+route._chat.settings.archived
+route._chat.settings.beta
+route._chat.settings.browser
+route._chat.settings.chat
+route._chat.settings.connections
+route._chat.settings.devices
+route._chat.settings.diagnostics
+route._chat.settings.diffs
+route._chat.settings.general
+route._chat.settings.integrations
+route._chat.settings.keybindings
+route._chat.settings.labs
+route._chat.settings.maintenance
+route._chat.settings.open-source-licenses
+route._chat.settings.projects
+route._chat.settings.providers
+route._chat.settings.scheduled-tasks
+route._chat.settings.secrets
+route._chat.settings.snap-shot
+route._chat.settings.source-control
+route._chat.settings.storage
+route._chat.settings.threads
+route._chat.settings.voice
+route._chat.settings.worktrees
+route._chat.usage
+route.approve-agent
+route.connect
+route.connect-agent
+route.guest
+route.mini
+route.pair
+route.projects.$projectKey
+route.threads.$environmentId.$threadId
+route.welcome
+rpc.ORCHESTRATION_V2_WS_METHODS.dispatchCommand
+rpc.ORCHESTRATION_V2_WS_METHODS.forceStopThread
+rpc.ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot
+rpc.ORCHESTRATION_V2_WS_METHODS.getFullThreadDiff
+rpc.ORCHESTRATION_V2_WS_METHODS.getNativeChildWork
+rpc.ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads
+rpc.ORCHESTRATION_V2_WS_METHODS.getThreadFamily
+rpc.ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata
+rpc.ORCHESTRATION_V2_WS_METHODS.getThreadProjection
+rpc.ORCHESTRATION_V2_WS_METHODS.getThreadTitles
+rpc.ORCHESTRATION_V2_WS_METHODS.getTurnDiff
+rpc.ORCHESTRATION_V2_WS_METHODS.getTurnItem
+rpc.ORCHESTRATION_V2_WS_METHODS.getWorkflowScript
+rpc.ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds
+rpc.ORCHESTRATION_V2_WS_METHODS.launchThread
+rpc.ORCHESTRATION_V2_WS_METHODS.searchThread
+rpc.ORCHESTRATION_V2_WS_METHODS.searchThreadStream
+rpc.ORCHESTRATION_V2_WS_METHODS.searchThreads
+rpc.ORCHESTRATION_V2_WS_METHODS.stopWorkflow
+rpc.ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput
+rpc.ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion
+rpc.ORCHESTRATION_V2_WS_METHODS.subscribeShell
+rpc.ORCHESTRATION_V2_WS_METHODS.subscribeThread
+rpc.WS_METHODS.agentSessionsImport
+rpc.WS_METHODS.agentSessionsScan
+rpc.WS_METHODS.apiKeyProvidersAction
+rpc.WS_METHODS.apiKeyProvidersList
+rpc.WS_METHODS.assetsCreateUrl
+rpc.WS_METHODS.assetsPersistChatAttachments
+rpc.WS_METHODS.attachmentsCreateUploadUrl
+rpc.WS_METHODS.attachmentsDelete
+rpc.WS_METHODS.chatGptHandoffSubscribe
+rpc.WS_METHODS.chatGptImportProfile
+rpc.WS_METHODS.chatGptReconnectProfile
+rpc.WS_METHODS.chatWatchesList
+rpc.WS_METHODS.chatWatchesStart
+rpc.WS_METHODS.chatWatchesStop
+rpc.WS_METHODS.cloudGetRelayClientStatus
+rpc.WS_METHODS.cloudInstallRelayClient
+rpc.WS_METHODS.deviceAction
+rpc.WS_METHODS.deviceClose
+rpc.WS_METHODS.deviceConfigure
+rpc.WS_METHODS.deviceDetail
+rpc.WS_METHODS.deviceEasAccount
+rpc.WS_METHODS.deviceList
+rpc.WS_METHODS.deviceOpen
+rpc.WS_METHODS.deviceShutdown
+rpc.WS_METHODS.deviceSimlockIdentity
+rpc.WS_METHODS.deviceTestHost
+rpc.WS_METHODS.filesystemBrowse
+rpc.WS_METHODS.filesystemGetMetadata
+rpc.WS_METHODS.gitPreparePullRequestThread
+rpc.WS_METHODS.gitResolvePullRequest
+rpc.WS_METHODS.gitRunStackedAction
+rpc.WS_METHODS.goalsApprove
+rpc.WS_METHODS.goalsList
+rpc.WS_METHODS.goalsReject
+rpc.WS_METHODS.goalsStop
+rpc.WS_METHODS.guestShareCreate
+rpc.WS_METHODS.mcpAppsCallTool
+rpc.WS_METHODS.mcpAppsReadResource
+rpc.WS_METHODS.mcpAppsToolInfo
+rpc.WS_METHODS.mcpAppsUpdateModelContext
+rpc.WS_METHODS.omniRouteAction
+rpc.WS_METHODS.omniRouteStatus
+rpc.WS_METHODS.peerLinksAnswerRequest
+rpc.WS_METHODS.peerLinksLink
+rpc.WS_METHODS.peerLinksList
+rpc.WS_METHODS.peerLinksUnlink
+rpc.WS_METHODS.previewAdjust
+rpc.WS_METHODS.previewClearProfile
+rpc.WS_METHODS.previewClose
+rpc.WS_METHODS.previewList
+rpc.WS_METHODS.previewOpen
+rpc.WS_METHODS.previewReportProfiles
+rpc.WS_METHODS.previewReportStatus
+rpc.WS_METHODS.previewResize
+rpc.WS_METHODS.previewStopLocalServer
+rpc.WS_METHODS.projectCloneCancel
+rpc.WS_METHODS.projectCloneRetry
+rpc.WS_METHODS.projectCloneStart
+rpc.WS_METHODS.projectNotesRead
+rpc.WS_METHODS.projectsCreateFromThread
+rpc.WS_METHODS.projectsCreateNew
+rpc.WS_METHODS.projectsEnsureScratch
+rpc.WS_METHODS.projectsListEntries
+rpc.WS_METHODS.projectsListIgnoredFiles
+rpc.WS_METHODS.projectsMutate
+rpc.WS_METHODS.projectsReadFile
+rpc.WS_METHODS.projectsSearchContents
+rpc.WS_METHODS.projectsSearchEntries
+rpc.WS_METHODS.projectsWriteFile
+rpc.WS_METHODS.providerAuthCancel
+rpc.WS_METHODS.providerAuthComplete
+rpc.WS_METHODS.providerAuthLogout
+rpc.WS_METHODS.providerAuthRemoveMethod
+rpc.WS_METHODS.providerAuthRespond
+rpc.WS_METHODS.providerAuthStart
+rpc.WS_METHODS.providerAuthSubscribe
+rpc.WS_METHODS.providerConsumeResetCredit
+rpc.WS_METHODS.providerInstallCancel
+rpc.WS_METHODS.providerInstallRemove
+rpc.WS_METHODS.providerInstallStart
+rpc.WS_METHODS.providerInstallSubscribe
+rpc.WS_METHODS.providerUploadFeedback
+rpc.WS_METHODS.pullRequestsActivity
+rpc.WS_METHODS.pullRequestsChangeBreakdown
+rpc.WS_METHODS.pullRequestsChecks
+rpc.WS_METHODS.pullRequestsComment
+rpc.WS_METHODS.pullRequestsDetail
+rpc.WS_METHODS.pullRequestsDiffFileContents
+rpc.WS_METHODS.pullRequestsFilesViewed
+rpc.WS_METHODS.pullRequestsFilterOptions
+rpc.WS_METHODS.pullRequestsGenerateReviewGuide
+rpc.WS_METHODS.pullRequestsInvalidate
+rpc.WS_METHODS.pullRequestsLabelCandidates
+rpc.WS_METHODS.pullRequestsLinkedThreads
+rpc.WS_METHODS.pullRequestsList
+rpc.WS_METHODS.pullRequestsListStats
+rpc.WS_METHODS.pullRequestsPreview
+rpc.WS_METHODS.pullRequestsReplyToThread
+rpc.WS_METHODS.pullRequestsReportState
+rpc.WS_METHODS.pullRequestsRequestReviewers
+rpc.WS_METHODS.pullRequestsReviewGuide
+rpc.WS_METHODS.pullRequestsReviewerCandidates
+rpc.WS_METHODS.pullRequestsRouting
+rpc.WS_METHODS.pullRequestsRoutingIdentity
+rpc.WS_METHODS.pullRequestsRunAction
+rpc.WS_METHODS.pullRequestsSetFilesViewed
+rpc.WS_METHODS.pullRequestsSetLabels
+rpc.WS_METHODS.pullRequestsSetReaction
+rpc.WS_METHODS.pullRequestsSetThreadResolution
+rpc.WS_METHODS.pullRequestsStack
+rpc.WS_METHODS.pullRequestsSubmitReview
+rpc.WS_METHODS.pullRequestsSubscribeRefreshes
+rpc.WS_METHODS.pullRequestsSummary
+rpc.WS_METHODS.pullRequestsThreadComments
+rpc.WS_METHODS.pullRequestsUpdate
+rpc.WS_METHODS.pullRequestsUpdateComment
+rpc.WS_METHODS.reviewGetBranchCommits
+rpc.WS_METHODS.reviewGetDiffFileContents
+rpc.WS_METHODS.reviewGetDiffPreview
+rpc.WS_METHODS.scheduledTasksDelete
+rpc.WS_METHODS.scheduledTasksGetWebhookDelivery
+rpc.WS_METHODS.scheduledTasksListWebhookDeliveries
+rpc.WS_METHODS.scheduledTasksRotateWebhookToken
+rpc.WS_METHODS.scheduledTasksRunNow
+rpc.WS_METHODS.scheduledTasksSetEnabled
+rpc.WS_METHODS.scheduledTasksSubscribe
+rpc.WS_METHODS.scheduledTasksUpsert
+rpc.WS_METHODS.secretsAnswerRequest
+rpc.WS_METHODS.serverAcceptAcpRegistryUrlAuth
+rpc.WS_METHODS.serverCheckOtlpEndpoint
+rpc.WS_METHODS.serverCheckSecretSource
+rpc.WS_METHODS.serverCommitDesktopUpdate
+rpc.WS_METHODS.serverControlWorker
+rpc.WS_METHODS.serverDeleteAcpRegistrySession
+rpc.WS_METHODS.serverDisableAcpRegistryProvider
+rpc.WS_METHODS.serverDiscoverSourceControl
+rpc.WS_METHODS.serverGetConfig
+rpc.WS_METHODS.serverGetDatabaseStorage
+rpc.WS_METHODS.serverGetHostResources
+rpc.WS_METHODS.serverGetNpmRelease
+rpc.WS_METHODS.serverGetProcessDiagnostics
+rpc.WS_METHODS.serverGetProcessResourceHistory
+rpc.WS_METHODS.serverGetResourceTelemetryHistory
+rpc.WS_METHODS.serverGetStorageCleanupReport
+rpc.WS_METHODS.serverGetTraceDiagnostics
+rpc.WS_METHODS.serverGetUsageSummary
+rpc.WS_METHODS.serverImportAcpRegistrySession
+rpc.WS_METHODS.serverListAcpRegistryProviders
+rpc.WS_METHODS.serverListAcpRegistrySessions
+rpc.WS_METHODS.serverListTextGeneratorModels
+rpc.WS_METHODS.serverListWorkers
+rpc.WS_METHODS.serverLogoutAcpRegistry
+rpc.WS_METHODS.serverPrepareAcpRegistryAgent
+rpc.WS_METHODS.serverPrepareTriage
+rpc.WS_METHODS.serverProbe
+rpc.WS_METHODS.serverReclaimDatabaseSpace
+rpc.WS_METHODS.serverRefreshProviders
+rpc.WS_METHODS.serverRefreshUsageRates
+rpc.WS_METHODS.serverRemoveKeybinding
+rpc.WS_METHODS.serverReportClientActivity
+rpc.WS_METHODS.serverRetryResourceTelemetry
+rpc.WS_METHODS.serverRunStorageCleanup
+rpc.WS_METHODS.serverSearchAcpRegistry
+rpc.WS_METHODS.serverSetAcpRegistryProvider
+rpc.WS_METHODS.serverSignalProcess
+rpc.WS_METHODS.serverUninstallAcpRegistryManagedBinary
+rpc.WS_METHODS.serverUpdateProvider
+rpc.WS_METHODS.serverUpdateServer
+rpc.WS_METHODS.serverUpdateServerWithProgress
+rpc.WS_METHODS.serverUpdateSettings
+rpc.WS_METHODS.serverUpsertKeybinding
+rpc.WS_METHODS.shellOpenInEditor
+rpc.WS_METHODS.sourceControlAppAccess
+rpc.WS_METHODS.sourceControlCloneRepository
+rpc.WS_METHODS.sourceControlLookupRepository
+rpc.WS_METHODS.sourceControlPublishRepository
+rpc.WS_METHODS.sourceControlSignInCancel
+rpc.WS_METHODS.sourceControlSignInStart
+rpc.WS_METHODS.sourceControlSignInWait
+rpc.WS_METHODS.sourceControlStar
+rpc.WS_METHODS.sourceControlStarred
+rpc.WS_METHODS.subscribeAuthAccess
+rpc.WS_METHODS.subscribeDeviceState
+rpc.WS_METHODS.subscribeDiscoveredLocalServers
+rpc.WS_METHODS.subscribePreviewEvents
+rpc.WS_METHODS.subscribeProjectClones
+rpc.WS_METHODS.subscribeResourceTelemetry
+rpc.WS_METHODS.subscribeServerConfig
+rpc.WS_METHODS.subscribeServerLifecycle
+rpc.WS_METHODS.subscribeTerminalMetadata
+rpc.WS_METHODS.subscribeVcsBranch
+rpc.WS_METHODS.subscribeVcsStatus
+rpc.WS_METHODS.subscribeWorktreeSetup
+rpc.WS_METHODS.taskRunsList
+rpc.WS_METHODS.taskRunsPublish
+rpc.WS_METHODS.taskRunsRequestChanges
+rpc.WS_METHODS.taskRunsStart
+rpc.WS_METHODS.telegramAction
+rpc.WS_METHODS.telegramStatus
+rpc.WS_METHODS.terminalAttach
+rpc.WS_METHODS.terminalClear
+rpc.WS_METHODS.terminalClose
+rpc.WS_METHODS.terminalObserve
+rpc.WS_METHODS.terminalOpen
+rpc.WS_METHODS.terminalResize
+rpc.WS_METHODS.terminalWrite
+rpc.WS_METHODS.vcsCreateRef
+rpc.WS_METHODS.vcsCreateWorktree
+rpc.WS_METHODS.vcsInit
+rpc.WS_METHODS.vcsListRefs
+rpc.WS_METHODS.vcsPull
+rpc.WS_METHODS.vcsRefreshBranch
+rpc.WS_METHODS.vcsRefreshStatus
+rpc.WS_METHODS.vcsRemoveWorktree
+rpc.WS_METHODS.vcsSwitchRef
+rpc.WS_METHODS.worktreeSetupCancel
+scheduledWorker.db-compact
+scheduledWorker.db-reclaim
+scheduledWorker.goal-assignments
+scheduledWorker.idle-tabs
+scheduledWorker.improver-review
+scheduledWorker.outbox-pruning
+scheduledWorker.pr-cache
+scheduledWorker.pr-links
+scheduledWorker.pr-sync
+scheduledWorker.pr-watch
+scheduledWorker.preview-ports
+scheduledWorker.provider-health
+scheduledWorker.scheduled-tasks
+scheduledWorker.storage-cleanup
+scheduledWorker.telegram-outbox
+scheduledWorker.thread-settlement
+scheduledWorker.usage-limit-recovery
+scheduledWorker.webhook-coalescing
+scheduledWorker.workflow-runner
+spokenShortcut.appearance.cycle
+spokenShortcut.chat.find
+spokenShortcut.chat.new
+spokenShortcut.chat.newLocal
+spokenShortcut.chat.newWithoutProject
+spokenShortcut.commandPalette.toggle
+spokenShortcut.composer.branch
+spokenShortcut.composer.cycleHost
+spokenShortcut.composer.decreaseEffort
+spokenShortcut.composer.dictation
+spokenShortcut.composer.effort
+spokenShortcut.composer.host
+spokenShortcut.composer.increaseEffort
+spokenShortcut.composer.mode
+spokenShortcut.composer.previousWorktree
+spokenShortcut.composer.sendAlternate
+spokenShortcut.composer.sendAndNewThread
+spokenShortcut.composer.sendBackground
+spokenShortcut.composer.stash
+spokenShortcut.composer.workspace
+spokenShortcut.diff.toggle
+spokenShortcut.editor.openFavorite
+spokenShortcut.filePicker.toggle
+spokenShortcut.modelPicker.jump.1
+spokenShortcut.modelPicker.jump.2
+spokenShortcut.modelPicker.jump.3
+spokenShortcut.modelPicker.jump.4
+spokenShortcut.modelPicker.jump.5
+spokenShortcut.modelPicker.jump.6
+spokenShortcut.modelPicker.jump.7
+spokenShortcut.modelPicker.jump.8
+spokenShortcut.modelPicker.jump.9
+spokenShortcut.modelPicker.nextProvider
+spokenShortcut.modelPicker.previousProvider
+spokenShortcut.modelPicker.toggle
+spokenShortcut.navigation.back
+spokenShortcut.navigation.forward
+spokenShortcut.preview.find
+spokenShortcut.preview.focusUrl
+spokenShortcut.preview.refresh
+spokenShortcut.preview.resetZoom
+spokenShortcut.preview.toggle
+spokenShortcut.preview.zoomIn
+spokenShortcut.preview.zoomOut
+spokenShortcut.projectSearch.toggle
+spokenShortcut.pullRequest.copyNumber
+spokenShortcut.rightPanel.close
+spokenShortcut.rightPanel.new
+spokenShortcut.rightPanel.toggle
+spokenShortcut.rightPanel.toggleMaximized
+spokenShortcut.sidebar.toggle
+spokenShortcut.terminal.close
+spokenShortcut.terminal.new
+spokenShortcut.terminal.split
+spokenShortcut.terminal.splitVertical
+spokenShortcut.terminal.toggle
+spokenShortcut.theme.select
+spokenShortcut.themeEditor.toggle
+spokenShortcut.thread.copyReference
+spokenShortcut.thread.editQueuedMessage
+spokenShortcut.thread.jump.1
+spokenShortcut.thread.jump.2
+spokenShortcut.thread.jump.3
+spokenShortcut.thread.jump.4
+spokenShortcut.thread.jump.5
+spokenShortcut.thread.jump.6
+spokenShortcut.thread.jump.7
+spokenShortcut.thread.jump.8
+spokenShortcut.thread.jump.9
+spokenShortcut.thread.next
+spokenShortcut.thread.pin
+spokenShortcut.thread.previous
+spokenShortcut.thread.regenerateTitle
+spokenShortcut.thread.settle
+spokenShortcut.thread.steerQueuedMessage
+spokenShortcut.thread.stop
+spokenShortcut.thread.undo
+spokenShortcut.threadPanel.toggle
+spokenShortcut.usage.cost
+spokenShortcut.usage.limits
+spokenShortcut.usage.open
+spokenShortcut.usage.period.day
+spokenShortcut.usage.period.month
+spokenShortcut.usage.period.quarter
+spokenShortcut.usage.period.week
+spokenShortcut.usage.tokens
+spokenShortcut.view.reopenClosed
+spokenShortcut.workspace.focusNext
+spokenShortcut.workspace.focusPrevious
+voice.web/src/components/ChatView.tsx.which model answered
+voice.web/src/components/NoProjectsHero.tsx.start a draft
+voice.web/src/components/Sidebar.tsx.new quick chat
+voice.web/src/components/Sidebar.tsx.open quick chat
+voice.web/src/components/chat/AssignmentTrace.tsx.pause this assignment
+voice.web/src/components/chat/AssignmentTrace.tsx.read assignment history
+voice.web/src/components/chat/AssignmentTrace.tsx.read pending decisions
+voice.web/src/components/chat/AssignmentTrace.tsx.read the result
+voice.web/src/components/chat/AssignmentTrace.tsx.show <value>
+voice.web/src/components/chat/AssignmentTrace.tsx.show agents in this plan
+voice.web/src/components/chat/AssignmentTrace.tsx.show details
+voice.web/src/components/chat/AssignmentTrace.tsx.show team chat
+voice.web/src/components/chat/AssignmentTrace.tsx.show the plan
+voice.web/src/components/chat/AssignmentTrace.tsx.what changed
+voice.web/src/components/chat/AssignmentTrace.tsx.who depends on this
+voice.web/src/components/chat/AssignmentTrace.tsx.why is this queued
+voice.web/src/components/chat/BackgroundWorkDetails.tsx.close background details
+voice.web/src/components/chat/BackgroundWorkDetails.tsx.open background agent <value>
+voice.web/src/components/chat/BackgroundWorkDetails.tsx.read background tasks
+voice.web/src/components/chat/BackgroundWorkDetails.tsx.show background details
+voice.web/src/components/chat/BackgroundWorkDetails.tsx.stop background work
+voice.web/src/components/chat/BriefingSchedule.tsx.cancel briefing schedule
+voice.web/src/components/chat/BriefingSchedule.tsx.read briefing schedule
+voice.web/src/components/chat/BriefingSchedule.tsx.remind me later
+voice.web/src/components/chat/BriefingSchedule.tsx.schedule briefing at
+voice.web/src/components/chat/ChatHeader.tsx.draft an improvement
+voice.web/src/components/chat/ChatHeader.tsx.show suggested improvements
+voice.web/src/components/chat/ComposerControlsBar.tsx.change only this chat
+voice.web/src/components/chat/ComposerControlsBar.tsx.which ai am i using
+voice.web/src/components/chat/ComposerPendingUserInputPanel.tsx.cancel choice
+voice.web/src/components/chat/ComposerPendingUserInputPanel.tsx.change my answer
+voice.web/src/components/chat/ComposerPendingUserInputPanel.tsx.choose option <value>
+voice.web/src/components/chat/ComposerPendingUserInputPanel.tsx.confirm option <value>
+voice.web/src/components/chat/ComposerPendingUserInputPanel.tsx.read the question
+voice.web/src/components/chat/MacAssignment.tsx.hide handoff
+voice.web/src/components/chat/MacAssignment.tsx.inspect team capacity
+voice.web/src/components/chat/MacAssignment.tsx.open assignment chat
+voice.web/src/components/chat/MacAssignment.tsx.read handoff
+voice.web/src/components/chat/MacAssignment.tsx.read the returned result
+voice.web/src/components/chat/MacAssignment.tsx.show the parent chat
+voice.web/src/components/chat/MacAssignment.tsx.which steps can run together
+voice.web/src/components/chat/MacChatTabs.tsx.close this tab
+voice.web/src/components/chat/MacChatTabs.tsx.move tab <value>
+voice.web/src/components/chat/MacChatTabs.tsx.read open chats
+voice.web/src/components/chat/MacChatTabs.tsx.read unread chats
+voice.web/src/components/chat/MacChatTabs.tsx.reopen the last tab
+voice.web/src/components/chat/MacChatTabs.tsx.switch to tab <value>
+voice.web/src/components/chat/MacOverlap.tsx.compare writer <value>
+voice.web/src/components/chat/MacOverlap.tsx.show conflicting edits
+voice.web/src/components/chat/MacPlan.tsx.collapse completed steps
+voice.web/src/components/chat/MacPlan.tsx.expand the graph
+voice.web/src/components/chat/MacPlan.tsx.fit the graph
+voice.web/src/components/chat/MacPlan.tsx.read step <value>
+voice.web/src/components/chat/MacPlan.tsx.show all steps
+voice.web/src/components/chat/MacReviewAction.tsx.cancel <value>
+voice.web/src/components/chat/MacReviewAction.tsx.confirm <value>
+voice.web/src/components/chat/MacTimeline.tsx.close chat timeline
+voice.web/src/components/chat/MacTimeline.tsx.jump to last <value>
+voice.web/src/components/chat/MacTimeline.tsx.read decision receipts
+voice.web/src/components/chat/MacTimeline.tsx.read the last error
+voice.web/src/components/chat/MacTimeline.tsx.return to reading position
+voice.web/src/components/chat/MacTimeline.tsx.show chat milestones
+voice.web/src/components/chat/MacTimeline.tsx.show chat timeline
+voice.web/src/components/chat/ProjectContext.tsx.choose <value>
+voice.web/src/components/chat/ProjectContext.tsx.clear history dates
+voice.web/src/components/chat/ProjectContext.tsx.close project context
+voice.web/src/components/chat/ProjectContext.tsx.draft a decision
+voice.web/src/components/chat/ProjectContext.tsx.edit <value>
+voice.web/src/components/chat/ProjectContext.tsx.exclude archived chats
+voice.web/src/components/chat/ProjectContext.tsx.filter speaker <value>
+voice.web/src/components/chat/ProjectContext.tsx.history <value>
+voice.web/src/components/chat/ProjectContext.tsx.include archived chats
+voice.web/src/components/chat/ProjectContext.tsx.keep reply style <value>
+voice.web/src/components/chat/ProjectContext.tsx.older history results
+voice.web/src/components/chat/ProjectContext.tsx.open project context
+voice.web/src/components/chat/ProjectContext.tsx.read context checkpoints
+voice.web/src/components/chat/ProjectContext.tsx.read history result <value>
+voice.web/src/components/chat/ProjectContext.tsx.read reply style
+voice.web/src/components/chat/ProjectContext.tsx.restore checkpoint <value>
+voice.web/src/components/chat/ProjectContext.tsx.search project history
+voice.web/src/components/chat/ProjectContext.tsx.show pinned message
+voice.web/src/components/chat/ProjectContext.tsx.undo reply style
+voice.web/src/components/chat/ProjectContext.tsx.unpin project message
+voice.web/src/components/chat/RoomComposer.tsx.address <value>
+voice.web/src/components/chat/RoomComposer.tsx.cancel team message
+voice.web/src/components/chat/RoomComposer.tsx.confirm team message
+voice.web/src/components/chat/RoomComposer.tsx.draft team reply
+voice.web/src/components/chat/RoomComposer.tsx.read team deliveries
+voice.web/src/components/chat/RoomComposer.tsx.read team draft
+voice.web/src/components/chat/RoomComposer.tsx.send team message
+voice.web/src/components/chat/TeamActivity.tsx.read recalled notes
+voice.web/src/components/chat/TeamActivity.tsx.read team dock
+voice.web/src/components/chat/TeamActivity.tsx.show plugin activity
+voice.web/src/components/chat/TeamActivity.tsx.show processes
+voice.web/src/components/chat/TeamActivity.tsx.show the plan
+voice.web/src/components/chat/TeamActivity.tsx.show the team
+voice.web/src/components/chat/TeamActivity.tsx.show workers
+voice.web/src/components/chat/TeamActivity.tsx.which agents are currently working
+voice.web/src/components/chat/TeamActivity.tsx.who is waiting
+voice.web/src/components/chat/TeamBoard.tsx.inspect quiet assignment <value>
+voice.web/src/components/chat/TeamBoard.tsx.open review item <value>
+voice.web/src/components/chat/TeamBoard.tsx.read model differences
+voice.web/src/components/chat/TeamBoard.tsx.read quiet assignments
+voice.web/src/components/chat/TeamBoard.tsx.read review gates
+voice.web/src/components/chat/TeamBoard.tsx.read team board
+voice.web/src/components/chat/TeamBoard.tsx.read team models
+voice.web/src/components/chat/TeamBoard.tsx.read team skills
+voice.web/src/components/chat/TeamBoard.tsx.read team verification
+voice.web/src/components/chat/TeamBriefing.tsx.catch me up
+voice.web/src/components/chat/TeamBriefing.tsx.close briefing
+voice.web/src/components/chat/TeamBriefing.tsx.mark conversation read
+voice.web/src/components/chat/TeamBriefing.tsx.open update <value>
+voice.web/src/components/chat/TeamBriefing.tsx.read the details
+voice.web/src/components/chat/TeamBriefing.tsx.shorter
+voice.web/src/components/chat/TeamReplay.tsx.filter replay by <value>
+voice.web/src/components/chat/TeamReplay.tsx.first event
+voice.web/src/components/chat/TeamReplay.tsx.last event
+voice.web/src/components/chat/TeamReplay.tsx.next change
+voice.web/src/components/chat/TeamReplay.tsx.next decision
+voice.web/src/components/chat/TeamReplay.tsx.next event
+voice.web/src/components/chat/TeamReplay.tsx.next handoff
+voice.web/src/components/chat/TeamReplay.tsx.pause replay
+voice.web/src/components/chat/TeamReplay.tsx.play replay
+voice.web/src/components/chat/TeamReplay.tsx.previous change
+voice.web/src/components/chat/TeamReplay.tsx.previous decision
+voice.web/src/components/chat/TeamReplay.tsx.previous event
+voice.web/src/components/chat/TeamReplay.tsx.previous handoff
+voice.web/src/components/chat/TeamReplay.tsx.read replay participants
+voice.web/src/components/chat/TeamReplay.tsx.read replay status
+voice.web/src/components/chat/TeamReplay.tsx.read this event
+voice.web/src/components/chat/TeamReplay.tsx.replay speed <value>
+voice.web/src/components/chat/TeamReplay.tsx.return to live
+voice.web/src/components/chat/TeamReplay.tsx.show all participants
+voice.web/src/components/chat/TeamReplay.tsx.show event
+voice.web/src/components/chat/ThreadActivityBanners.tsx.read extension status
+voice.web/src/components/chat/ThreadRoomPanel.tsx.draft a question
+voice.web/src/components/chat/ThreadRoomPanel.tsx.draft team reply
+voice.web/src/components/chat/ThreadRoomPanel.tsx.inspect assignment machine
+voice.web/src/components/chat/ThreadRoomPanel.tsx.open remote chat
+voice.web/src/components/chat/ThreadRoomPanel.tsx.read assignment machine
+voice.web/src/components/chat/ThreadRoomPanel.tsx.read the latest handoff
+voice.web/src/components/chat/ThreadRoomPanel.tsx.replay the handoff
+voice.web/src/components/chat/ThreadRoomPanel.tsx.reply to <value>
+voice.web/src/components/chat/useRightPanelActions.ts.show branch changes
+voice.web/src/components/chat/useRightPanelActions.ts.show project files
+voice.web/src/components/chat/useRightPanelActions.ts.show pull requests
+voice.web/src/components/files/AudioPreview.tsx.pause audio
+voice.web/src/components/files/AudioPreview.tsx.play audio
+voice.web/src/components/onboarding/MacSetup.tsx.ask practice question
+voice.web/src/components/onboarding/MacSetup.tsx.cancel launch
+voice.web/src/components/onboarding/MacSetup.tsx.cancel local download
+voice.web/src/components/onboarding/MacSetup.tsx.check provider accounts
+voice.web/src/components/onboarding/MacSetup.tsx.check this mac
+voice.web/src/components/onboarding/MacSetup.tsx.clear practice
+voice.web/src/components/onboarding/MacSetup.tsx.confirm download qwen
+voice.web/src/components/onboarding/MacSetup.tsx.confirm start ollama
+voice.web/src/components/onboarding/MacSetup.tsx.continue
+voice.web/src/components/onboarding/MacSetup.tsx.dismiss download
+voice.web/src/components/onboarding/MacSetup.tsx.download qwen
+voice.web/src/components/onboarding/MacSetup.tsx.draft practice question
+voice.web/src/components/onboarding/MacSetup.tsx.next lesson
+voice.web/src/components/onboarding/MacSetup.tsx.open local practice
+voice.web/src/components/onboarding/MacSetup.tsx.practice lesson <value>
+voice.web/src/components/onboarding/MacSetup.tsx.previous lesson
+voice.web/src/components/onboarding/MacSetup.tsx.repeat that
+voice.web/src/components/onboarding/MacSetup.tsx.show download progress
+voice.web/src/components/onboarding/MacSetup.tsx.show provider accounts
+voice.web/src/components/onboarding/MacSetup.tsx.skip introduction
+voice.web/src/components/onboarding/MacSetup.tsx.start ollama
+voice.web/src/components/onboarding/MacSetup.tsx.start tutorial
+voice.web/src/components/onboarding/MacSetup.tsx.stop model check
+voice.web/src/components/onboarding/MacSetup.tsx.stop practice answer
+voice.web/src/components/onboarding/MacSetup.tsx.stop scan
+voice.web/src/components/onboarding/MacSetup.tsx.test the local model
+voice.web/src/components/onboarding/MacSetup.tsx.use <value>
+voice.web/src/components/onboarding/MacSetup.tsx.what can i do
+voice.web/src/components/onboarding/MacSetup.tsx.why is ollama unavailable
+voice.web/src/components/onboarding/PracticeProject.tsx.continue practice
+voice.web/src/components/onboarding/PracticeProject.tsx.focus practice control
+voice.web/src/components/onboarding/PracticeProject.tsx.practice <value>
+voice.web/src/components/onboarding/WelcomePage.tsx.check sign in
+voice.web/src/components/onboarding/WelcomePage.tsx.connect claude
+voice.web/src/components/onboarding/WelcomePage.tsx.connect codex
+voice.web/src/components/onboarding/WelcomePage.tsx.continue to chat
+voice.web/src/components/onboarding/WelcomePage.tsx.show all providers
+voice.web/src/components/settings/AppearanceSettingsPanel.tsx.read appearance settings
+voice.web/src/components/settings/AppearanceSettingsPanel.tsx.set <value>
+voice.web/src/components/settings/AppearanceSettingsPanel.tsx.set chat width to <value>
+voice.web/src/components/settings/AppearanceSettingsPanel.tsx.set density to <value>
+voice.web/src/components/settings/AppearanceSettingsPanel.tsx.show effort as <value>
+voice.web/src/components/settings/CategoryLayout.tsx.hide advanced
+voice.web/src/components/settings/CategoryLayout.tsx.show advanced
+voice.web/src/components/settings/ClientRestriction.tsx.cancel removal for <value>
+voice.web/src/components/settings/ClientRestriction.tsx.confirm removal for <value>
+voice.web/src/components/settings/ClientRestriction.tsx.read permissions for <value>
+voice.web/src/components/settings/ClientRestriction.tsx.review removal for <value>
+voice.web/src/components/settings/ClientRestriction.tsx.select <value>
+voice.web/src/components/settings/CodexSetupSection.tsx.cancel chatgpt sign in
+voice.web/src/components/settings/CodexSetupSection.tsx.check chatgpt sign in
+voice.web/src/components/settings/CodexSetupSection.tsx.open browser again
+voice.web/src/components/settings/ConnectIPhone.tsx.read iphone status
+voice.web/src/components/settings/ConnectIPhone.tsx.refresh iphone status
+voice.web/src/components/settings/ConnectIPhone.tsx.show native iphone pairing
+voice.web/src/components/settings/ConnectIPhone.tsx.show safari pairing
+voice.web/src/components/settings/DiagnosticsSettings.tsx.read server children
+voice.web/src/components/settings/DiagnosticsSettings.tsx.refresh server children
+voice.web/src/components/settings/DiagnosticsSettings.tsx.select server child
+voice.web/src/components/settings/DiagnosticsSettings.tsx.toggle server descendants
+voice.web/src/components/settings/KeybindingsSettings.tsx.clear shortcut search
+voice.web/src/components/settings/KeybindingsSettings.tsx.find shortcut
+voice.web/src/components/settings/KeybindingsSettings.tsx.read shortcuts
+voice.web/src/components/settings/MacDefaults.tsx.list <value>
+voice.web/src/components/settings/MacDefaults.tsx.read <value>
+voice.web/src/components/settings/MacDefaults.tsx.reset <value>
+voice.web/src/components/settings/MacDefaults.tsx.set <value>
+voice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.read processes
+voice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.read selected process
+voice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.refresh processes
+voice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.retry monitor
+voice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.select process
+voice.web/src/components/settings/ResourceTelemetryDiagnostics.tsx.toggle child processes
+voice.web/src/components/settings/SettingsSidebarNav.tsx.clear settings search
+voice.web/src/components/settings/SettingsSidebarNav.tsx.open setting <value>
+voice.web/src/components/settings/SettingsSidebarNav.tsx.read setting results
+voice.web/src/components/settings/SettingsSidebarNav.tsx.search settings
+voice.web/src/components/settings/TelegramInboxCard.tsx.close delivery review
+voice.web/src/components/settings/TelegramInboxCard.tsx.read telegram deliveries
+voice.web/src/components/settings/TelegramInboxCard.tsx.review telegram delivery
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.cancel speech download
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.find voice model
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.read this back
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.show speech download progress
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.stop voice test
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.test my voice
+voice.web/src/components/settings/VoiceSettingsPanel.tsx.which speech model
+voice.web/src/components/ui/tabs.tsx.select <value>
+voice.web/src/components/usage/UsagePage.tsx.read model costs
+voice.web/src/components/usage/UsagePage.tsx.read usage summary
+voice.web/src/components/usage/UsagePage.tsx.show usage by model
+voice.web/src/components/usage/UsagePage.tsx.show usage over time
+voice.web/src/motion/AttachMenu.tsx.add a project folder
+voice.web/src/motion/AttachMenu.tsx.attach a file
+voice.web/src/motion/AttachMenu.tsx.browse skills
+voice.web/src/motion/AttachMenu.tsx.mention a file
+voice.web/src/orbit/apps/ArtifactPanel.tsx.artifact status
+voice.web/src/orbit/apps/ArtifactPanel.tsx.close artifact
+voice.web/src/orbit/apps/ArtifactPanel.tsx.show artifact <value>
+voice.web/src/orbit/automations/Agenda.tsx.next calendar period
+voice.web/src/orbit/automations/Agenda.tsx.open calendar event <value>
+voice.web/src/orbit/automations/Agenda.tsx.previous calendar period
+voice.web/src/orbit/automations/Agenda.tsx.read agenda
+voice.web/src/orbit/automations/Agenda.tsx.read schedule conflicts
+voice.web/src/orbit/automations/Agenda.tsx.show monthly calendar
+voice.web/src/orbit/automations/Agenda.tsx.show today's calendar
+voice.web/src/orbit/automations/Agenda.tsx.show weekly calendar
+voice.web/src/orbit/automations/Agenda.tsx.what runs tomorrow
+voice.web/src/orbit/automations/RunStrip.tsx.read automation history
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.next calendar period
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.open calendar event <value>
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.previous calendar period
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.read schedule conflicts
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.read selected day
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.read upcoming runs
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.schedule this day
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.select date
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.show monthly calendar
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.show more times
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.show today's calendar
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.show weekly calendar
+voice.web/src/orbit/automations/ScheduleCalendar.tsx.what runs tomorrow
+voice.web/src/orbit/automations/ScheduleDialog.tsx.cancel schedule save
+voice.web/src/orbit/automations/ScheduleDialog.tsx.confirm schedule save
+voice.web/src/orbit/automations/ScheduleDialog.tsx.read schedule draft
+voice.web/src/orbit/automations/ScheduleDialog.tsx.read schedule preview
+voice.web/src/orbit/automations/ScheduleDialog.tsx.save schedule
+voice.web/src/orbit/automations/ScheduleDialog.tsx.schedule for
+voice.web/src/orbit/automations/ScheduleDialog.tsx.schedule project <value>
+voice.web/src/orbit/automations/ScheduleDialog.tsx.schedule prompt
+voice.web/src/orbit/automations/ScheduleDialog.tsx.schedule title
+voice.web/src/orbit/automations/ScheduleDialog.tsx.start schedule enabled
+voice.web/src/orbit/automations/ScheduleDialog.tsx.start schedule paused
+voice.web/src/orbit/automations/Workspace.tsx.cancel workflow change
+voice.web/src/orbit/automations/Workspace.tsx.confirm step cancellation
+voice.web/src/orbit/automations/Workspace.tsx.confirm workflow change
+voice.web/src/orbit/automations/Workspace.tsx.keep workflow steps
+voice.web/src/orbit/automations/Workspace.tsx.open workflow step <value>
+voice.web/src/orbit/automations/Workspace.tsx.read workflow progress
+voice.web/src/orbit/automations/Workspace.tsx.read workflow steps
+voice.web/src/orbit/automations/Workspace.tsx.show workflow <value>
+voice.web/src/orbit/automations/useAutomationCommands.ts.automation status
+voice.web/src/orbit/automations/useAutomationCommands.ts.cancel automation change
+voice.web/src/orbit/automations/useAutomationCommands.ts.confirm automation change
+voice.web/src/orbit/automations/useAutomationCommands.ts.confirm workflow run
+voice.web/src/orbit/automations/useAutomationCommands.ts.edit automation
+voice.web/src/orbit/automations/useAutomationCommands.ts.run this workflow
+voice.web/src/orbit/chat/ChatRunReview.tsx.open assignment source
+voice.web/src/orbit/chat/ChatRunReview.tsx.read completion report
+voice.web/src/orbit/chat/ChatRunReview.tsx.resume the same agent
+voice.web/src/orbit/chat/ChatRunReview.tsx.show me the evidence
+voice.web/src/orbit/computer/ComputerHost.tsx.dismiss computer notice
+voice.web/src/orbit/computer/ComputerHost.tsx.halt computer control
+voice.web/src/orbit/computer/ComputerHost.tsx.hide computer activity
+voice.web/src/orbit/computer/ComputerHost.tsx.read computer activity
+voice.web/src/orbit/computer/ComputerHost.tsx.read computer steps
+voice.web/src/orbit/computer/ComputerHost.tsx.show computer activity
+voice.web/src/orbit/helpers/AgentDetail.tsx.ask in chat
+voice.web/src/orbit/helpers/AgentDetail.tsx.cancel agent change
+voice.web/src/orbit/helpers/AgentDetail.tsx.confirm agent change
+voice.web/src/orbit/helpers/AgentDetail.tsx.edit agent settings
+voice.web/src/orbit/helpers/AgentDetail.tsx.give a task
+voice.web/src/orbit/helpers/AgentDetail.tsx.keep agent
+voice.web/src/orbit/helpers/AgentDetail.tsx.read agent details
+voice.web/src/orbit/helpers/AgentSettingsForm.tsx.read automatic skills
+voice.web/src/orbit/helpers/AgentWorkload.tsx.read workload
+voice.web/src/orbit/helpers/AgentWorkload.tsx.show runs for <value>
+voice.web/src/orbit/helpers/ContinuousLearning.tsx.read learning review
+voice.web/src/orbit/helpers/ContinuousLearning.tsx.read matched results
+voice.web/src/orbit/helpers/ContinuousLearning.tsx.refresh learning evidence
+voice.web/src/orbit/helpers/ImprovementEvidence.tsx.read improvement outcomes
+voice.web/src/orbit/helpers/ImprovementEvidence.tsx.read recurring issues
+voice.web/src/orbit/helpers/ImprovementsSection.tsx.apply to this project
+voice.web/src/orbit/helpers/ImprovementsSection.tsx.read improvement evidence
+voice.web/src/orbit/helpers/ImprovementsSection.tsx.read the difference
+voice.web/src/orbit/helpers/ImprovementsSection.tsx.review suggestion <value>
+voice.web/src/orbit/helpers/ImprovementsSection.tsx.undo the last change
+voice.web/src/orbit/helpers/TaskDrawer.tsx.draft task note
+voice.web/src/orbit/helpers/TaskDrawer.tsx.read selected task
+voice.web/src/orbit/helpers/TaskDrawer.tsx.read task report
+voice.web/src/orbit/helpers/TaskRatingSection.tsx.rate this result <value>
+voice.web/src/orbit/helpers/TaskRunReview.tsx.approve this work
+voice.web/src/orbit/helpers/TaskRunReview.tsx.cancel approval
+voice.web/src/orbit/helpers/TaskRunReview.tsx.cancel feedback
+voice.web/src/orbit/helpers/TaskRunReview.tsx.confirm feedback
+voice.web/src/orbit/helpers/TaskRunReview.tsx.confirm mark done
+voice.web/src/orbit/helpers/TaskRunReview.tsx.draft feedback
+voice.web/src/orbit/helpers/TaskRunReview.tsx.read the evidence
+voice.web/src/orbit/helpers/TaskRunReview.tsx.read the last check
+voice.web/src/orbit/helpers/TaskRunReview.tsx.request changes
+voice.web/src/orbit/helpers/TaskRunReview.tsx.send feedback
+voice.web/src/orbit/helpers/TaskRunReview.tsx.show the failed command
+voice.web/src/orbit/knowledge/ChatRecall.tsx.pause chat recall
+voice.web/src/orbit/knowledge/ChatResearch.tsx.pause research capture
+voice.web/src/orbit/knowledge/ChatResearch.tsx.read research capture
+voice.web/src/orbit/knowledge/FolderImport.tsx.read folder import
+voice.web/src/orbit/knowledge/FolderImport.tsx.stop folder import
+voice.web/src/orbit/knowledge/HubSource.tsx.review superpowers
+voice.web/src/orbit/knowledge/Journal.tsx.cancel note change
+voice.web/src/orbit/knowledge/Journal.tsx.confirm note change
+voice.web/src/orbit/knowledge/Journal.tsx.previous note version
+voice.web/src/orbit/knowledge/Journal.tsx.read note topics
+voice.web/src/orbit/knowledge/Journal.tsx.restore note version
+voice.web/src/orbit/knowledge/Journal.tsx.show note history
+voice.web/src/orbit/knowledge/Lessons.tsx.close skill review
+voice.web/src/orbit/knowledge/Lessons.tsx.dismiss skill idea <value>
+voice.web/src/orbit/knowledge/Lessons.tsx.draft skill idea <value>
+voice.web/src/orbit/knowledge/Lessons.tsx.newer reviewed runs
+voice.web/src/orbit/knowledge/Lessons.tsx.older reviewed runs
+voice.web/src/orbit/knowledge/Lessons.tsx.read duplicate skills
+voice.web/src/orbit/knowledge/Lessons.tsx.read improver progress
+voice.web/src/orbit/knowledge/Lessons.tsx.read reviewed runs
+voice.web/src/orbit/knowledge/Lessons.tsx.read skill idea <value>
+voice.web/src/orbit/knowledge/Lessons.tsx.refresh skill review
+voice.web/src/orbit/knowledge/Lessons.tsx.restore skill ideas
+voice.web/src/orbit/knowledge/Lessons.tsx.show skill review
+voice.web/src/orbit/knowledge/Lessons.tsx.snooze skill idea <value>
+voice.web/src/orbit/knowledge/LibraryCatalog.tsx.open library result <value>
+voice.web/src/orbit/knowledge/LibraryCatalog.tsx.read library results
+voice.web/src/orbit/knowledge/PluginAccess.tsx.choose plugin agent
+voice.web/src/orbit/knowledge/PluginAccess.tsx.read plugin access
+voice.web/src/orbit/knowledge/PluginAccount.tsx.cancel plugin sign in
+voice.web/src/orbit/knowledge/PluginAccount.tsx.check plugin account
+voice.web/src/orbit/knowledge/PluginActivity.tsx.read selected plugin activity
+voice.web/src/orbit/knowledge/PluginActivity.tsx.show all plugin activity
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.read detected plugins
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.read integrations
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.review connector
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.review detected plugin
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.search integrations
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.set supabase project
+voice.web/src/orbit/knowledge/PluginDiscovery.tsx.stop scanning
+voice.web/src/orbit/knowledge/PluginProbe.tsx.read plugin test
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.read plugin job controls
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.read plugin jobs
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.read plugin requests
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.read plugin restrictions
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.refresh plugin job
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.select plugin job
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.select plugin request
+voice.web/src/orbit/knowledge/PluginTimeline.tsx.select plugin restriction
+voice.web/src/orbit/knowledge/PluginVersion.tsx.cancel plugin update
+voice.web/src/orbit/knowledge/PluginVersion.tsx.read plugin version
+voice.web/src/orbit/knowledge/PluginVersion.tsx.restore previous version
+voice.web/src/orbit/knowledge/PluginVersion.tsx.review plugin update
+voice.web/src/orbit/knowledge/RunSkillDraft.tsx.edit skill draft
+voice.web/src/orbit/knowledge/RunSkillDraft.tsx.read skill draft
+voice.web/src/orbit/knowledge/RunSkillDraft.tsx.review skill draft
+voice.web/src/orbit/knowledge/ServerCard.tsx.hide plugin tools
+voice.web/src/orbit/knowledge/ServerCard.tsx.open selected plugin activity
+voice.web/src/orbit/knowledge/ServerCard.tsx.review plugin trust
+voice.web/src/orbit/knowledge/ServerCard.tsx.show plugin tools
+voice.web/src/orbit/knowledge/ServerDialogs.tsx.plugin name
+voice.web/src/orbit/knowledge/ServerDialogs.tsx.review plugin draft
+voice.web/src/orbit/knowledge/ServerDialogs.tsx.review plugin import
+voice.web/src/orbit/knowledge/ServerDialogs.tsx.use local command
+voice.web/src/orbit/knowledge/ServerDialogs.tsx.use web address
+voice.web/src/orbit/knowledge/SharedSkills.tsx.clear shared skill search
+voice.web/src/orbit/knowledge/SharedSkills.tsx.close hermes folder review
+voice.web/src/orbit/knowledge/SharedSkills.tsx.read hermes folder status
+voice.web/src/orbit/knowledge/SharedSkills.tsx.read selected shared skill
+voice.web/src/orbit/knowledge/SharedSkills.tsx.read shared skills
+voice.web/src/orbit/knowledge/SharedSkills.tsx.refresh shared skills
+voice.web/src/orbit/knowledge/SharedSkills.tsx.review hermes folders
+voice.web/src/orbit/knowledge/SharedSkills.tsx.search shared skills
+voice.web/src/orbit/knowledge/SharedSkills.tsx.select shared skill
+voice.web/src/orbit/knowledge/SkillChanges.tsx.cancel skill proposal
+voice.web/src/orbit/knowledge/SkillChanges.tsx.merge into skill <value>
+voice.web/src/orbit/knowledge/SkillChanges.tsx.propose skill merge
+voice.web/src/orbit/knowledge/SkillChanges.tsx.read skill impact
+voice.web/src/orbit/knowledge/SkillChanges.tsx.review skill change <value>
+voice.web/src/orbit/knowledge/SkillChanges.tsx.send skill proposal
+voice.web/src/orbit/knowledge/SkillChanges.tsx.skill change reason
+voice.web/src/orbit/knowledge/SkillChanges.tsx.suggest skill cleanup
+voice.web/src/orbit/knowledge/SkillEditor.tsx.edit this skill
+voice.web/src/orbit/knowledge/SkillEditor.tsx.preview this skill
+voice.web/src/orbit/knowledge/SkillEditor.tsx.review merged skill <value>
+voice.web/src/orbit/knowledge/SuggestionStrip.tsx.compare saved facts
+voice.web/src/orbit/knowledge/SuggestionStrip.tsx.review memory suggestion <value>
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.expand memory orb
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.fit memory orb
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.zoom memory in
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.zoom memory out
+voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugin details
+voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugins
+voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugins page
+voice.web/src/orbit/knowledge/usePluginVoice.ts.select plugin
+voice.web/src/orbit/nav/OrbitRail.tsx.hide conversations
+voice.web/src/orbit/nav/OrbitRail.tsx.open chats
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.close graph details
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.open graph node <value>
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.open its chat
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.read active runs
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.read orchestration graph
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.reset graph zoom
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.select graph node <value>
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show <value>
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show all projects on graph
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show branch activity
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show graph list
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show graph view
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show project <value>
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.show the failed step
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.trace this request
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.zoom in graph
+voice.web/src/orbit/overview/ActiveRunsCard.tsx.zoom out graph
+voice.web/src/orbit/overview/Assistance.tsx.disable quiet hours
+voice.web/src/orbit/overview/Assistance.tsx.enable quiet hours
+voice.web/src/orbit/overview/Assistance.tsx.pause suggestions
+voice.web/src/orbit/overview/Assistance.tsx.read suggestion history
+voice.web/src/orbit/overview/Assistance.tsx.resume suggestions
+voice.web/src/orbit/overview/BackgroundActivity.tsx.open background task <value>
+voice.web/src/orbit/overview/BackgroundActivity.tsx.read background activity
+voice.web/src/orbit/overview/GitHistory.tsx.read last merge
+voice.web/src/orbit/overview/GitHistory.tsx.read recent commits
+voice.web/src/orbit/overview/HomeStudio.tsx.apply layout
+voice.web/src/orbit/overview/HomeStudio.tsx.build a widget
+voice.web/src/orbit/overview/HomeStudio.tsx.cancel layout
+voice.web/src/orbit/overview/HomeStudio.tsx.clear local counters
+voice.web/src/orbit/overview/HomeStudio.tsx.confirm layout
+voice.web/src/orbit/overview/HomeStudio.tsx.dismiss suggestion <value>
+voice.web/src/orbit/overview/HomeStudio.tsx.enable local counters
+voice.web/src/orbit/overview/HomeStudio.tsx.explain suggestion <value>
+voice.web/src/orbit/overview/HomeStudio.tsx.export layout
+voice.web/src/orbit/overview/HomeStudio.tsx.improve the memory orb
+voice.web/src/orbit/overview/HomeStudio.tsx.move <value>
+voice.web/src/orbit/overview/HomeStudio.tsx.never suggest this again
+voice.web/src/orbit/overview/HomeStudio.tsx.open studio
+voice.web/src/orbit/overview/HomeStudio.tsx.preview home
+voice.web/src/orbit/overview/HomeStudio.tsx.preview layout version <value>
+voice.web/src/orbit/overview/HomeStudio.tsx.preview suggestion <value>
+voice.web/src/orbit/overview/HomeStudio.tsx.previous layout
+voice.web/src/orbit/overview/HomeStudio.tsx.read layout versions
+voice.web/src/orbit/overview/HomeStudio.tsx.read local counters
+voice.web/src/orbit/overview/HomeStudio.tsx.reset suggestions
+voice.web/src/orbit/overview/HomeStudio.tsx.simplify this page
+voice.web/src/orbit/overview/HomeStudio.tsx.toggle <value>
+voice.web/src/orbit/overview/HomeStudio.tsx.undo my last layout change
+voice.web/src/orbit/overview/HomeStudio.tsx.what would you improve
+voice.web/src/orbit/overview/InternalWorkers.tsx.close process finder
+voice.web/src/orbit/overview/InternalWorkers.tsx.follow worker
+voice.web/src/orbit/overview/InternalWorkers.tsx.hide worker history
+voice.web/src/orbit/overview/InternalWorkers.tsx.inspect shared scheduling
+voice.web/src/orbit/overview/InternalWorkers.tsx.is everything healthy
+voice.web/src/orbit/overview/InternalWorkers.tsx.list worker commands
+voice.web/src/orbit/overview/InternalWorkers.tsx.next worker page
+voice.web/src/orbit/overview/InternalWorkers.tsx.open followed worker
+voice.web/src/orbit/overview/InternalWorkers.tsx.previous worker page
+voice.web/src/orbit/overview/InternalWorkers.tsx.read coordinators
+voice.web/src/orbit/overview/InternalWorkers.tsx.read paused workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.read plugin activity
+voice.web/src/orbit/overview/InternalWorkers.tsx.read plugin controls
+voice.web/src/orbit/overview/InternalWorkers.tsx.read plugin progress
+voice.web/src/orbit/overview/InternalWorkers.tsx.read remote jobs
+voice.web/src/orbit/overview/InternalWorkers.tsx.read team capacity
+voice.web/src/orbit/overview/InternalWorkers.tsx.read worker alerts
+voice.web/src/orbit/overview/InternalWorkers.tsx.read worker details
+voice.web/src/orbit/overview/InternalWorkers.tsx.read worker history
+voice.web/src/orbit/overview/InternalWorkers.tsx.read workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.refresh workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.select plugin process
+voice.web/src/orbit/overview/InternalWorkers.tsx.select remote job
+voice.web/src/orbit/overview/InternalWorkers.tsx.select worker
+voice.web/src/orbit/overview/InternalWorkers.tsx.show listeners
+voice.web/src/orbit/overview/InternalWorkers.tsx.show paused workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.show periodic workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.show plugin activity
+voice.web/src/orbit/overview/InternalWorkers.tsx.show processes
+voice.web/src/orbit/overview/InternalWorkers.tsx.show provider controls
+voice.web/src/orbit/overview/InternalWorkers.tsx.show unhealthy workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.show workers
+voice.web/src/orbit/overview/InternalWorkers.tsx.stop following worker
+voice.web/src/orbit/overview/InternalWorkers.tsx.stop this child
+voice.web/src/orbit/overview/InternalWorkers.tsx.why can't i pause it
+voice.web/src/orbit/overview/MachineActivity.tsx.read all machines
+voice.web/src/orbit/overview/MachineActivity.tsx.show all machines
+voice.web/src/orbit/overview/MachineActivity.tsx.show machine <value>
+voice.web/src/orbit/overview/MachineActivity.tsx.show primary graph
+voice.web/src/orbit/overview/OrbStudio.tsx.activate orb preview
+voice.web/src/orbit/overview/OrbStudio.tsx.build orb preview
+voice.web/src/orbit/overview/OrbStudio.tsx.cancel this preview
+voice.web/src/orbit/overview/OrbStudio.tsx.export preview request
+voice.web/src/orbit/overview/OrbStudio.tsx.pause orb preview
+voice.web/src/orbit/overview/OrbStudio.tsx.review orb proposal
+voice.web/src/orbit/overview/OrbStudio.tsx.select sample <value>
+voice.web/src/orbit/overview/OrbStudio.tsx.show what changed
+voice.web/src/orbit/overview/OrbStudio.tsx.which stage is running
+voice.web/src/orbit/overview/PersonalBriefing.tsx.read my day review
+voice.web/src/orbit/overview/PersonalBriefing.tsx.read tomorrow's plan
+voice.web/src/orbit/overview/ProcessChanges.tsx.clear process changes
+voice.web/src/orbit/overview/ProcessChanges.tsx.close process changes
+voice.web/src/orbit/overview/ProcessChanges.tsx.newer process history
+voice.web/src/orbit/overview/ProcessChanges.tsx.older process history
+voice.web/src/orbit/overview/ProcessChanges.tsx.read background history
+voice.web/src/orbit/overview/ProcessChanges.tsx.read process changes
+voice.web/src/orbit/overview/ProcessChanges.tsx.read process history categories
+voice.web/src/orbit/overview/ProcessChanges.tsx.show <value>
+voice.web/src/orbit/overview/ProcessChanges.tsx.show all process history
+voice.web/src/orbit/overview/ProcessChanges.tsx.show process changes
+voice.web/src/orbit/overview/ProcessFinder.tsx.clear process search
+voice.web/src/orbit/overview/ProcessFinder.tsx.close process coverage
+voice.web/src/orbit/overview/ProcessFinder.tsx.close process details
+voice.web/src/orbit/overview/ProcessFinder.tsx.close voice operations
+voice.web/src/orbit/overview/ProcessFinder.tsx.filter processes <value>
+voice.web/src/orbit/overview/ProcessFinder.tsx.find process
+voice.web/src/orbit/overview/ProcessFinder.tsx.inspect process <value>
+voice.web/src/orbit/overview/ProcessFinder.tsx.open its controls
+voice.web/src/orbit/overview/ProcessFinder.tsx.open voice controls
+voice.web/src/orbit/overview/ProcessFinder.tsx.read process <value>
+voice.web/src/orbit/overview/ProcessFinder.tsx.read process controls
+voice.web/src/orbit/overview/ProcessFinder.tsx.read processes
+voice.web/src/orbit/overview/ProcessFinder.tsx.read voice operations
+voice.web/src/orbit/overview/ProcessFinder.tsx.search processes
+voice.web/src/orbit/overview/ProcessFinder.tsx.show child processes
+voice.web/src/orbit/overview/ProcessFinder.tsx.show parent process
+voice.web/src/orbit/overview/ProcessFinder.tsx.show process coverage
+voice.web/src/orbit/overview/ProcessFinder.tsx.show process group <value>
+voice.web/src/orbit/overview/ProcessFinder.tsx.stop this child
+voice.web/src/orbit/overview/ProcessFinder.tsx.stop voice session
+voice.web/src/orbit/overview/ProcessFinder.tsx.what is it doing
+voice.web/src/orbit/overview/ProjectFiles.tsx.close file tab
+voice.web/src/orbit/overview/ProjectFiles.tsx.discard file edit
+voice.web/src/orbit/overview/ProjectFiles.tsx.edit markdown
+voice.web/src/orbit/overview/ProjectFiles.tsx.go to line
+voice.web/src/orbit/overview/ProjectFiles.tsx.open file tab <value>
+voice.web/src/orbit/overview/ProjectFiles.tsx.preview markdown
+voice.web/src/orbit/overview/ProjectFiles.tsx.read file status
+voice.web/src/orbit/overview/ProjectFiles.tsx.read open files
+voice.web/src/orbit/overview/ProjectFiles.tsx.read selected code
+voice.web/src/orbit/overview/ProjectFiles.tsx.stage file text
+voice.web/src/orbit/overview/ProjectHistory.tsx.show git history
+voice.web/src/orbit/overview/ProjectHistory.tsx.show history for <value>
+voice.web/src/orbit/overview/RequestActivity.tsx.hide service requests
+voice.web/src/orbit/overview/RequestActivity.tsx.read the import failures
+voice.web/src/orbit/overview/RequestActivity.tsx.show service requests
+voice.web/src/orbit/overview/SharedActivity.tsx.close shared history
+voice.web/src/orbit/overview/SharedActivity.tsx.refresh shared history
+voice.web/src/orbit/overview/SharedActivity.tsx.share <value>
+voice.web/src/orbit/overview/SharedActivity.tsx.show <value>
+voice.web/src/orbit/overview/SharedActivity.tsx.show shared history
+voice.web/src/orbit/overview/StudioReady.tsx.cancel lab restore
+voice.web/src/orbit/overview/StudioReady.tsx.confirm lab restore
+voice.web/src/orbit/overview/StudioReady.tsx.read installation status
+voice.web/src/orbit/overview/StudioReady.tsx.read lab version
+voice.web/src/orbit/overview/StudioReady.tsx.restore lab baseline
+voice.web/src/orbit/overview/StudioSidebar.tsx.apply sidebar
+voice.web/src/orbit/overview/StudioSidebar.tsx.confirm sidebar
+voice.web/src/orbit/overview/StudioSidebar.tsx.previous sidebar
+voice.web/src/orbit/overview/StudioSidebar.tsx.read sidebar preview
+voice.web/src/orbit/overview/StudioSidebar.tsx.reset sidebar preview
+voice.web/src/orbit/overview/StudioSidebar.tsx.toggle sidebar <value>
+voice.web/src/orbit/overview/TaskWidget.tsx.manage widgets
+voice.web/src/orbit/overview/TaskWidget.tsx.open <value>
+voice.web/src/orbit/overview/TaskWidget.tsx.read <value>
+voice.web/src/orbit/overview/WorkerRecovery.tsx.close worker recovery
+voice.web/src/orbit/overview/WorkerRecovery.tsx.newer control attempts
+voice.web/src/orbit/overview/WorkerRecovery.tsx.newer worker changes
+voice.web/src/orbit/overview/WorkerRecovery.tsx.older control attempts
+voice.web/src/orbit/overview/WorkerRecovery.tsx.older worker changes
+voice.web/src/orbit/overview/WorkerRecovery.tsx.open worker change
+voice.web/src/orbit/overview/WorkerRecovery.tsx.read control attempts
+voice.web/src/orbit/overview/WorkerRecovery.tsx.read last worker change
+voice.web/src/orbit/overview/WorkerRecovery.tsx.read worker recovery
+voice.web/src/orbit/overview/WorkerRecovery.tsx.refresh worker recovery
+voice.web/src/orbit/overview/WorkerRecovery.tsx.show worker recovery
+voice.web/src/orbit/pageTabs.tsx.show <value>
+voice.web/src/orbit/pages/Agents.tsx.list agents
+voice.web/src/orbit/pages/Agents.tsx.open agent <value>
+voice.web/src/orbit/pages/Agents.tsx.show available agents
+voice.web/src/orbit/pages/Agents.tsx.show live team
+voice.web/src/orbit/pages/Apps.tsx.open artifact <value>
+voice.web/src/orbit/pages/Automations.tsx.clear automation search
+voice.web/src/orbit/pages/Automations.tsx.search automations
+voice.web/src/orbit/pages/Automations.tsx.show workflow builder
+voice.web/src/orbit/pages/Backup.tsx.check local server
+voice.web/src/orbit/pages/Backup.tsx.read local chat privacy
+voice.web/src/orbit/pages/Board.tsx.group work by <value>
+voice.web/src/orbit/pages/Board.tsx.open task <value>
+voice.web/src/orbit/pages/Board.tsx.read blockers
+voice.web/src/orbit/pages/Board.tsx.read dependencies for <value>
+voice.web/src/orbit/pages/Board.tsx.search tasks
+voice.web/src/orbit/pages/Dashboard.tsx.check storage
+voice.web/src/orbit/pages/Dashboard.tsx.close briefing
+voice.web/src/orbit/pages/Dashboard.tsx.open next action
+voice.web/src/orbit/pages/Dashboard.tsx.read my briefing
+voice.web/src/orbit/pages/Dashboard.tsx.read worker alerts
+voice.web/src/orbit/pages/Dashboard.tsx.read worker health
+voice.web/src/orbit/pages/Dashboard.tsx.what needs me
+voice.web/src/orbit/pages/Dashboard.tsx.what should I do next
+voice.web/src/orbit/pages/Fleet.tsx.export activity summary
+voice.web/src/orbit/pages/Fleet.tsx.fleet status
+voice.web/src/orbit/pages/Fleet.tsx.hide waiting chats
+voice.web/src/orbit/pages/Fleet.tsx.open diagnostics
+voice.web/src/orbit/pages/Fleet.tsx.read live activity
+voice.web/src/orbit/pages/Fleet.tsx.read resources
+voice.web/src/orbit/pages/Fleet.tsx.read worker health
+voice.web/src/orbit/pages/Fleet.tsx.refresh resources
+voice.web/src/orbit/pages/Fleet.tsx.show all machines
+voice.web/src/orbit/pages/Fleet.tsx.show machine <value>
+voice.web/src/orbit/pages/Fleet.tsx.show waiting chats
+voice.web/src/orbit/pages/LibrarySearch.tsx.clear library search
+voice.web/src/orbit/pages/LibrarySearch.tsx.open library result <value>
+voice.web/src/orbit/pages/LibrarySearch.tsx.read library results
+voice.web/src/orbit/pages/LibrarySearch.tsx.search library
+voice.web/src/orbit/pages/Memory.tsx.search facts
+voice.web/src/orbit/pages/MemoryGraph.tsx.ask memory
+voice.web/src/orbit/pages/MemoryGraph.tsx.close node details
+voice.web/src/orbit/pages/MemoryGraph.tsx.confirm share once
+voice.web/src/orbit/pages/MemoryGraph.tsx.focus memory <value>
+voice.web/src/orbit/pages/MemoryGraph.tsx.inspect memory owner <value>
+voice.web/src/orbit/pages/MemoryGraph.tsx.list memory nodes
+voice.web/src/orbit/pages/MemoryGraph.tsx.next memory conflict
+voice.web/src/orbit/pages/MemoryGraph.tsx.open memory sources
+voice.web/src/orbit/pages/MemoryGraph.tsx.open related memory <value>
+voice.web/src/orbit/pages/MemoryGraph.tsx.previous memory conflict
+voice.web/src/orbit/pages/MemoryGraph.tsx.read local matching status
+voice.web/src/orbit/pages/MemoryGraph.tsx.read memory conflicts
+voice.web/src/orbit/pages/MemoryGraph.tsx.read memory connections
+voice.web/src/orbit/pages/MemoryGraph.tsx.read memory overview
+voice.web/src/orbit/pages/MemoryGraph.tsx.read selected memory
+voice.web/src/orbit/pages/MemoryGraph.tsx.refresh memory connections
+voice.web/src/orbit/pages/MemoryGraph.tsx.return to full graph
+voice.web/src/orbit/pages/MemoryGraph.tsx.search memory
+voice.web/src/orbit/pages/MemoryGraph.tsx.show <value>
+voice.web/src/orbit/pages/MemoryGraph.tsx.show facts
+voice.web/src/orbit/pages/MemoryGraph.tsx.show memory filters
+voice.web/src/orbit/pages/MemoryGraph.tsx.show memory graph
+voice.web/src/orbit/pages/MemoryGraph.tsx.show related notes
+voice.web/src/orbit/pages/MemoryGraph.tsx.show two hops
+voice.web/src/orbit/pages/MemoryGraph.tsx.show your sources
+voice.web/src/orbit/pages/MemoryGraph.tsx.stop answering
+voice.web/src/orbit/pages/MemoryGraph.tsx.stop file import
+voice.web/src/orbit/pages/MemoryGraph.tsx.use local ai for memory
+voice.web/src/orbit/pages/MemoryGraph.tsx.which model answered
+voice.web/src/orbit/pages/Plugins.tsx.add plugin server
+voice.web/src/orbit/pages/Plugins.tsx.discover integrations
+voice.web/src/orbit/pages/Plugins.tsx.import plugin configuration
+voice.web/src/orbit/pages/Plugins.tsx.installed plugins
+voice.web/src/orbit/pages/Projects.tsx.back to projects
+voice.web/src/orbit/pages/Projects.tsx.list projects
+voice.web/src/orbit/pages/Projects.tsx.open project <value>
+voice.web/src/orbit/pages/Replies.tsx.read reply draft <value>
+voice.web/src/orbit/pages/Replies.tsx.read reply status
+voice.web/src/orbit/pages/RunHistory.tsx.show runs on <value>
+voice.web/src/orbit/pages/Scheduled.tsx.clear schedule search
+voice.web/src/orbit/pages/Scheduled.tsx.edit schedule <value>
+voice.web/src/orbit/pages/Scheduled.tsx.new schedule
+voice.web/src/orbit/pages/Scheduled.tsx.open calendar
+voice.web/src/orbit/pages/Scheduled.tsx.read schedule <value>
+voice.web/src/orbit/pages/Scheduled.tsx.search schedules
+voice.web/src/orbit/pages/Scheduled.tsx.select schedule <value>
+voice.web/src/orbit/pages/Scheduled.tsx.toggle calendar
+voice.web/src/orbit/pages/Skills.tsx.browse skills
+voice.web/src/orbit/pages/Skills.tsx.open shared skills
+voice.web/src/orbit/pages/Skills.tsx.search skills
+voice.web/src/orbit/pages/Workspace.tsx.read workspace status
+voice.web/src/orbit/pages/Workspace.tsx.show <value>
+voice.web/src/orbit/pages/Workspace.tsx.switch workspace to <value>
+voice.web/src/orbit/setup/ModelAssignments.tsx.cancel model change
+voice.web/src/orbit/setup/ModelAssignments.tsx.confirm model change
+voice.web/src/orbit/setup/ModelAssignments.tsx.read model accounts
+voice.web/src/orbit/setup/ModelAssignments.tsx.read model receipts
+voice.web/src/orbit/setup/ModelAssignments.tsx.reset <value>
+voice.web/src/orbit/setup/ModelAssignments.tsx.show model assignments
+voice.web/src/orbit/setup/ModelAssignments.tsx.use <value>
+voice.web/src/orbit/ui/ProcessList.tsx.open <value>
+voice.web/src/orbit/ui/ProcessList.tsx.read <value>
+voice.web/src/orbit/voice/AgentAliasField.tsx.reset spoken name
+voice.web/src/orbit/voice/AgentAliasField.tsx.set spoken name to
+voice.web/src/orbit/voice/CommandInspector.tsx.hide action timings
+voice.web/src/orbit/voice/CommandInspector.tsx.show action timings
+voice.web/src/orbit/voice/DesktopCompanion.tsx.hide desktop companion
+voice.web/src/orbit/voice/DesktopCompanion.tsx.show desktop companion
+voice.web/src/orbit/voice/PhoneVoice.tsx.show phone dashboard
+voice.web/src/orbit/voice/ProjectNarration.tsx.read project narration
+voice.web/src/orbit/voice/ProjectNarration.tsx.reset project narration
+voice.web/src/orbit/voice/ProjectNarration.tsx.set project narration to <value>
+voice.web/src/orbit/voice/ScreenControls.tsx.cancel control
+voice.web/src/orbit/voice/ScreenControls.tsx.choose control
+voice.web/src/orbit/voice/ScreenControls.tsx.clear field
+voice.web/src/orbit/voice/ScreenControls.tsx.close dialog
+voice.web/src/orbit/voice/ScreenControls.tsx.confirm control
+voice.web/src/orbit/voice/ScreenControls.tsx.control page
+voice.web/src/orbit/voice/ScreenControls.tsx.find control
+voice.web/src/orbit/voice/ScreenControls.tsx.find setting
+voice.web/src/orbit/voice/ScreenControls.tsx.focus control
+voice.web/src/orbit/voice/ScreenControls.tsx.hide controls
+voice.web/src/orbit/voice/ScreenControls.tsx.hide guidance
+voice.web/src/orbit/voice/ScreenControls.tsx.highlight control
+voice.web/src/orbit/voice/ScreenControls.tsx.next controls
+voice.web/src/orbit/voice/ScreenControls.tsx.pick option
+voice.web/src/orbit/voice/ScreenControls.tsx.point to
+voice.web/src/orbit/voice/ScreenControls.tsx.previous controls
+voice.web/src/orbit/voice/ScreenControls.tsx.read dialog
+voice.web/src/orbit/voice/ScreenControls.tsx.read field
+voice.web/src/orbit/voice/ScreenControls.tsx.read form errors
+voice.web/src/orbit/voice/ScreenControls.tsx.set field to
+voice.web/src/orbit/voice/ScreenControls.tsx.show controls
+voice.web/src/orbit/voice/WindowObservation.tsx.observe a window
+voice.web/src/orbit/voice/WindowObservation.tsx.read window changes
+voice.web/src/orbit/voice/WindowObservation.tsx.stop window observation
+voice.web/src/orbit/voice/useConfirmedShortcut.ts.cancel <value>
+voice.web/src/orbit/voice/useConfirmedShortcut.ts.confirm <value>
+voice.web/src/orbit/voice/useDraftCommands.ts.cancel the draft
+voice.web/src/orbit/voice/useDraftCommands.ts.change the last sentence
+voice.web/src/orbit/voice/useDraftCommands.ts.confirm chat send
+voice.web/src/orbit/voice/useDraftCommands.ts.confirm clear draft
+voice.web/src/orbit/voice/useDraftCommands.ts.draft chat message
+voice.web/src/orbit/voice/useDraftCommands.ts.keep draft
+voice.web/src/orbit/voice/useDraftCommands.ts.list teammates
+voice.web/src/orbit/voice/useDraftCommands.ts.mention teammate
+voice.web/src/orbit/voice/useDraftCommands.ts.read chat draft
+voice.web/src/orbit/voice/useDraftCommands.ts.send chat draft
+voice.web/src/orbit/voice/useRecoveryCommands.ts.cancel recovery
+voice.web/src/orbit/voice/useRecoveryCommands.ts.confirm recovery
+voice.web/src/orbit/voice/useTurnStop.ts.confirm turn stop
+voice.web/src/orbit/voice/useTurnStop.ts.keep working
+voice.web/src/routes/_chat.orbit.fleet.tsx.close activity

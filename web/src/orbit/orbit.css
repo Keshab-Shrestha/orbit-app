@@ -1,0 +1,550 @@
+/* Orbit tokens for the Orbit pages, rail, mini bar and menu-bar panel.
+ * Surfaces follow the active app theme (Void, Daylight or any custom palette) with
+ * layered materiality, hairline rim lighting, semantic tints and fluid motion curves. */
+:root {
+  --orbit-bg: var(--app-theme-canvas, var(--background));
+  /* Opaque raised surface for floating elements; surface-2 and surface-3 are alpha tints. */
+  --orbit-surface-raised: var(--app-theme-surface-raised, var(--card));
+  --orbit-surface-overlay: var(--app-theme-surface-overlay, var(--popover));
+  --orbit-surface-2: var(--app-theme-secondary, var(--muted));
+  --orbit-surface-3: var(--app-theme-toolbar-control-hover, var(--muted));
+
+  /* Elevated card and recessed well fills */
+  --orbit-card-bg: color-mix(in srgb, var(--orbit-surface-raised) 96%, var(--orbit-bg));
+  --orbit-card-bg-hover: color-mix(in srgb, var(--orbit-surface-raised) 90%, var(--orbit-fg) 2.5%);
+  --orbit-inset-bg: color-mix(in srgb, var(--orbit-fg) 3.2%, transparent);
+  --orbit-inset-bg-hover: color-mix(in srgb, var(--orbit-fg) 5.5%, transparent);
+  --orbit-float-bg: color-mix(in srgb, var(--orbit-surface-overlay) 84%, transparent);
+  --orbit-header-bg: color-mix(in srgb, var(--orbit-bg) 82%, transparent);
+
+  --orbit-border: var(--app-theme-border, var(--border));
+  --orbit-border-subtle: color-mix(in srgb, var(--orbit-fg) 6%, transparent);
+  --orbit-border-hover: color-mix(in srgb, var(--orbit-fg) 16%, var(--orbit-border));
+  --orbit-fg: var(--app-theme-text, var(--foreground));
+  --orbit-fg-2: var(--app-theme-text-muted, var(--muted-foreground));
+  /* Captions and hints. The theme's secondary label meets 4.5:1 on every surface (ADR-110);
+   the placeholder color does not (Void 4.1:1 on raised, Daylight 4.45:1). */
+  --orbit-fg-3: var(
+    --app-theme-secondary-label,
+    var(--app-theme-placeholder, var(--muted-foreground))
+  );
+  --orbit-accent: var(--app-theme-accent, var(--primary));
+  --orbit-accent-on: var(--app-theme-accent-foreground, var(--primary-foreground));
+
+  /* Daylight status colours (light default) */
+  --orbit-live: #1d66bc;
+  --orbit-warn: #a65800;
+  --orbit-danger: #c62a2f;
+  --orbit-success: #067831;
+
+  /* Soft semantic tints */
+  --orbit-live-soft: color-mix(in srgb, var(--orbit-live) 11%, transparent);
+  --orbit-warn-soft: color-mix(in srgb, var(--orbit-warn) 11%, transparent);
+  --orbit-danger-soft: color-mix(in srgb, var(--orbit-danger) 10%, transparent);
+  --orbit-success-soft: color-mix(in srgb, var(--orbit-success) 11%, transparent);
+
+  /* Radii scale: crisp Mac geometry */
+  --orbit-radius-sm: 8px;
+  --orbit-radius-md: 12px;
+  --orbit-radius-lg: 14px;
+  --orbit-radius-xl: 20px;
+
+  /* Ambient elevation + crisp rim highlights */
+  --orbit-shadow-sm:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 1px 1px rgb(0 0 0 / 0.02);
+  --orbit-shadow-card:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 12px -4px rgb(0 0 0 / 0.04);
+  --orbit-shadow-card-hover:
+    0 2px 6px rgb(0 0 0 / 0.05),
+    0 10px 24px -8px rgb(0 0 0 / 0.09);
+  --orbit-shadow-float:
+    0 12px 32px -8px rgb(0 0 0 / 0.14),
+    0 2px 8px -2px rgb(0 0 0 / 0.06);
+
+  /* Type scale (rem-based so Orbit pages respect Interface Font Size) */
+  --orbit-text-caption: var(--text-xs);
+  --orbit-text-body: var(--text-sm);
+  --orbit-text-reading: var(--text-sm);
+  --orbit-text-metric: 1.125rem;
+  --orbit-text-title: 1.5rem;
+  --orbit-text-display: 1.875rem;
+
+  --orbit-font-mono: var(--font-mono);
+
+  /* Fluid motion curves */
+  --orbit-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --orbit-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --orbit-duration-fast: 150ms;
+  --orbit-duration-normal: 160ms;
+  --orbit-duration-slow: 360ms;
+}
+
+/* Void status colours and specular dark-mode materiality */
+:root.dark {
+  --orbit-live: #92bcff;
+  --orbit-warn: #f3bc73;
+  --orbit-danger: #ff938b;
+  --orbit-success: #6dd9b1;
+
+  --orbit-card-bg: color-mix(in srgb, var(--orbit-surface-raised) 88%, var(--orbit-bg));
+  --orbit-card-bg-hover: color-mix(in srgb, var(--orbit-surface-raised) 86%, var(--orbit-fg) 4%);
+  --orbit-inset-bg: color-mix(in srgb, var(--orbit-fg) 3.8%, transparent);
+  --orbit-inset-bg-hover: color-mix(in srgb, var(--orbit-fg) 6.5%, transparent);
+  --orbit-float-bg: color-mix(in srgb, var(--orbit-surface-overlay) 82%, transparent);
+  --orbit-header-bg: color-mix(in srgb, var(--orbit-bg) 80%, transparent);
+
+  --orbit-live-soft: color-mix(in srgb, var(--orbit-live) 14%, transparent);
+  --orbit-warn-soft: color-mix(in srgb, var(--orbit-warn) 14%, transparent);
+  --orbit-danger-soft: color-mix(in srgb, var(--orbit-danger) 13%, transparent);
+  --orbit-success-soft: color-mix(in srgb, var(--orbit-success) 14%, transparent);
+
+  --orbit-shadow-sm:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 1px 2px rgb(0 0 0 / 0.32);
+  --orbit-shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.04),
+    0 2px 8px -2px rgb(0 0 0 / 0.28);
+  --orbit-shadow-card-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 12px 28px -10px rgb(0 0 0 / 0.52),
+    0 2px 8px -2px rgb(0 0 0 / 0.34);
+  --orbit-shadow-float:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 18px 42px -12px rgb(0 0 0 / 0.68),
+    0 4px 12px -2px rgb(0 0 0 / 0.42);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root,
+  :root.dark {
+    --orbit-float-bg: var(--orbit-surface-overlay);
+    --orbit-header-bg: var(--orbit-bg);
+  }
+}
+
+/* Animate the content once, keeping route controls and the scroll container anchored. */
+@keyframes orbit-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes orbit-page-reveal {
+  from { opacity: .5; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes orbit-shimmer {
+  0% {
+    background-position: 180% 0;
+  }
+  100% {
+    background-position: -80% 0;
+  }
+}
+
+@keyframes orbit-live-halo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--orbit-live) 38%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--orbit-live) 0%, transparent);
+  }
+}
+
+.orbit-page-enter {
+  animation: orbit-page-reveal var(--motion-sidebar) var(--motion-ease-pane);
+}
+
+.orbit-stagger > * {
+  animation: orbit-rise-in var(--orbit-duration-normal) var(--orbit-ease-out) both;
+}
+.orbit-shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--orbit-inset-bg) 25%,
+    color-mix(in srgb, var(--orbit-fg) 7.5%, transparent) 50%,
+    var(--orbit-inset-bg) 75%
+  );
+  background-size: 220% 100%;
+  animation: orbit-shimmer 1.8s var(--orbit-ease-out) infinite;
+}
+
+.orbit-live-dot {
+  animation: orbit-live-halo 2.4s ease-out infinite;
+}
+
+.orbit-glass-bar {
+  background-color: var(--popover);
+  box-shadow: var(--orbit-shadow-float);
+}
+html[data-glass="on"] .orbit-glass-bar {
+  background-color: var(--orbit-float-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.35);
+}
+
+.orbit-header-glass {
+  background-color: var(--orbit-header-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-glass="on"] .orbit-glass-bar,
+  .orbit-header-glass {
+    background-color: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-page-enter,
+  .orbit-stagger > *,
+  .orbit-shimmer,
+  .orbit-live-dot {
+    animation: none;
+  }
+}
+
+/* One reading edge for the assignment, owner, instructions and decision in every surface. */
+.orbit-portion-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--orbit-border);
+}
+.orbit-portion {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  gap: .625rem;
+  padding: .75rem .25rem;
+  overflow-wrap: anywhere;
+}
+.orbit-portion + .orbit-portion { border-top: 1px solid var(--orbit-border-subtle); }
+.orbit-portion__marker {
+  display: grid;
+  place-items: center;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--orbit-inset-bg-hover);
+  color: var(--orbit-fg-2);
+  font: 500 .75rem/1 var(--font-mono, monospace);
+}
+.orbit-portion__title { color: var(--orbit-fg); font-size: var(--orbit-text-body); font-weight: 600; line-height: 1.4; }
+.orbit-portion__owner, .orbit-portion__instructions { color: var(--orbit-fg-2); font-size: var(--orbit-text-caption); }
+.orbit-portion__instructions { margin-top: .25rem; }
+.orbit-portion__instructions summary { cursor: pointer; width: fit-content; }
+.orbit-portion__instructions p { white-space: pre-wrap; padding-block: .25rem; }
+.orbit-portion__action, .orbit-portion__state { margin-top: .5rem; }
+.orbit-portion__action { min-width: 5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-portion__action { transition: transform 110ms ease-out, background-color 110ms ease-out; }
+  .orbit-portion__action:active:enabled { transform: translateY(1px); }
+}
+
+.orbit-page-title {
+  font-size: var(--text-page);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -.032em;
+  overflow-wrap: anywhere;
+}
+
+[data-orbit-page] { --page-ink: var(--orbit-live); }
+[data-orbit-page="agents"], [data-orbit-page="memory"] { --page-ink: light-dark(#69459d, #c7a8f5); }
+[data-orbit-page="workspace"], [data-orbit-page="automations"] { --page-ink: light-dark(#146a68, #88d7c7); }
+[data-orbit-page="apps"], [data-orbit-page="library"] { --page-ink: light-dark(#95552e, #e8b489); }
+
+.orbit-memory-orb-stage {
+  background:
+    radial-gradient(ellipse at 36% 46%, light-dark(#c3f1ff70, #06374c52), transparent 46%),
+    radial-gradient(ellipse at 63% 56%, light-dark(#d6c5ff80, #39196854), transparent 48%),
+    light-dark(#f6f7fc, #040405);
+}
+.orbit-page-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: .8rem;
+  color: var(--page-ink);
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, currentColor 12%, var(--card)), var(--card));
+}
+.orbit-artifact-preview {
+  background-color: var(--card);
+  background-image: radial-gradient(color-mix(in srgb, var(--page-ink) 19%, transparent) .65px, transparent .8px),
+    linear-gradient(135deg, color-mix(in srgb, var(--page-ink) 9%, transparent), transparent);
+  background-size: 8px 8px, 100% 100%;
+}
+[data-lane]:not([data-drop]) {
+  background-color: color-mix(in srgb, var(--card) 68%, transparent);
+}
+
+:root[data-orbit-density="compact"] {
+  --orbit-text-reading: var(--text-sm);
+  --orbit-text-body: var(--text-sm);
+}
+:root[data-orbit-density="compact"] :is([aria-label="Team conversation"], [aria-label="Conversation history"]) {
+  padding: 0.625rem;
+  --tw-space-y-reverse: 0;
+  & > li { margin-block-end: 0.5rem; }
+}
+:root[data-orbit-density="compact"] [data-testid="needs-you"] > li {
+  padding-block: 0.375rem;
+}
+
+
+/* The input owns editing, selection and scrolling. Its mirror supplies only colour. */
+.orbit-file-editor > :is(pre, textarea) {
+  margin: 0;
+  border: 0;
+  padding: 12px;
+  font: max(13px, var(--font-size-code, 1rem))/1.6 var(--font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 4;
+}
+.orbit-file-editor pre span {
+  font-weight: inherit !important;
+  font-style: inherit !important;
+}
+.orbit-file-editor pre + textarea {
+  color: transparent;
+  caret-color: var(--foreground);
+}
+.orbit-file-editor pre + textarea::selection {
+  background: color-mix(in srgb, var(--primary) 35%, transparent);
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .orbit-file-editor pre { display: none; }
+  .orbit-file-editor pre + textarea { color: CanvasText; }
+}
+
+/* Shared sizing follows the user's root zoom and the selected color theme. */
+[data-orbit-page] {
+  --orbit-text-title: var(--text-page);
+  --orbit-text-body: var(--text-sm);
+  --orbit-text-caption: var(--text-xs);
+  --orbit-text-reading: var(--text-reading);
+  font-variant-numeric: tabular-nums;
+}
+[data-slot="route-title"] h1 {line-height:1.375;letter-spacing:-.02em}
+[data-orbit-page] h2 {font-size:var(--text-reading);font-weight:600}
+[data-orbit-page] [data-slot="orbit-card"] {
+  border-radius: var(--orbit-radius-lg);
+  border-color: var(--orbit-border);
+}
+[data-slot="agent-row-compact"] [data-slot="agent-state"][data-tone="success"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--orbit-fg-2);
+}
+[data-slot="agent-row-compact"] [data-slot="agent-state"] { min-width: 6.5rem; }
+[data-slot="route-title"] .orbit-page-emblem svg { width: 16px; height: 16px; }
+[data-orbit-page] :is(input[type="search"], select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+[data-orbit-page] .orbit-page-enter {gap:1.5rem}
+[data-phone-shell] [data-orbit-page] {--orbit-text-body:max(15px,1rem);--orbit-text-caption:var(--text-sm)}
+[data-phone-shell] :is(input,textarea,select) {font-size:max(16px,1rem)}
+.orbit-reply-host:not(:empty) + .orbit-main-composer {display:none}
+
+/* Keep selected nodes visible above a scrollable inspector on compact screens. */
+[data-orbit-page="memory"] .orbit-memory-orb-stage {
+  height: clamp(22rem, 67dvh, 54rem);
+  border-radius: 20px;
+}
+@media (max-width: 1023px) {
+  [data-orbit-page="memory"] .orbit-memory-selection .orbit-memory-orb-stage {
+    height: clamp(12rem, 36dvh, 28rem);
+  }
+}
+@media (max-width: 639px) {
+  [data-orbit-page="memory"] .orbit-memory-orb-stage {
+    height: clamp(16rem, 48dvh, 32rem);
+  }
+  [data-orbit-page="memory"] .orbit-memory-selection [aria-label="Memory details"] {
+    border-radius: 20px 20px 12px 12px;
+    max-height: 32dvh;
+  }
+}
+
+/* Void uses a quiet neutral field so the orb and status signals carry color. */
+html.dark[data-theme-id="orbit-void"] {
+  --orbit-live: #a6c9ed;
+  --orbit-warn: #efba7f;
+  --orbit-success: #8ed4b8;
+  --orbit-danger: #fc998f;
+}
+[aria-label="Work sections"][role="group"] {
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  gap: 16px;
+  box-shadow: none;
+}
+[aria-label="Work sections"] button[aria-pressed] {
+  border: 0;
+  border-radius: 0;
+  padding: 6px 2px 9px;
+  background: transparent;
+  box-shadow: none;
+}
+[aria-label="Work sections"] button[aria-pressed="true"] {
+  color: var(--foreground);
+}
+.orbit-filter-selection {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 8px;
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+[aria-label="Work sections"] > .orbit-filter-selection {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -2px var(--ring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-filter-selection {
+    transition: transform var(--motion-sidebar) var(--motion-ease-pane);
+  }
+}
+@media (forced-colors: active) {
+  .orbit-filter-selection { outline: 2px solid Highlight; }
+}
+[data-orbit-page="work"] [data-board-lanes][data-view="goals"] [data-lane]:not([data-drop]) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-board-lanes][data-view="goals"] [data-lane] > header {
+  padding-inline: 2px;
+}
+[data-board-lanes][data-view="goals"] [data-lane] > header > span:last-of-type {
+  order: -1;
+  margin-left: 0;
+}
+[data-board-lanes][data-view="goals"] [data-slot="goal-card"] {
+  padding: 16px 18px;
+  gap: 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid var(--orbit-border-subtle);
+  box-shadow: inset 0 1px var(--orb-shine);
+}
+[data-slot="goal-card"] ul > li { gap: 6px 18px; }
+[data-slot="goal-card"] ul > li > button { flex: 1 1 18rem; }
+[data-slot="goal-card"] ul > li > div { font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) {
+  [data-orbit-page="work"] [data-slot="route-title"] { flex-basis: 6rem; }
+  .board-search input { max-width: clamp(108px, 14vw, 176px); }
+}
+
+/* The desktop memory map owns the viewport. Tools and notes float over it. */
+[data-orbit-page="memory"] .memory-world {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.memory-world > :first-child,
+[data-orbit-page="memory"] .memory-world .orbit-memory-orb-stage {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.memory-world .orbit-memory-orb-stage > .absolute.top-3 { top: 4.25rem; }
+.memory-world .orbit-memory-orb-stage > .absolute.top-12 { top: 7rem; }
+.memory-bar, .memory-drawer, .memory-world [aria-label="Memory details"] {
+  position: absolute;
+  border: 1px solid var(--orbit-border);
+  background: color-mix(in srgb, var(--orbit-float-bg) 90%, transparent);
+  backdrop-filter: blur(22px) saturate(125%);
+  box-shadow: var(--orbit-shadow-float);
+  border-radius: 16px;
+}
+.memory-bar {
+  z-index: 4;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+}
+.memory-bar > button {
+  flex-shrink: 0;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 11px;
+  box-shadow: none;
+}
+.memory-bar > button:is(:hover,[aria-expanded="true"]) {
+  background: var(--orbit-inset-bg-hover);
+  border-color: var(--orbit-border);
+}
+.memory-drawer, [data-orbit-page="memory"] .memory-world [aria-label="Memory details"] {
+  position: absolute;
+  z-index: 3;
+  top: 4.25rem;
+  max-height: calc(100% - 8.5rem);
+  width: min(26rem, calc(100% - 24px));
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.memory-drawer { left: 12px; }
+.memory-world [aria-label="Memory details"] { right: 12px; }
+.memory-drawer > details { padding: 0; border: none; }
+.memory-search #brain-hits { position: static; max-height: 28dvh; }
+.memory-search select { max-width: 100%; }
+.memory-search [data-liquid-panel] > div:first-child { flex-basis: 100%; }
+[data-orbit-page="memory"] .app-content-surface:has(.memory-world) { container-type: inline-size; }
+@container (max-width: 730px) {
+  .memory-bar > button > span { display: none; }
+  .memory-bar > button { width: 34px; padding: 0; }
+}
+.memory-drawer[data-memory-panel="facts"],
+.memory-drawer[data-memory-panel="sources"] {
+  width: min(31rem, calc(100% - 24px));
+}
+.memory-drawer > details[open]:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+.memory-drawer > details[open]::details-content {
+  display: grid;
+  gap: 14px;
+}
+.memory-drawer[data-memory-panel="filters"] :is(select, input[type="date"]) {
+  padding: 7px;
+  border: 1px solid var(--orbit-border);
+  border-radius: 8px;
+  background: var(--orbit-card-bg);
+}
+.memory-drawer [hidden] { display: none !important; }

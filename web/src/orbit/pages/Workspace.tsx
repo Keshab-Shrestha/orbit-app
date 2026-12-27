@@ -1,0 +1,213 @@
+import {macDesktop} from "../../lib/macDefaults";
+import {registerWorkspace} from "../overview/workspaceChoice";
+import {useLayoutEffect} from "react";
+import { useVoiceActions } from "../voice/voiceActions";
+import { usePrimaryEnvironmentId } from "~/state/environments";
+import { ProjectFiles } from "../overview/ProjectFiles";
+import {IssueButton} from "../overview/ProjectIssues";
+import { ProjectsPage } from "./Projects";
+import { Link } from "@tanstack/react-router";
+import { FolderOpen, GitBranch } from "lucide-react";
+import { useCallback, useState } from "react";
+
+import { useOrbitApi, useOrbitQuery, type OrbitApi, type Project } from "../api";
+import { orbitPageMeta } from "../orbitPages";
+import { Button } from "../../components/ui/button";
+import { Tabs } from "../../components/ui/tabs";
+import { QueryView, SelectBox } from "../overview/controls";
+import { WorkspaceBrowser } from "../overview/WorkspaceBrowser";
+import { WorkspaceChanges } from "../overview/WorkspaceChanges";
+import { WorkspaceFiles } from "../overview/WorkspaceFiles";
+import {SourceReview} from "../overview/SourceReview";
+import { WorkspaceGit } from "../overview/WorkspaceGit";
+import { WorkspaceTerminal } from "../overview/WorkspaceTerminal";
+import { readWorkspaceChoice, writeWorkspaceChoice } from "../overview/workspaceChoice";
+import { Card, OrbitPage, EmptyState } from "../ui";
+
+const meta = orbitPageMeta("workspace");
+
+const loadProjects = (api: OrbitApi) => Promise.all([api.projects.list(), api.workspace.status()]);
+
+/** Shown when the service has no workspace at all. */
+export const WORKSPACE_NOT_CONNECTED = "Workspace: not connected yet";
+
+type TabId = "files" | "changes" | "git" | "terminal" | "browser";
+
+function ProjectWorkspace({ project, readOnly, history }: { history: boolean; readonly project: Project; readonly readOnly: boolean }) {
+  const api = useOrbitApi();
+  const environmentId = usePrimaryEnvironmentId();
+  const load = useCallback((a: OrbitApi) => a.workspace.get(project.id), [project.id]);
+  const query = useOrbitQuery(["projects"], load);
+  const [tab, setTab] = useState<TabId>(history ? "git" : "files");
+  useLayoutEffect(()=>{
+    if(macDesktop && !project.missing && environmentId && query.status==="ready") {
+      writeWorkspaceChoice(project.id);
+      return registerWorkspace(environmentId,project.path,project.id);
+    }
+  },[environmentId,project.path,project.id,project.missing,query.status]);
+
+  const switchTab = (next: TabId) => {
+    setTab(next);
+    if (next === "changes" || next === "git") query.reload();
+  };
+  const tabs: TabId[] = readOnly ? ["files", "changes", "git"] : ["files", "changes", "git", "terminal", "browser"];
+  useVoiceActions(!project.missing && query.status === "ready" ? [
+    { phrases: ["read workspace status", "what changed"], run: () =>
+      project.name + ". " + (query.data.changeCount===null?"Git status unavailable.":(query.data.changeCount??query.data.changes.length)+" changes.") + (readOnly&&!macDesktop ? " Git is read only." : "") },
+    ...tabs.map(id => ({ phrases: ["show " + id, "open " + id], run: () => {
+      switchTab(id);
+      return project.name + ". " + id;
+    } })),
+  ] : []);
+  if (project.missing) {
+    return (
+      <div role="alert">
+        <EmptyState
+          title="Workspace folder missing"
+          description={`This project's workspace folder no longer exists or is not a directory: ${project.path}. Restore the folder at this path before retrying.`}
+        />
+      </div>
+    );
+  }
+
+  if (query.status === "error") {
+    const code = "code" in query.error ? (query.error as { code?: unknown }).code : undefined;
+    if (code === "workspace_missing" || query.error.message.includes("longer exists")) {
+      return (
+        <div role="alert">
+          <EmptyState
+            title="Workspace folder missing"
+            description={`This project's workspace folder no longer exists or is not a directory: ${project.path}. Restore the folder at this path before retrying.`}
+          />
+        </div>
+      );
+    }
+  }
+
+  return (
+    <QueryView query={query} what="the workspace">
+      {(ws) => (
+        <div className="flex flex-col gap-4">
+          <Tabs
+            label="Workspace"
+            value={tab}
+            onChange={switchTab}
+            items={[
+              { id: "files", label: "Files" },
+              { id: "changes", label: `Changes (${ws.changeCount===null?"?":ws.changeCount??ws.changes.length})` },
+              { id: "git", label: "Git" },
+              // Host file writes use the environment permission, independently of Git operations.
+              ...(readOnly ? [] : [{ id: "terminal" as const, label: "Terminal" }, { id: "browser" as const, label: "Browser" }]),
+            ]}
+          />
+          <div role="tabpanel" hidden={tab !== "files"}>
+            {environmentId ? <ProjectFiles environmentId={environmentId} project={project} /> : <WorkspaceFiles tree={ws.tree} />}
+          </div>
+          <div role="tabpanel" hidden={tab !== "changes"}>
+            {macDesktop&&environmentId&&tab==="changes"?<SourceReview workspace={ws} project={project} environmentId={environmentId} reload={query.reload}/>:<WorkspaceChanges changes={ws.changes} />}
+          </div>
+          <div role="tabpanel" hidden={tab !== "git"}>
+            <WorkspaceGit workspace={ws} onChanges={() => switchTab("changes")} onCommit={readOnly ? undefined : (message) => api.workspace.commit(project.id, message)} />
+          </div>
+          {readOnly ? null : (
+            <>
+              <div role="tabpanel" hidden={tab !== "terminal"}>
+                <WorkspaceTerminal workspace={ws} folder={project.path} />
+              </div>
+              <div role="tabpanel" hidden={tab !== "browser"}>
+                <WorkspaceBrowser />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </QueryView>
+  );
+}
+
+function ProjectsLink() {
+  return (
+    <Button size="orbit" variant="outline" render={<Link to="/orbit/workspace" search={{manage:true}} />}>
+      Manage projects
+    </Button>
+  );
+}
+
+export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | undefined} = {}) {
+  const projects = useOrbitQuery(["projects"], loadProjects);
+  const [chosen, setChosen] = useState<string | null>(() => git ?? readWorkspaceChoice());
+  const selectProject = (id: string | null) => {
+    writeWorkspaceChoice(id);
+    setChosen(id);
+  };
+
+  useVoiceActions(projects.data?.[1].available ? projects.data[0].filter(p => !p.archived).map(p => ({
+    phrases: ["switch workspace to " + p.name],
+    run: () => { selectProject(p.id); return p.missing ? "Workspace folder missing." : p.name; },
+  })) : []);
+  return (
+    <OrbitPage title={meta.label} description={meta.description} pageId={meta.id} width="wide"
+      toolbar={manage ? <Button variant="outline" render={<Link to="/orbit/workspace" />}>Back to files</Button> : <ProjectsLink />}>
+      {manage ? <ProjectsPage /> : <>
+      <QueryView query={projects} what="projects">
+        {([all, status]) => {
+          if (!status.available) {
+            return (
+              <EmptyState
+                title={WORKSPACE_NOT_CONNECTED}
+                description="Files, changes, git and the terminal of a project need the workspace. Choose Manage projects to add a folder."
+                action={<ProjectsLink />}
+              />
+            );
+          }
+          const usable = all.filter((p) => !p.archived);
+          const project = chosen === null ? usable[0] : usable.find((p) => p.id === chosen);
+          if (!project && chosen !== null) {
+            return <EmptyState title="Workspace unavailable"
+              description="The selected project was archived or removed."
+              action={<div className="flex gap-2"><ProjectsLink />{usable.length > 0 && (
+                <Button size="orbit" variant="outline" onClick={() => selectProject(null)}>Choose another project</Button>
+              )}</div>} />;
+          }
+          if (!project) {
+            return (
+              <EmptyState title="No project to open" description="Add a project first. Its files, changes and git show here." action={<ProjectsLink />} />
+            );
+          }
+          return (
+            <>
+              <Card className={macDesktop ? "flex flex-wrap items-center gap-3 px-3 py-2" : "flex flex-wrap items-center justify-between gap-3"}>
+                <IssueButton project={project}/>
+                {macDesktop ? <div title={project.path} className="flex min-w-0 flex-1 items-center gap-2 text-sm max-sm:basis-full">
+                  <FolderOpen size={16} className="shrink-0 text-muted-foreground"/>
+                  <strong className="truncate">{project.name}</strong>
+                  {project.branch && <span className="flex max-w-[35%] items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"><GitBranch size={13}/><span className="truncate">{project.branch}</span></span>}
+                </div> : (<div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-(--orbit-live-soft) text-(--orbit-live)">
+                    <FolderOpen aria-hidden className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-sm font-semibold">{project.name}</h2>
+                    <p className="truncate font-mono text-xs text-muted-foreground" title={project.path}>{project.path}</p>
+                    {project.branch && <span className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground">
+                      <GitBranch aria-hidden className="size-3 shrink-0" />
+                      <span className="truncate">{project.branch}</span>
+                    </span>}
+                  </div>
+                </div>)}
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                  Project
+                  <SelectBox className="min-w-0 max-w-56" value={project.id} onChange={(event) => selectProject(event.target.value)}>
+                    {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </SelectBox>
+                </label>
+              </Card>
+              <ProjectWorkspace history={!!git} key={project.id} project={project} readOnly={status.readOnly === true} />
+            </>
+          );
+        }}
+      </QueryView>
+      </>}
+    </OrbitPage>
+  );
+}

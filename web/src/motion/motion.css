@@ -1,0 +1,116 @@
+.orbit-silver {
+  position: absolute;
+  inset: 3px;
+  z-index: 22;
+  pointer-events: none;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 19%, transparent);
+  overflow: hidden;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  padding: 3px;
+}
+.orbit-silver > * {
+  position: absolute !important;
+  inset: 0;
+}
+.orbit-silver * {
+  pointer-events: none !important;
+}
+.orbit-beam {
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+.orbit-beam-content {
+  padding: 1px 9px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.orbit-wave {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  height: 18px;
+  color: var(--orbit-accent, currentColor);
+}
+.orbit-wave i {
+  width: 3px;
+  height: 15px;
+  border-radius: 3px;
+  background: currentColor;
+  animation: orbit-wave 0.86s ease-in-out infinite alternate;
+}
+@keyframes orbit-wave {
+  from {
+    transform: scaleY(0.25);
+    opacity: 0.55;
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.orbit-mosaic {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: orbit-uncover 0.64s ease-out forwards;
+}
+.orbit-mosaic > * {
+  width: 100% !important;
+  height: 100% !important;
+}
+.orbit-mosaic-tiles {
+  display: block;
+  background:
+    repeating-conic-gradient(var(--background) 0 25%, transparent 0 50%) 0 0 / 16px 16px,
+    linear-gradient(125deg, transparent, var(--muted), transparent);
+}
+@keyframes orbit-uncover {
+  from {
+    opacity: 0.76;
+  }
+  to {
+    opacity: 0;
+  }
+}
+[data-slot="toast-viewport"] [data-orbit-notice] {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--popover) 90%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 8px 28px #0003;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.24, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-wave i {
+    animation: none;
+  }
+  .orbit-wave i:nth-child(even) {
+    height: 8px;
+  }
+  .orbit-mosaic {
+    display: none;
+  }
+}
+.orbit-files [aria-selected="true"] > button {
+  box-shadow: inset 2px 0 var(--orbit-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-files[role="group"] {
+    animation: orbit-open-branch 0.18s ease-out;
+  }
+  @keyframes orbit-open-branch {
+    from {
+      opacity: 0.2;
+      transform: translateY(-4px);
+    }
+  }
+}

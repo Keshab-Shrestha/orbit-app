@@ -1,0 +1,22 @@
+{
+  "name": "Decline, no answer and halt path",
+  "goal": "Show that no answer means no and that halt stops everything",
+  "scope": ["com.apple.Mail"],
+  "driver": {
+    "apps": [{ "bundle_id": "com.apple.Mail", "name": "Mail", "pid": 200 }],
+    "windows": [{
+      "app": "com.apple.Mail", "window_id": 5, "focused": 1,
+      "elements": [
+        { "id": 1, "role": "AXTextArea", "label": "Message body" },
+        { "id": 2, "role": "AXButton", "label": "Send" }
+      ]
+    }]
+  },
+  "steps": [
+    { "action": { "kind": "look", "app": "Mail" } },
+    { "action": { "kind": "type", "element": 1, "text": "Hi, see you at 5" }, "answer": "decline" },
+    { "action": { "kind": "click", "element": 2 }, "answer": "none" },
+    { "action": { "kind": "click", "element": 2 }, "answer": "allow", "before": "halt" },
+    { "action": { "kind": "scroll", "element": 1, "dy": 2 } }
+  ]
+}

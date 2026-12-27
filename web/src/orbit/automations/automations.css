@@ -1,0 +1,44 @@
+/* Canvas of the Automations page. Colours come from the --orbit-* tokens. */
+.orbit-link {
+  fill: none;
+  stroke: var(--orbit-fg-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 200ms;
+}
+.orbit-link[data-state="running"] {
+  stroke: var(--orbit-live);
+  stroke-dasharray: 6 10;
+  animation: orbit-flow 700ms linear infinite;
+}
+.orbit-link[data-state="ok"] {
+  stroke: var(--orbit-success);
+}
+.orbit-link[data-state="failed"] {
+  stroke: var(--orbit-danger);
+}
+.orbit-link[data-draft="true"] {
+  stroke-dasharray: 4 6;
+}
+.orbit-arrow {
+  fill: var(--orbit-fg-3);
+}
+.orbit-arrow[data-state="running"] {
+  fill: var(--orbit-live);
+}
+.orbit-arrow[data-state="ok"] {
+  fill: var(--orbit-success);
+}
+.orbit-arrow[data-state="failed"] {
+  fill: var(--orbit-danger);
+}
+@keyframes orbit-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-link[data-state="running"] {
+    animation: none;
+  }
+}

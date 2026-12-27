@@ -1,0 +1,17 @@
+name: OrbitCompanion
+targets:
+  OrbitCompanion:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Sources]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.orbit.companion
+      SWIFT_VERSION: "5.0"
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: Orbit
+      INFOPLIST_KEY_NSCameraUsageDescription: Scan a single-use Orbit pairing code.
+      INFOPLIST_KEY_NSMicrophoneUsageDescription: Speak to your paired Orbit workspace.
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      TARGETED_DEVICE_FAMILY: "1"

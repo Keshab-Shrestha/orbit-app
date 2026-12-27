@@ -1,0 +1,14 @@
+{
+  "app": {
+    "security": { "capabilities": ["workspace"] }
+  },
+  "bundle": {
+    "targets": ["deb"],
+    "publisher": "Orbit",
+    "linux": {
+      "deb": {
+        "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0", "libayatana-appindicator3-1", "libsecret-1-0", "xdg-utils"]
+      }
+    }
+  }
+}

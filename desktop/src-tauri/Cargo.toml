@@ -1,0 +1,47 @@
+[package]
+name = "orbit-desktop"
+version = "0.0.1"
+description = "Orbit desktop workspace with a local agent engine"
+authors = ["Orbit Contributors"]
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../core"
+
+[lib]
+name = "orbit_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "orbit"
+path = "src/main.rs"
+
+[features]
+portable-shell = []
+
+[build-dependencies]
+sha2 = "0.10"
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+tempfile = "3.27.0"
+sha2 = "0.10"
+toml = "1.2.1"
+orbit-computer = { path = "../../core/orbit-computer" }
+orbit-store = { path = "../../core/orbit-store" }
+orbit-proxy = { path = "../../core/orbit-proxy" }
+anyhow = "1.0.104"
+bytes = "1.12.0"
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+http-body-util = "0.1.5"
+hyper = { version = "1.12.0", features = ["http1", "client"] }
+hyper-util = { version = "0.1.21", features = ["client-legacy", "http1", "tokio"] }
+serde_json = "1.0.154"
+tauri = { version = "2.12.5", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-dialog = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-window-state = "2.5.0"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "process", "io-util"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
