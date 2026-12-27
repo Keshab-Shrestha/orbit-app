@@ -353,7 +353,7 @@ def switch(rollback):
         require(prior.get("previous") == after and prior.get("current") == before, "Rollback receipt mismatch")
     else:
         verify_release(after)
-    require(before["abi"] == after["abi"], "Storage format changed. Review migration first.")
+    require(storage_compatible(before, after), "Storage format changed. Review migration first.")
     if "migrations" in before and "migrations" in after:
         require(before["migrations"] == after["migrations"], "Sidecar migrations changed. Review first.")
     idle()
@@ -510,8 +510,21 @@ def progress(phase, note):
     os.replace(stream.name, PROGRESS)
 
 
+def storage_compatible(a, b):
+    if a["abi"] == b["abi"]:
+        return True
+    # 3676b8d7 guarded the backup chmod with cfg(unix). Both Mac builds use
+    # mode 0600 and identical SQL. Recognize this pair in either direction.
+    return bool(a.get("migrations")) and a["migrations"] == b.get("migrations") and {
+        a["abi"], b["abi"]
+    } == {
+        "58c699be5848b6020da3b1c1279ed6039a02a4ebe4ed0f42995ff8f6896cf5ec",
+        "65f91b9d10e13bfb453280f13acdb7c172a17e82b3720ae77f887a44f7fc9636",
+    }
+
+
 def compatible(a, b):
-    return a["abi"] == b["abi"] and a.get("migrations") == b.get("migrations")
+    return storage_compatible(a, b) and a.get("migrations") == b.get("migrations")
 
 
 def changes(base, head):

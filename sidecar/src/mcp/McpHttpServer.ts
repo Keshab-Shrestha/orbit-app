@@ -92,6 +92,8 @@ import * as MemoryHandlers from "./toolkits/memory/handlers.ts";
 import { MemoryToolkit } from "./toolkits/memory/tools.ts";
 import * as RepliesHandlers from "./toolkits/replies/handlers.ts";
 import { RepliesToolkit } from "./toolkits/replies/tools.ts";
+import * as PluginHandlers from "./toolkits/plugins/handlers.ts";
+import { PluginToolkit } from "./toolkits/plugins/tools.ts";
 import * as ComputerHandlers from "./toolkits/computer/handlers.ts";
 import { ComputerToolkit } from "./toolkits/computer/tools.ts";
 import { requestedTool } from "../computer/ExecutionRoute.ts";
@@ -1378,6 +1380,7 @@ export const layerTools = Layer.mergeAll(
   layerDeviceToolkit,
   layerComputerToolkit,
   layerAppsToolkit,
+  toolkitRegistration(PluginToolkit, PluginHandlers.layer),
   layerAgentsToolkit,
   layerProjectTeamToolkit,
   layerImproveToolkit,
@@ -1420,6 +1423,9 @@ const layerDeferredListing = McpServer.visibility(
     return Effect.fnUntraced(function* ({ method, target, headers }: McpServer.MiddlewareOptions) {
       if (method !== "tools/list") return true;
       const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
+      if (target === "plugin_tools" || target === "plugin_call") {
+        return !!Option.getOrUndefined(scope)?.thread?.chatPlugins;
+      }
       const capability = capabilityOfTool.get(target);
       // `computer` is not a session grant: the owner's switch in Rust decides (ADR-038).
       // No socket, a failed hello or a status error all mean hidden.

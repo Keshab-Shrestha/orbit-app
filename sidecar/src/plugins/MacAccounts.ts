@@ -1,6 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Native Mac OAuth and private desktop IPC.
 import { journal } from "./MacActivity.ts";
-import { accountMetadata, probeAccount } from "./AccountProbe.ts";
+import { marketplaces } from "./Marketplaces.ts";
+import { chatGrants } from "./ChatGrants.ts";
+import { accountMetadata, probeAccount, renderEndpoint } from "./AccountProbe.ts";
 import { performance } from "node:perf_hooks";
 const epoch = () => performance.timeOrigin + performance.now();
 import { execFile } from "node:child_process";
@@ -184,8 +186,16 @@ export async function authorizeAccount(
   }
 }
 
+async function renderKey(signal: AbortSignal): Promise<Credentials> {
+  const script = 'text returned of (display dialog "Enter your Render API key for mcp.render.com. Orbit will store it in macOS Keychain." default answer "" with hidden answer buttons {"Cancel", "Save"} default button "Save" cancel button "Cancel" with title "Orbit · Render")';
+  const { stdout } = await promisify(execFile)("/usr/bin/osascript", ["-e", script], { signal });
+  const token = stdout.trim();
+  if (!/^[!-~]{8,2048}$/.test(token)) throw Error();
+  return { source: renderEndpoint, access_token: token };
+}
+
 async function connect(id: string, source: string, signal: AbortSignal) {
-  const saved = await authorizeAccount(id, source, signal, async (url) => {
+  const saved = source === renderEndpoint ? await renderKey(signal) : await authorizeAccount(id, source, signal, async (url) => {
     await promisify(execFile)("/usr/bin/open", [url.href], { signal });
   });
   const account = await entry(id);
@@ -270,10 +280,19 @@ export async function accountBridge(bootstrap: string) {
     let data = "";
     socket.on("data", (chunk) => {
       data += chunk.toString();
-      if (data.length > 256) return socket.destroy();
+      if (data.length > 2048) return socket.destroy();
       if (!data.includes("\n")) return;
       socket.removeAllListeners("data");
       if (!data.startsWith(credential)) return socket.destroy();
+      if (data === credential + "catalog public\n") {
+        void marketplaces().then(reply => socket.end(reply), () => socket.destroy());
+        return;
+      }
+      if (data.startsWith(credential + "chat ")) {
+        const payload = data.slice(credential.length + 5, -1);
+        void chatGrants.manage(payload).then(reply => socket.end(reply), () => socket.destroy());
+        return;
+      }
       const m =
         /^(probe|connect|cancel|status|disconnect|activity|jobstatus|jobcancel|approve|deny|pause|resume|block|blockproject|unblock) ([a-zA-Z0-9_-]{1,128})\n$/.exec(
           data.slice(credential.length),
@@ -303,6 +322,7 @@ export async function accountBridge(bootstrap: string) {
   chmodSync(path, 0o600);
 
   return () => {
+    chatGrants.clear();
     journal.close();
     for (const op of operations.values()) op.abort();
     server.close();

@@ -133,30 +133,19 @@ pub async fn plugin_account(
 
     let panel = window.label() == crate::panel::LABEL
         && matches!(action.as_str(), "activity" | "approve" | "deny");
+    let chat = action == "chat" && window.label() == "main" && id.len() <= 1600
+        && !id.contains(['\r', '\n'])
+        && serde_json::from_str::<[String; 4]>(&id).is_ok();
+    let catalog = action == "catalog" && id == "public" && window.label() == "main";
+    let account = matches!(
+        action.as_str(),
+        "connect" | "status" | "disconnect" | "cancel" | "activity" | "approve" | "deny"
+            | "pause" | "resume" | "block" | "unblock" | "jobstatus" | "jobcancel" | "blockproject"
+    ) && !id.is_empty() && id.len() <= 128
+        && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_');
     if (!panel && window.label() != "main")
         || !crate::companion::trusted(&window)
-        || !matches!(
-            action.as_str(),
-            "connect"
-                | "status"
-                | "disconnect"
-                | "cancel"
-                | "activity"
-                | "approve"
-                | "deny"
-                | "pause"
-                | "resume"
-                | "block"
-                | "unblock"
-                | "jobstatus"
-                | "jobcancel"
-                | "blockproject"
-        )
-        || id.is_empty()
-        || id.len() > 128
-        || !id
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+        || !(chat || account || catalog)
     {
         return Err("Invalid account request".into());
     }

@@ -94,7 +94,7 @@ pub async fn account((path, auth): (String, String), id: &str, limit: Duration) 
                 return ProbeResult { ready: true, detail: format!("Signed in. Tools found: {}.", tools.len()), tools };
             }
             ProbeResult::failed(match reply["error"].as_str() {
-                Some("signin") => "Sign in with the browser, then test the connection again.",
+                Some("signin") => "Sign in or save your API key, then test the connection again.",
                 Some("denied") => "The provider denied access. Check your account permissions.",
                 _ => "Could not list tools. Check the account and connection.",
             })

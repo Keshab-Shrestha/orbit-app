@@ -1,4 +1,6 @@
-import { composioEndpoint, viralEndpoint } from "./PluginAccount";
+import { PluginDirectory } from "./PluginDirectory";
+import { composioEndpoint } from "./PluginAccount";
+import { catalog } from "./pluginCatalog";
 import { useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { useVoiceActions } from "../voice/voiceActions";
@@ -7,9 +9,7 @@ import type { Plugin } from "../api";
 import type { ServerDraft } from "./mcpForm";
 
 type Candidate = { name: string; provider: string; source: string | null };
-const catalog = [
-  ["Viral Explainers", "Viral Explainers", "Video tools · Sign in with browser", viralEndpoint],
-  ["Composio", "Composio", "Connect your apps · Sign in with browser", composioEndpoint],
+const advanced = [
   [
     "Shopify Dev",
     "Shopify",
@@ -23,12 +23,6 @@ const catalog = [
     "https://mcp.supabase.com/mcp",
   ],
   [
-    "Higgsfield",
-    "Higgsfield",
-    "Image and video · Account and credits required",
-    "https://mcp.higgsfield.ai/mcp",
-  ],
-  [
     "GitHub",
     "GitHub",
     "Repositories and issues · Account required",
@@ -40,9 +34,14 @@ const catalog = [
     "Browser automation · Isolated profile · Requires npx",
     "npx -y @playwright/mcp --isolated",
   ],
-  ["Figma", "Figma", "Design context · Account required", "https://mcp.figma.com/mcp"],
-  ["Notion", "Notion", "Workspace content · Account required", "https://mcp.notion.com/mcp"],
 ] as const;
+
+const reviewable = [
+  ...advanced,
+  ...catalog({}).flatMap((row) =>
+    row.source ? [[row.name, "", row.search, row.source] as const] : [],
+  ),
+];
 
 export function PluginDiscovery({
   servers,
@@ -51,7 +50,7 @@ export function PluginDiscovery({
 }: {
   servers: readonly Plugin[];
   review: (draft: ServerDraft) => void;
-  close: () => void;
+  close: (id?: string) => void;
 }) {
   const [query, search] = useState("");
   const [ref, project] = useState("");
@@ -109,7 +108,7 @@ export function PluginDiscovery({
           execute: scan,
         },
   );
-  const items = catalog.filter((row) =>
+  const items = reviewable.filter((row) =>
     row.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   function choose(name: string, source: string) {
@@ -117,7 +116,12 @@ export function PluginDiscovery({
       if (!/^[a-z0-9]{20}$/.test(ref)) return "Enter the 20 character project reference first.";
       source += "?project_ref=" + ref + "&read_only=true&features=database";
     }
-    if (servers.some((s) => s.source === source)) return "Already in Installed.";
+    const installed = servers.find((s) => s.source === source);
+    if (installed) {
+      close(installed.id);
+      return "Already in Installed.";
+    }
+    if (source === composioEndpoint) name = "Composio";
     const [command, ...args] = source.split(" ");
     const remote = source.startsWith("https://");
     review({
@@ -181,15 +185,9 @@ export function PluginDiscovery({
   ]);
   return (
     <section className="space-y-4" aria-label="Discover integrations">
+      <PluginDirectory query={query} search={search} />
+      <h2 className="text-sm font-semibold">Local tools and advanced setup</h2>
       <div className="flex flex-wrap gap-2">
-        <input
-          type="search"
-          placeholder="Search integrations…"
-          aria-label="Search integrations"
-          className="min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
         <Button variant="outline" size="orbit" onClick={scanning ? cancel : () => void scan()}>
           {scanning ? "Discard scan" : "Scan this Mac"}
         </Button>
@@ -198,6 +196,7 @@ export function PluginDiscovery({
         Scan reads Codex, Claude and OpenCode settings on this Mac. Only recognized public
         configurations can be prefilled. Review credentials separately.
       </p>
+
       <p role="status" className="text-sm">
         {status}
       </p>
@@ -218,47 +217,55 @@ export function PluginDiscovery({
           )}
         </div>
       ))}
-      {items.length === 0 && <p className="text-sm">No matching integrations. <button className="underline" onClick={() => search("")}>Clear search</button></p>}
-      {[false, true].map(remote => {
-        const group = items.filter(([, , , source]) => source.startsWith("https") === remote);
-        return group.length ? <section key={String(remote)} className="space-y-2">
-        <h2 className="text-sm font-semibold">{remote ? "Remote services" : "On this Mac"} ({group.length})</h2>
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr))]">
-        {group.map(([name, publisher, detail, source]) => {
-          const exists = servers.some((s) => s.source === source);
-          return (
-            <article key={name} className="flex max-w-md flex-col gap-2 rounded-xl border bg-card p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-semibold">{name}</h3>
-                <span className="text-xs text-muted-foreground">
-                  {source.startsWith("https") ? "Remote" : "Local"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {publisher} · {detail}
-              </p>
-              {name === "Supabase" && (
-                <input
-                  className="rounded-lg border bg-background p-2 text-sm"
-                  value={ref}
-                  onChange={(e) => project(e.target.value.trim())}
-                  placeholder="Project reference"
-                  aria-label="Supabase project reference"
-                />
-              )}
-              <Button
-                variant="outline"
-                size="orbit"
-                className="mt-auto self-start"
-                onClick={exists ? close : () => report(choose(name, source))}
-              >
-                {exists ? "View installed" : "Review setup"}
-              </Button>
-            </article>
-          );
-        })}
-      </div>
-        </section> : null;
+      {[false, true].map((remote) => {
+        const group = advanced.filter(
+          (row) => row[3].startsWith("https") === remote && items.includes(row),
+        );
+        return group.length ? (
+          <section key={String(remote)} className="space-y-2">
+            <h2 className="text-sm font-semibold">
+              {remote ? "Remote services" : "On this Mac"} ({group.length})
+            </h2>
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr))]">
+              {group.map(([name, publisher, detail, source]) => {
+                const exists = servers.find((s) => s.source === source);
+                return (
+                  <article
+                    key={name}
+                    className="flex max-w-md flex-col gap-2 rounded-xl border bg-card p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold">{name}</h3>
+                      <span className="text-xs text-muted-foreground">
+                        {source.startsWith("https") ? "Remote" : "Local"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {publisher} · {detail}
+                    </p>
+                    {name === "Supabase" && (
+                      <input
+                        className="rounded-lg border bg-background p-2 text-sm"
+                        value={ref}
+                        onChange={(e) => project(e.target.value.trim())}
+                        placeholder="Project reference"
+                        aria-label="Supabase project reference"
+                      />
+                    )}
+                    <Button
+                      variant="outline"
+                      size="orbit"
+                      className="mt-auto self-start"
+                      onClick={() => report(choose(name, source))}
+                    >
+                      {exists ? "View installed" : "Review setup"}
+                    </Button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ) : null;
       })}
       <p className="text-xs text-muted-foreground">
         Shopify store administration requires separate merchant access. Remote setup saves a

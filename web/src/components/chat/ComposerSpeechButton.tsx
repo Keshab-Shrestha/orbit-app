@@ -182,6 +182,7 @@ export function ComposerSpeechRecordingPill(props: {
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 overflow-hidden",
           !trailing && "pe-2.5",
+          recording && "justify-center",
         )}
         role="status"
         aria-live={recording ? "off" : "polite"}
@@ -220,9 +221,9 @@ export function ComposerSpeechRecordingPill(props: {
             aria-label="Finish voice input"
             onPointerDown={keepFocus}
             onClick={props.onStop}
-            className="shrink-0"
+            className="inline-flex shrink-0 items-center justify-center p-0"
           >
-            <CheckIcon />
+            <CheckIcon className="size-4" />
           </Button>
         </ShortcutTooltip>
       ) : null}

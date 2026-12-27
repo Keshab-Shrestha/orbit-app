@@ -23,7 +23,7 @@ import { useRun } from "../knowledge/useRun";
 import { OrbitPage, EmptyState, Mono, Section, LoadState } from "../ui";
 
 const meta = orbitPageMeta("library");
-const DESCRIPTION = "Manage MCP servers and choose which agents can use them.";
+const DESCRIPTION = "Discover connectors here. Choose + → Browse plugins in chat or assign an installed server to an agent.";
 
 export function PluginsPage({
   tabs,
@@ -220,19 +220,11 @@ export function PluginsPage({
             setDraft(value);
             setAdding(true);
           }}
-          close={() => switchView("installed")}
+          close={(id) => { switchView("installed"); if (id) select(id); }}
         />
       )}
       {!discover && (
         <>
-          {macDesktop && (
-            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-              <span>
-                Some servers report host health only. Available controls depend on the server and
-                your access.
-              </span>
-            </div>
-          )}
           {engine.available && (
             <PluginProbe
               api={api.plugins}
@@ -248,16 +240,15 @@ export function PluginsPage({
               Orbit cannot test servers in this build. A server that is on shows Not tested.
             </p>
           )}
-          {plugins.length > 0 && (
-            <p className="text-sm text-muted-foreground" role="status">
-              Say “Select plugin 1”, then “Read plugin details” or “Voice help”.
-            </p>
-          )}
-          <Section title={`MCP servers (${servers.length})`}>
+          <Section title="Connections" action={servers.length ? (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {servers.filter(server => server.enabled && server.status === "ready" && (!macDesktop || server.trusted)).length} of {servers.length} ready
+            </span>
+          ) : undefined}>
             {servers.length === 0 ? (
               <EmptyState
                 title="No MCP servers"
-                description="An MCP server gives an agent more tools. Add one, or paste the JSON from another app."
+                description={macDesktop ? "Open Discover to connect a service, or add a custom server." : "Add a server or paste its configuration from another app."}
                 action={
                   macDesktop ? undefined : (
                     <Button size="orbit" variant="default" onClick={() => setAdding(true)}>
@@ -271,7 +262,8 @@ export function PluginsPage({
                 {servers.map((plugin, index) => (
                   <li key={plugin.id}>
                     <ServerCard
-                      selector={selector(plugin, index + 1)}
+                      number={index + 1}
+                      onSelect={() => select(selectedId === plugin.id ? null : plugin.id)}
                       selected={selectedId === plugin.id}
                       plugin={plugin}
                       testing={busy === `test:${plugin.id}`}

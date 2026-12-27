@@ -64,7 +64,7 @@ export function VoiceInputPill({
         size === "compact"
           ? // Phones give the capsule its own row so the field's buttons stay together below it.
             "h-7 rounded-md max-sm:order-first max-sm:basis-full sm:h-6"
-          : "h-9 max-w-fit grow-[1.5] basis-0 rounded-full p-0.5 sm:h-8",
+          : "h-10 w-full max-w-64 rounded-full px-1.5 sm:h-9",
         tone === "error"
           ? "bg-destructive/6 text-destructive ring-destructive/24"
           : "bg-muted/48 ring-border",

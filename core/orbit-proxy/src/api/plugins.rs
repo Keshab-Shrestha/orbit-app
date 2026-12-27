@@ -177,7 +177,10 @@ async fn test(State(state): State<ProxyState>, Path(id): Path<String>) -> Result
     let run = async {
         #[cfg(target_os = "macos")]
         if let Some(enter) = &state.enter
-            && matches!(plugin.source.as_str(), "https://app.viralexplainers.com/mcp" | "https://connect.composio.dev/mcp")
+            && matches!(plugin.source.as_str(), "https://app.viralexplainers.com/mcp" | "https://connect.composio.dev/mcp"
+                | "https://mcp.linear.app/mcp" | "https://mcp.sentry.dev/mcp"
+                | "https://mcp.render.com/mcp" | "https://mcp.notion.com/mcp"
+                | "https://mcp.higgsfield.ai/mcp" | "https://mcp.figma.com/mcp")
         {
             stage("discovering");
             return mcp_probe::account(enter.plugin_channel(), &id, TEST_LIMIT).await;

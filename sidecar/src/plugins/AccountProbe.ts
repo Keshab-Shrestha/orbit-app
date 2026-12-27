@@ -1,7 +1,14 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
+export const renderEndpoint = "https://mcp.render.com/mcp";
 export const accountMetadata = new Map([
+  ["https://mcp.linear.app/mcp", "https://mcp.linear.app/.well-known/oauth-protected-resource/mcp"],
+  ["https://mcp.sentry.dev/mcp", "https://mcp.sentry.dev/.well-known/oauth-protected-resource/mcp"],
+  [renderEndpoint, "https://mcp.render.com/.well-known/oauth-protected-resource/mcp"],
+  ["https://mcp.higgsfield.ai/mcp", "https://mcp.higgsfield.ai/.well-known/oauth-protected-resource/mcp"],
+  ["https://mcp.notion.com/mcp", "https://mcp.notion.com/.well-known/oauth-protected-resource/mcp"],
+  ["https://mcp.figma.com/mcp", "https://mcp.figma.com/.well-known/oauth-protected-resource/mcp"],
   ["https://app.viralexplainers.com/mcp", "https://app.viralexplainers.com/.well-known/oauth-protected-resource/mcp"],
   ["https://connect.composio.dev/mcp", "https://connect.composio.dev/.well-known/oauth-protected-resource"],
 ]);

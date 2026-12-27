@@ -11,6 +11,7 @@ import * as NetAddress from "effect/net/NetAddress";
 
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { pluginOperation } from "../background/InternalWorkers.ts";
+import { chatPluginHost } from "../plugins/ChatPlugins.ts";
 import { pluginSupervisor } from "../plugins/PluginProcesses.ts";
 import * as SqlClient from "effect/sql/SqlClient";
 import { readEnabledOrbitPlugins, type PluginGrant } from "../plugins/OrbitPlugins.ts";
@@ -153,6 +154,12 @@ const makeWithOptions = Effect.fn("McpSessionRegistry.make")(function* (
           providerSessionId,
           providerInstanceId: ProviderInstanceId.make(request.providerInstanceId),
           subagent: request.subagent === true,
+          ...(mac && supervisor && !macPluginsDisabled && !request.subagent ? {
+            chatPlugins: chatPluginHost(supervisor, request.threadId, async () => {
+              const current = await runPromise(SynchronizedRef.get(state));
+              return current.records.get(tokenHash)?.expired === false;
+            }),
+          } : {}),
         },
         client: undefined,
         capabilities: new Set<McpInvocationContext.McpCapability>([

@@ -14,6 +14,7 @@ import {
   runtimeModeConfig,
   resolveRuntimeModeOptions,
 } from "./runtimeModeConfig";
+import { ChatPlugins } from "./ChatPlugins";
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useRightPanelStore } from "~/rightPanelStore";
@@ -1851,8 +1852,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     },
   });
   const { blocksSubmission: voiceInputActive, submitAfterDictation } = speechInput;
-  // A compact footer gives the dictation capsule the whole row beside the send button.
-  const dictationTakesFooter = isComposerFooterCompact && speechInput.state.phase !== "idle";
+  const dictationTakesFooter =
+    (macDesktop && voiceInputActive) || (isComposerFooterCompact && speechInput.state.phase !== "idle");
   const addProject = useAddProject();
   const submissionTarget = activePendingProgress ? "pending-user-input" : "provider-turn";
   const submissionBlocked = isComposerSubmissionBlocked({
@@ -3377,8 +3378,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       />
     ) : null;
   const canInsertContext = !projectSelectionRequired && !pendingUserInputs.length && !activePendingIsResponding;
-  const composerAttachButton = showComposerAttachAction ? (
+  const [pluginTarget, setPluginTarget] = useState<string | null>(null);
+  const pluginScope = macDesktop && primaryEnvironmentId === environmentId && activeProjectId && activeThreadId &&
+    !backgroundThread && !isLiteralPendingAnswer && canOperateThread
+    ? JSON.stringify([activeProjectId, activeThreadId]) : null;
+  const composerAttachButton = showComposerAttachAction || pluginScope ? (
     <ComposerAttachButton
+      allowFiles={showComposerAttachAction}
+      onPlugins={pluginScope ? () => setPluginTarget(pluginScope) : undefined}
       addComposerAttachments={addComposerAttachments}
       focusComposer={focusComposer}
       onAddFolder={routeKind === "draft" ? addProject : undefined}
@@ -3785,6 +3792,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 {composerAttachButton && !dictationTakesFooter ? (
                   <div className="me-2">{composerAttachButton}</div>
                 ) : null}
+                {pluginScope && activeThreadId && activeProjectId && (
+                  <ChatPlugins key={pluginScope} open={pluginTarget === pluginScope}
+                    onClose={() => setPluginTarget(null)}
+                    thread={activeThreadId} project={activeProjectId}
+                    insert={text => insertComposerTextAtEndStable(text, { ensureLeadingBoundary: true })} />
+                )}
                 {macDesktop &&
                   activeThreadId &&
                   !backgroundThread &&

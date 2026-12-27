@@ -17,6 +17,13 @@ pub async fn run(stack: &Stack) -> anyhow::Result<()> {
     let activity:serde_json::Value=serde_json::from_str(&snapshot)?;
     ensure!(activity["calls"].is_array() && activity["paused"].is_boolean() && activity["blocks"].is_array(),"Missing plugin controls");
 
+    let list = crate::plugin_scan::send(
+        stack.plugin_channel.clone(), "chat", r#"["fixture","thread","list",""]"#,
+    ).await.map_err(|_| anyhow::anyhow!("Chat plugin service unavailable"))?;
+    let plugins: serde_json::Value = serde_json::from_str(&list)?;
+    ensure!(plugins.as_array().is_some_and(|rows| rows.iter().all(|p|
+        p["selected"] == false && p.get("source").is_none())), "Unexpected chat plugin access");
+
     native_bridge(stack, &cookie, &base).await
 }
 

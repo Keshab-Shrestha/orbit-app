@@ -6,9 +6,15 @@ import { Button } from "../../components/ui/button";
 
 export const viralEndpoint = "https://app.viralexplainers.com/mcp";
 export const composioEndpoint = "https://connect.composio.dev/mcp";
-export const signedProbe = (source: string) => source === viralEndpoint || source === composioEndpoint;
+export const renderEndpoint = "https://mcp.render.com/mcp";
+export const signedProbe = (source: string) => [
+  "https://mcp.linear.app/mcp", "https://mcp.sentry.dev/mcp",
+  viralEndpoint, composioEndpoint, renderEndpoint, "https://mcp.notion.com/mcp",
+  "https://mcp.higgsfield.ai/mcp", "https://mcp.figma.com/mcp",
+].includes(source);
 
 export function PluginAccount({ plugin, onConnected }: { plugin: Plugin; onConnected: () => void }) {
+  const renderKey = plugin.source === renderEndpoint;
   const pendingTest = useRef(false);
   const ready = plugin.enabled && plugin.trusted;
   const [text, report] = useState("Check sign-in before using account tools.");
@@ -86,6 +92,8 @@ export function PluginAccount({ plugin, onConnected }: { plugin: Plugin; onConne
   return (
     <div className="space-y-2 rounded-xl border p-3 text-sm">
       <p className="font-medium">Account · {origin}</p>
+      {renderKey && <p className="text-xs text-muted-foreground">Create a scoped key in Render account settings. Enter it only in the secure Mac prompt, never in chat or the server URL.</p>}
+      {plugin.source === composioEndpoint && <p className="text-xs text-muted-foreground">One Composio connection can reach several apps. Authorize each service separately when requested. Only attach this connector to chats that should have access.</p>}
       <p role="status">{ready || waiting ? text : "Enable and trust this server to sign in."}</p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -94,7 +102,7 @@ export function PluginAccount({ plugin, onConnected }: { plugin: Plugin; onConne
           disabled={!ready && !waiting}
           onClick={() => void invoke(waiting ? "cancel" : "connect")}
         >
-          {waiting ? "Cancel sign-in" : "Sign in with browser"}
+          {waiting ? "Cancel sign-in" : renderKey ? "Save Render API key" : "Sign in with browser"}
         </Button>
         <Button
           size="orbit"

@@ -1,0 +1,269 @@
+import { useEffect, useMemo, useState } from "react";
+import { Search, ChevronRight } from "lucide-react";
+import { useOrbitApi, type Plugin } from "../api";
+import { Button } from "../../components/ui/button";
+import { PluginAccount, composioEndpoint } from "./PluginAccount";
+import { addConnector, catalog, providers, type Listing, type Listings } from "./pluginCatalog";
+
+export function PluginDirectory({
+  query,
+  search,
+  onUse,
+}: {
+  query: string;
+  search: (text: string) => void;
+  onUse?: (plugin: Plugin, name: string) => Promise<void>;
+}) {
+  const { plugins } = useOrbitApi();
+  const [list, setList] = useState<Listings>({});
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"All" | "Claude" | "Codex">("All");
+  const [installed, setInstalled] = useState<readonly Plugin[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [active, setActive] = useState<Listing>();
+  const [limit, setLimit] = useState(16);
+  useEffect(() => {
+    let current = true;
+    const bridge = (
+      window as Window & {
+        __TAURI_INTERNALS__?: { invoke: (name: string, args: object) => Promise<string> };
+      }
+    ).__TAURI_INTERNALS__;
+    async function load() {
+      try {
+        if (!bridge) return;
+        const result = JSON.parse(
+          await bridge.invoke("plugin_account", { action: "catalog", id: "public" }),
+        );
+        if (current && result && typeof result === "object") setList(result);
+      } catch {
+        if (current) setList({});
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    void load();
+    void plugins.list().then(
+      (rows) => {
+        if (current) setInstalled(rows);
+      },
+      () => {
+        if (current) setMessage("Could not check installed plugins.");
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [plugins]);
+  const all = useMemo(() => catalog(list), [list]);
+  const matches = all.filter(
+    (row) =>
+      (filter === "All" || row.from.includes(filter)) &&
+      query
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .every((term) => row.search.includes(term)),
+  );
+  const missing = providers.filter((p) => !list[p]);
+  const sorted = matches.sort((a, b) => Number(!!b.source) - Number(!!a.source));
+  const ready = (row: Listing) =>
+    installed.find((p) => p.kind === "mcp" && p.source === row.source && p.enabled && p.trusted);
+  const selected = active && ready(active);
+
+  async function add(row: Listing) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const plugin = await addConnector(plugins, row.id);
+      setInstalled((prev) => [plugin, ...prev.filter((p) => p.id !== plugin.id)]);
+      setActive(row);
+    } catch {
+      setMessage(
+        "Could not add this connection. Check Installed for a conflicting name or paused server.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function test(plugin: Plugin) {
+    setBusy(true);
+    setMessage("Checking connection…");
+    try {
+      const result = await plugins.test(plugin.id);
+      setMessage(
+        result.status === "ready"
+          ? "Connected · " + result.tools.length + " tools"
+          : (result.detail ?? "Check account permissions."),
+      );
+    } catch {
+      setMessage("Could not check this connection.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const notice = message && (
+    <p role="status" className="text-xs text-muted-foreground">
+      {message}
+    </p>
+  );
+  if (active && selected)
+    return (
+      <section className="space-y-3">
+        <button
+          type="button"
+          className="text-xs underline"
+          onClick={() => {
+            setActive(undefined);
+            setMessage("");
+          }}
+        >
+          Back to plugins
+        </button>
+        <h3 className="font-semibold">
+          {active.name}
+          {selected.source === composioEndpoint && active.id !== "composio" ? " via Composio" : ""}
+        </h3>
+        {active.id === "higgsfield" && (
+          <p className="text-xs text-muted-foreground">
+            Generating images or videos can spend your Higgsfield credits.
+          </p>
+        )}
+        <PluginAccount
+          key={selected.id}
+          plugin={selected}
+          onConnected={() => void test(selected)}
+        />
+        {notice}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="orbit"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void test(selected)}
+          >
+            Test connection
+          </Button>
+          {onUse && (
+            <Button
+              type="button"
+              size="orbit"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onUse(selected, active.name);
+                } catch {
+                  setMessage(
+                    "Could not attach this connector. Check its permissions and try again.",
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Use in chat
+            </Button>
+          )}
+        </div>
+      </section>
+    );
+  return (
+    <section className="space-y-3" aria-label="Plugin directory">
+      <label className="flex items-center gap-2 rounded-xl border bg-background/50 px-3 py-2 focus-within:border-primary">
+        <Search className="size-4 text-muted-foreground" />
+        <input
+          type="search"
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
+          aria-label="Search integrations"
+          placeholder="Search plugins and connectors…"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            setLimit(16);
+          }}
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(["All", ...providers] as const).map((p) => (
+          <Button
+            key={p}
+            type="button"
+            size="orbit"
+            variant={filter === p ? "default" : "outline"}
+            aria-pressed={filter === p}
+            onClick={() => {
+              setFilter(p);
+              setLimit(16);
+            }}
+          >
+            {p}
+          </Button>
+        ))}
+        <span className="ms-auto text-xs text-muted-foreground">
+          {loading
+            ? "Updating…"
+            : missing.length
+              ? "Saved listings · " + missing.join(", ")
+              : "Public catalogs updated"}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Add &amp; trust enables the listed connection. Apps marked Composio share one third-party
+        connector. Authorize each app separately. Access depends on your account.
+      </p>
+      {notice}
+      {!sorted.length && <p className="text-sm">No plugins match this search.</p>}
+      <div className="max-h-[40vh] overflow-y-auto divide-y divide-border/60" key={query + filter}>
+        {sorted.slice(0, limit).map((row) => {
+          const configured = ready(row);
+          return (
+            <div key={row.id} className="flex items-center gap-2 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="break-words text-sm font-medium">{row.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {[
+                    ...row.from,
+                    row.source === composioEndpoint
+                      ? "via Composio"
+                      : row.source
+                        ? new URL(row.source).hostname
+                        : "Provider listing only",
+                  ].join(" · ")}
+                </div>
+              </div>
+              {row.source ? (
+                <Button
+                  type="button"
+                  size="orbit"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => (configured ? setActive(row) : void add(row))}
+                >
+                  {configured
+                    ? row.source === composioEndpoint
+                      ? "Open Composio"
+                      : "Open"
+                    : "Add & trust"}
+                  <ChevronRight className="size-3" />
+                </Button>
+              ) : (
+                <span className="text-xs text-muted-foreground">Unavailable in Orbit</span>
+              )}
+            </div>
+          );
+        })}
+        {sorted.length > limit && (
+          <Button type="button" variant="ghost" size="orbit" onClick={() => setLimit(limit + 32)}>
+            More results · {sorted.length - limit} remaining
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}

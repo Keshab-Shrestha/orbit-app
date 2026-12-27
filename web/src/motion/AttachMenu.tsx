@@ -1,6 +1,6 @@
 import type { ServerProviderSkill } from "@orbit/contracts";
 import { formatProviderSkillDisplayName } from "@orbit/shared/inlineSkills";
-import { AtSign, FolderPlus, Paperclip, Plus, Search, Sparkles } from "lucide-react";
+import { AtSign, FolderPlus, Paperclip, Plus, Puzzle, Search, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "../components/ui/button";
 import {
@@ -15,6 +15,8 @@ import { useVoiceActions } from "../orbit/voice/voiceActions";
 import { searchProviderSkills } from "../providerSkillSearch";
 
 export interface ComposerAddActions {
+  readonly onPlugins?: (() => void) | undefined;
+  readonly allowFiles?: boolean;
   readonly onAddFolder?: (() => void) | undefined;
   readonly skills: readonly ServerProviderSkill[];
   readonly canMention: boolean;
@@ -23,6 +25,8 @@ export interface ComposerAddActions {
 
 export function AttachMenu({
   pick,
+  onPlugins,
+  allowFiles = true,
   onAddFolder,
   skills,
   canMention,
@@ -32,7 +36,7 @@ export function AttachMenu({
 }) {
   const [open, change] = useState(false);
   const available = useMemo(() => searchProviderSkills(skills, ""), [skills]);
-  const hasMenu = !!onAddFolder || canMention || available.length > 0;
+  const hasMenu = !!onPlugins || !!onAddFolder || canMention || available.length > 0;
   const button = (
     <Button
       type="button"
@@ -46,14 +50,30 @@ export function AttachMenu({
     </Button>
   );
   useVoiceActions([
-    {
-      phrases: ["attach a file", "attach files", "attach photo", "attach PDF"],
-      run: () => {
-        change(false);
-        pick();
-        return "Choose files to attach.";
-      },
-    },
+    ...(allowFiles
+      ? [
+          {
+            phrases: ["attach a file", "attach files", "attach photo", "attach PDF"],
+            run: () => {
+              change(false);
+              pick();
+              return "Choose files to attach.";
+            },
+          },
+        ]
+      : []),
+    ...(onPlugins
+      ? [
+          {
+            phrases: ["browse plugins", "chat plugins"],
+            run: () => {
+              change(false);
+              onPlugins();
+              return "Browse chat plugins.";
+            },
+          },
+        ]
+      : []),
     ...(hasMenu
       ? [
           {
@@ -117,10 +137,12 @@ export function AttachMenu({
       >
         <MenuGroup>
           <MenuGroupLabel>Add</MenuGroupLabel>
-          <MenuItem onClick={pick}>
-            <Paperclip aria-hidden /> Attach files
-            <span className="truncate text-xs text-muted-foreground">Photos, PDFs and more</span>
-          </MenuItem>
+          {allowFiles && (
+            <MenuItem onClick={pick}>
+              <Paperclip aria-hidden /> Attach files
+              <span className="truncate text-xs text-muted-foreground">Photos, PDFs and more</span>
+            </MenuItem>
+          )}
           {onAddFolder && (
             <MenuItem onClick={onAddFolder}>
               <FolderPlus aria-hidden /> Add project folder
@@ -133,6 +155,15 @@ export function AttachMenu({
             </MenuItem>
           )}
         </MenuGroup>
+        {onPlugins && (
+          <MenuGroup>
+            <MenuGroupLabel>Plugins</MenuGroupLabel>
+            <MenuItem onClick={onPlugins}>
+              <Puzzle aria-hidden /> Browse plugins
+              <span className="ms-auto text-xs text-muted-foreground">Search and connect</span>
+            </MenuItem>
+          </MenuGroup>
+        )}
         {!!available.length && (
           <MenuGroup>
             <MenuGroupLabel>Skills</MenuGroupLabel>
