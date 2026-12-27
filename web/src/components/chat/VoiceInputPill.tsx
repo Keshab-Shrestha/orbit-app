@@ -2,6 +2,9 @@ import { memo, useEffect, useRef, type ReactNode } from "react";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
 
+export const voiceIconButton =
+  "relative grid shrink-0 place-items-center p-0 [&>svg]:absolute [&>svg]:inset-0 [&>svg]:m-auto! [&>svg]:size-4";
+
 const WAVEFORM_BAR_COUNT = 24;
 const WAVEFORM_BAR_IDS = Array.from({ length: WAVEFORM_BAR_COUNT }, (_, index) => String(index));
 const WAVEFORM_REST_SCALE = 0.2;
@@ -64,7 +67,7 @@ export function VoiceInputPill({
         size === "compact"
           ? // Phones give the capsule its own row so the field's buttons stay together below it.
             "h-7 rounded-md max-sm:order-first max-sm:basis-full sm:h-6"
-          : "h-10 w-full max-w-64 rounded-full px-1.5 sm:h-9",
+          : "h-10 w-full max-w-64 rounded-full p-1 sm:h-9",
         tone === "error"
           ? "bg-destructive/6 text-destructive ring-destructive/24"
           : "bg-muted/48 ring-border",

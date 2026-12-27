@@ -1,3 +1,4 @@
+import { PluginIcon } from "./PluginIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Search, ChevronRight } from "lucide-react";
 import { useOrbitApi, type Plugin } from "../api";
@@ -121,7 +122,8 @@ export function PluginDirectory({
         >
           Back to plugins
         </button>
-        <h3 className="font-semibold">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <PluginIcon service={active.id} />
           {active.name}
           {selected.source === composioEndpoint && active.id !== "composio" ? " via Composio" : ""}
         </h3>
@@ -223,7 +225,8 @@ export function PluginDirectory({
         {sorted.slice(0, limit).map((row) => {
           const configured = ready(row);
           return (
-            <div key={row.id} className="flex items-center gap-2 py-2.5">
+            <div key={row.id} className="flex items-center gap-3 py-2.5">
+              <PluginIcon service={row.id} />
               <div className="min-w-0 flex-1">
                 <div className="break-words text-sm font-medium">{row.name}</div>
                 <div className="text-xs text-muted-foreground">

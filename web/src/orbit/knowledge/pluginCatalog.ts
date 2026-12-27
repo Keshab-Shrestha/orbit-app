@@ -1,17 +1,6 @@
 import snapshot from "./marketplaceNames.json";
-import { composioEndpoint, renderEndpoint, viralEndpoint } from "./PluginAccount";
+import { composioEndpoint, directPlugins as direct } from "@orbit/shared/pluginServices";
 import type { PluginsApi } from "../api";
-
-const direct = new Map([
-  ["render", renderEndpoint],
-  ["higgsfield", "https://mcp.higgsfield.ai/mcp"],
-  ["notion", "https://mcp.notion.com/mcp"],
-  ["figma", "https://mcp.figma.com/mcp"],
-  ["linear", "https://mcp.linear.app/mcp"],
-  ["sentry", "https://mcp.sentry.dev/mcp"],
-  ["viral-explainers", viralEndpoint],
-  ["composio", composioEndpoint],
-]);
 
 const shared = new Set(
   `google-drive google-calendar google-meet gmail slack canva google-sheets google-docs

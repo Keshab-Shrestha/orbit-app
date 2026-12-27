@@ -5,7 +5,7 @@ import { useEffect, useState, type PointerEvent, type ReactElement } from "react
 import type { HoldHandlers } from "../../orbit/voice/useHoldToTalk";
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { SpeechGlow } from "../../motion/OrbitMotion";
-import { VoiceInputPill, VoiceWaveform } from "./VoiceInputPill";
+import { voiceIconButton, VoiceInputPill, VoiceWaveform } from "./VoiceInputPill";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -173,9 +173,9 @@ export function ComposerSpeechRecordingPill(props: {
           aria-label="Cancel voice input"
           onPointerDown={keepFocus}
           onClick={props.onCancel}
-          className="shrink-0"
+          className={voiceIconButton}
         >
-          <XIcon />
+          <XIcon className="size-4" />
         </Button>
       </ShortcutTooltip>
       <div
@@ -221,7 +221,7 @@ export function ComposerSpeechRecordingPill(props: {
             aria-label="Finish voice input"
             onPointerDown={keepFocus}
             onClick={props.onStop}
-            className="inline-flex shrink-0 items-center justify-center p-0"
+            className={voiceIconButton}
           >
             <CheckIcon className="size-4" />
           </Button>

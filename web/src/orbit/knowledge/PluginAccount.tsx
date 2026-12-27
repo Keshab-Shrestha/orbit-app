@@ -4,14 +4,11 @@ import { useConfirmedAction } from "../voice/useConfirmedShortcut";
 import { useVoiceActions } from "../voice/voiceActions";
 import { Button } from "../../components/ui/button";
 
-export const viralEndpoint = "https://app.viralexplainers.com/mcp";
-export const composioEndpoint = "https://connect.composio.dev/mcp";
-export const renderEndpoint = "https://mcp.render.com/mcp";
-export const signedProbe = (source: string) => [
-  "https://mcp.linear.app/mcp", "https://mcp.sentry.dev/mcp",
-  viralEndpoint, composioEndpoint, renderEndpoint, "https://mcp.notion.com/mcp",
-  "https://mcp.higgsfield.ai/mcp", "https://mcp.figma.com/mcp",
-].includes(source);
+import { composioEndpoint, directPlugins, renderEndpoint } from "@orbit/shared/pluginServices";
+export { viralEndpoint, composioEndpoint, renderEndpoint } from "@orbit/shared/pluginServices";
+
+const signedEndpoints = new Set(directPlugins.values());
+export const signedProbe = (source: string) => signedEndpoints.has(source);
 
 export function PluginAccount({ plugin, onConnected }: { plugin: Plugin; onConnected: () => void }) {
   const renderKey = plugin.source === renderEndpoint;

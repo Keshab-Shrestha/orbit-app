@@ -1,3 +1,4 @@
+import { pluginService } from "@orbit/shared/pluginServices";
 import { sendComputerCommand } from "../computer/ComputerClient.ts";
 import type { OrbitPluginEntry } from "./OrbitPlugins.ts";
 
@@ -47,7 +48,12 @@ export function createChatGrants(load = liveServers) {
     if (grants.size) scopes.set(scope, grants);
     else scopes.delete(scope);
     return JSON.stringify(
-      servers.map((p) => ({ id: p.id, name: p.name, selected: grants.has(p.id) })),
+      servers.map((p) => ({
+        id: p.id,
+        name: p.name,
+        service: pluginService(p.source),
+        selected: grants.has(p.id),
+      })),
     );
   }
   return { selected, manage, clear: () => scopes.clear() };

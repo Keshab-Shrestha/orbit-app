@@ -1,21 +1,12 @@
+import { pluginService } from "@orbit/shared/pluginServices";
+import { PluginIcon } from "./PluginIcon";
 import { PluginVersion } from "./PluginVersion";
 import { PluginAccount, signedProbe } from "./PluginAccount";
 import { PluginAccess } from "./PluginAccess";
 import { macDesktop } from "../../lib/macDefaults";
 import { openActivity } from "../overview/activity";
 import { useVoiceActions } from "../voice/voiceActions";
-import {
-  Activity,
-  Blocks,
-  ChevronDown,
-  Clapperboard,
-  Cloud,
-  ShieldCheck,
-  ShieldAlert,
-  Terminal,
-  UsersRound,
-  Wrench,
-} from "lucide-react";
+import { Activity, ChevronDown, ShieldCheck, ShieldAlert, UsersRound, Wrench } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useConfirmedAction } from "../voice/useConfirmedShortcut";
 import { useId, useRef, useState } from "react";
@@ -102,13 +93,6 @@ export function ServerCard({
     : plugin.tools;
   const remote = isUrlSource(plugin.source);
   const host = remote && URL.canParse(plugin.source) ? new URL(plugin.source).host : "";
-  const Icon = !remote
-    ? Terminal
-    : host === "connect.composio.dev"
-      ? Blocks
-      : host === "app.viralexplainers.com"
-        ? Clapperboard
-        : Cloud;
   const TrustIcon = plugin.trusted ? ShieldCheck : ShieldAlert;
   const agents = plugin.agentIds.length;
   const showActivity = () => {
@@ -183,9 +167,7 @@ export function ServerCard({
     <Card className="@container flex min-w-0 flex-col gap-3" data-plugin-status={plugin.status}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--orbit-chat-gold,var(--orbit-accent))]/20 bg-[var(--orbit-chat-gold,var(--orbit-accent))]/10 text-[var(--orbit-chat-gold,var(--orbit-accent))]">
-            <Icon aria-hidden className="size-5" />
-          </span>
+          <PluginIcon service={pluginService(plugin.source)} size="large" />
           <div className="min-w-0">
             <h3 className="text-sm font-semibold leading-snug [overflow-wrap:anywhere]">
               {plugin.name}

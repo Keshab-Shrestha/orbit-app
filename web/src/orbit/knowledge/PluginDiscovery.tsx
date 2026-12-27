@@ -1,3 +1,5 @@
+import { pluginService } from "@orbit/shared/pluginServices";
+import { PluginIcon } from "./PluginIcon";
 import { PluginDirectory } from "./PluginDirectory";
 import { composioEndpoint } from "./PluginAccount";
 import { catalog } from "./pluginCatalog";
@@ -205,6 +207,7 @@ export function PluginDiscovery({
           key={r.provider + i}
           className="flex flex-wrap items-center justify-between gap-2 text-sm"
         >
+          <PluginIcon service={r.source ? pluginService(r.source) : "mcp"} size="small" />
           <span>
             {i + 1}. {r.name} · {r.provider}
           </span>
@@ -235,7 +238,10 @@ export function PluginDiscovery({
                     className="flex max-w-md flex-col gap-2 rounded-xl border bg-card p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-semibold">{name}</h3>
+                      <h3 className="flex items-center gap-2 font-semibold">
+                        <PluginIcon service={pluginService(source)} />
+                        {name}
+                      </h3>
                       <span className="text-xs text-muted-foreground">
                         {source.startsWith("https") ? "Remote" : "Local"}
                       </span>

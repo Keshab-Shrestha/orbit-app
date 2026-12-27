@@ -1,3 +1,4 @@
+import { PluginIcon } from "../../orbit/knowledge/PluginIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
@@ -5,7 +6,7 @@ import { Dialog } from "../../orbit/knowledge/Dialog";
 import { PluginDirectory } from "../../orbit/knowledge/PluginDirectory";
 import { composioEndpoint } from "../../orbit/knowledge/PluginAccount";
 
-type Server = { id: string; name: string; selected: boolean };
+type Server = { id: string; name: string; service?: string; selected: boolean };
 type Approval = {
   id: string;
   thread: string;
@@ -162,6 +163,7 @@ export function ChatPlugins({
                     <span className="grid size-4 shrink-0 place-items-center rounded border border-border">
                       {p.selected && <Check className="size-3 text-[var(--orbit-chat-gold)]" />}
                     </span>
+                    <PluginIcon service={p.service} size="small" />
                     <span className="truncate">{p.name}</span>
                   </button>
                   {p.selected && (
@@ -201,6 +203,7 @@ export function ChatPlugins({
           role="status"
           className="absolute bottom-full left-0 z-20 flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg"
         >
+          <PluginIcon service={servers.find((p) => p.id === row.plugin)?.service} size="small" />
           <span className="break-all">
             {servers.find((p) => p.id === row.plugin)?.name ?? "Plugin"} · {row.tool}
           </span>

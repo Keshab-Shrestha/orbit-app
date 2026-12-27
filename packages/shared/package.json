@@ -551,6 +551,10 @@
       "types": "./src/inlineSkills.ts",
       "import": "./src/inlineSkills.ts"
     },
+    "./pluginServices": {
+      "types": "./src/pluginServices.ts",
+      "import": "./src/pluginServices.ts"
+    },
     "./mcpApp": {
       "types": "./src/mcpApp.ts",
       "import": "./src/mcpApp.ts"

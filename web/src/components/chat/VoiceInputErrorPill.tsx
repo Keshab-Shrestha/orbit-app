@@ -4,7 +4,7 @@ import { CircleAlertIcon, XIcon } from "lucide-react";
 
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { VoiceInputPill } from "./VoiceInputPill";
+import { voiceIconButton, VoiceInputPill } from "./VoiceInputPill";
 
 const VOICE_ERROR_LABELS: Record<string, string> = {
   [MICROPHONE_PERMISSION_ERROR]: "Mic blocked",
@@ -70,9 +70,9 @@ export function VoiceInputErrorPill(props: {
               aria-label="Dismiss voice input error"
               onPointerDown={(event) => event.preventDefault()}
               onClick={props.onDismiss}
-              className="shrink-0"
+              className={voiceIconButton}
             >
-              <XIcon />
+              <XIcon className="size-4" />
             </Button>
           }
         />

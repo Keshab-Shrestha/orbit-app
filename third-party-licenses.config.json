@@ -1,6 +1,20 @@
 {
   "customNotices": [
     {
+      "name": "Composio toolkit icons",
+      "bundles": ["desktop", "web"],
+      "license": "MIT",
+      "sourceUrl": "https://github.com/ComposioHQ/logo-cdn/tree/7b63c499f75b4d447b29ed3da885e56ed50f5ee5",
+      "noticeFile": "third-party-licenses/composio-icons/LICENSE"
+    },
+    {
+      "name": "Simple Icons · Model Context Protocol",
+      "bundles": ["desktop", "web"],
+      "license": "CC0-1.0",
+      "sourceUrl": "https://github.com/simple-icons/simple-icons/blob/16.39.0/icons/modelcontextprotocol.svg",
+      "noticeFile": "third-party-licenses/simple-icons/LICENSE"
+    },
+    {
       "name": "EasyUI chat components",
       "bundles": ["desktop", "web"],
       "license": "MIT",
