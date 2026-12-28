@@ -1,3 +1,4 @@
+import { LibraryItems, useLibraryRail } from "../nav/LibraryItems";
 import { useVoiceActions } from "../voice/voiceActions";
 import { FileText, ImageIcon, PanelsTopLeft } from "lucide-react";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ const DESCRIPTION = "Small pages that an agent builds for you. Each runs in a lo
 
 /** The Artifacts page (ADR-076, ADR-078). An agent creates and changes an artifact at once; the owner can go back to an older version. The owner approves a removal here. An artifact opens in a right panel with Preview and Code. */
 export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs?: ReactNode } = {}) {
+  const rail=useLibraryRail();
   const api = useOrbitApi();
   const load = useCallback((client: typeof api) => Promise.all([client.apps.list(), client.apps.proposals.list()]), []);
   const query = useOrbitQuery(["apps"], load);
@@ -71,6 +73,23 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
 
   return (
     <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id} tabs={tabs}>
+      {rail&&<LibraryItems label="Artifacts" items={apps} active={open?.id} pick={openApp}
+        disabled={busy!==null} detail={app=>"v"+app.version}
+        icon={app=>{const Icon=artifactIcons[app.kind];return <Icon aria-hidden/>}}/>}
+      {open ? (
+        <ArtifactPanel
+          key={open.id}
+          inline={rail}
+          app={open}
+          api={api}
+          onClose={() => setOpen(null)}
+          onChanged={query.reload}
+          onRemoved={(removed) => {
+            setOpen(null);
+            show({ text: `${removed.name} was removed.` });
+          }}
+        />
+      ) : null}
       {proposals.length > 0 ? (
         <Section title={`Waiting for you (${proposals.length})`}>
           <ul className="flex flex-col gap-3">
@@ -88,7 +107,7 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
           </ul>
         </Section>
       ) : null}
-      <Section title={`Artifacts (${apps.length})`}>
+      {(!rail || !open) && <Section title={`Artifacts (${apps.length})`}>
         {apps.length === 0 ? (
           <EmptyState title="No artifacts yet" description="Try a weekly habit tracker with a daily checklist and a progress chart. Review the prompt before sending."
             action={
@@ -124,19 +143,7 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
             })}
           </ul>
         )}
-      </Section>
-      {open ? (
-        <ArtifactPanel
-          app={open}
-          api={api}
-          onClose={() => setOpen(null)}
-          onChanged={query.reload}
-          onRemoved={(removed) => {
-            setOpen(null);
-            show({ text: `${removed.name} was removed.` });
-          }}
-        />
-      ) : null}
+      </Section>}
       {toast}
     </OrbitPage>
   );

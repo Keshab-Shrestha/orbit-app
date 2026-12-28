@@ -2,7 +2,7 @@
 import { isAppModalPage, isSidebarUtilityPage } from "../../components/sidebar/mainAppLocation";
 
 /** Shared responsive width used by the rail and its neighbouring panes. */
-export const ORBIT_RAIL_WIDTH = "var(--orbit-nav-width, 3.25rem)";
+export const ORBIT_RAIL_WIDTH = "var(--orbit-nav-width, 2.5rem)";
 
 /** True when `pathname` is the page `href` or a child of it ("/settings/general" is in "/settings"). */
 export function isRailPathActive(pathname: string, href: string): boolean {
@@ -10,6 +10,7 @@ export function isRailPathActive(pathname: string, href: string): boolean {
 }
 
 const LIST_PAGES: Readonly<Record<string, string>> = {
+  "/orbit/agents": "Agents",
   "/orbit/automations": "Automations",
   "/orbit/library": "Library",
   "/orbit/memory": "Memory",

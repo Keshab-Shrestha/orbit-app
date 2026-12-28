@@ -11,20 +11,35 @@ export interface NewTaskDialogProps {
   readonly agents: ReadonlyArray<Agent>;
   /** The agent the task starts with. */
   readonly presetAgentId?: string;
+  readonly handoff?: { from: string; title: string; id: string } | null;
   readonly onCreate: (input: NewTask) => Promise<void>;
   readonly onClose: () => void;
 }
 
 /** What to do, who does it, and labels. The task starts in Queued. */
-export function NewTaskDialog({ agents, presetAgentId, onCreate, onClose }: NewTaskDialogProps) {
-  const [title, setTitle] = useState("");
-  const [detail, setDetail] = useState("");
+export function NewTaskDialog({
+  agents,
+  presetAgentId,
+  handoff,
+  onCreate,
+  onClose,
+}: NewTaskDialogProps) {
+  const [title, setTitle] = useState(handoff ? ("Follow up · " + handoff.title).slice(0, 200) : "");
+  const [detail, setDetail] = useState(
+    handoff
+      ? `Handoff from ${handoff.from}
+Completed task · ${handoff.title}
+Task ID · ${handoff.id}
+
+`
+      : "",
+  );
   const machine = usePrimaryEnvironmentId();
   const [agentId, setAgentId] = useState(() => {
     const preferred = readMacDefault("agent", machine);
     return presetAgentId ?? agents.find((agent) => agent.id === preferred)?.id ?? "";
   });
-  const [labels, setLabels] = useState("");
+  const [labels, setLabels] = useState(handoff ? "handoff" : "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const valid = title.trim() !== "" && (!agentId || agents.some((a) => a.id === agentId));

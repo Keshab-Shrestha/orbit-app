@@ -1,4 +1,3 @@
-import { Popover, PopoverTrigger, PopoverPopup } from "./ui/popover";
 import {
   hasUnseenCompletion,
   resolveSidebarThreadStatus,
@@ -1050,16 +1049,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : EMPTY_THREADS;
   const quickThreads = macDesktop ? quickChats(listedThreads, primaryEnvironmentId) : [];
   const quickIds = new Set(quickThreads.map(threadShellKey));
-  const [statusView, setStatusView] = useLocalStorage(
-    "orbit:chat-status-view",
-    true,
-    Schema.Boolean,
-  );
-  const [closedShelves, setClosedShelves] = useLocalStorage(
-    "orbit:status-closed",
-    [] as string[],
-    Schema.Array(Schema.String),
-  );
   const [quickExpanded, setQuickExpanded] = useLocalStorage(
     "orbit:quick-expanded",
     true,
@@ -1225,13 +1214,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setCollapsedProjectList((list) =>
       list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key],
     );
-  const byStatus = macDesktop && statusView;
   const visits = useUiStateStore((s) => (macDesktop ? s.threadLastVisitedAtById : undefined));
-  const [groupKeys, setGroupKeys] = useLocalStorage(
-    "orbit:chat-group-projects",
-    [] as readonly string[],
-    Schema.Array(Schema.String),
-  );
   const attentionKeys = new Set<string>();
   const busyKeys = new Set<string>();
   let completions = 0;
@@ -1263,7 +1246,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const key = `${thread.environmentId}:${thread.projectId}` as const;
     const project = projectByKey.get(key);
     if (!project || isScratchProject(project, serverConfigs.get(thread.environmentId)?.scratchWorkspaceRoot)) {
-      return { key: "scratch", label: "Chats", isScratch: true };
+      return { key: "scratch", label: "No project", isScratch: true };
     }
     return { key, label: projectDisplayNameByKey.get(key) ?? "Project", isScratch: false };
   });
@@ -2983,50 +2966,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {macDesktop && <PressureAlert/>}
             {macDesktop && !isSearchingThreads && (
               <div className="orbit-sidebar-switch">
-                <button type="button" aria-pressed={statusView} onClick={() => setStatusView(true)}>
-                  Status
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!statusView}
-                  onClick={() => setStatusView(false)}
-                >
-                  Projects
-                </button>
-                {byStatus && projectRowGroups.some((g) => !g.isScratch) && (
-                  <Popover>
-                    <PopoverTrigger title="Choose groups" aria-label="Choose project groups">
-                      <FolderIcon className="size-3.5" />
-                    </PopoverTrigger>
-                    <PopoverPopup
-                      side="bottom"
-                      className="grid max-h-[60vh] w-60 gap-2 overflow-auto p-3 text-xs"
-                    >
-                      <strong>Groups</strong>
-                      <p className="text-muted-foreground">
-                        Keep idle chats from selected projects together above Working.
-                      </p>
-                      {projectRowGroups
-                        .filter((g) => !g.isScratch)
-                        .map((g) => (
-                          <label key={g.key} className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={groupKeys.includes(g.key)}
-                              onChange={() =>
-                                setGroupKeys((keys) =>
-                                  keys.includes(g.key)
-                                    ? keys.filter((k) => k !== g.key)
-                                    : [...keys, g.key],
-                                )
-                              }
-                            />
-                            <span className="truncate">{g.label}</span>
-                          </label>
-                        ))}
-                    </PopoverPopup>
-                  </Popover>
-                )}
+                <span className="mr-auto truncate px-1 text-xs text-muted-foreground" aria-live="polite">
+                  {[attentionKeys.size ? attentionKeys.size+" waiting" : "",busyKeys.size ? busyKeys.size+" working" : ""].filter(Boolean).join(" · ") || "Conversations"}
+                </span>
                 <GitHubCalendar control />
               </div>
             )}
@@ -3313,66 +3255,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           onDraftContextMenu={handleDraftContextMenu}
                         />,
                       ];
-                      const prioritized = new Set<string>();
-                      const addShelf = (
-                        name: string,
-                        list: readonly EnvironmentThreadShell[],
-                        section: SidebarSection | ((t: EnvironmentThreadShell) => SidebarSection),
-                        key = name,
-                      ) => {
-                        if (!list.length) return;
-                        const expanded = !closedShelves.includes(key);
-                        items.push(
-                          <li className="list-none mt-2" key={"orbit-section-" + key}>
-                            <CollapsibleSectionHeader
-                              data-sidebar-row={"status:" + key}
-                              expanded={expanded}
-                              onClick={() =>
-                                setClosedShelves((old) =>
-                                  expanded ? [...old, key] : old.filter((k) => k !== key),
-                                )
-                              }
-                              accessory={
-                                <span className="font-normal tabular-nums">{list.length}</span>
-                              }
-                            >
-                              {name}
-                            </CollapsibleSectionHeader>
-                          </li>,
-                        );
-                        if (expanded)
-                          for (const thread of list)
-                            items.push(
-                              renderThreadRow(
-                                thread,
-                                typeof section === "string" ? section : section(thread),
-                              ),
-                            );
-                      };
-                      if (byStatus) {
-                        const needs = [
-                          ...pinnedThreads,
-                          ...activeThreads,
-                          ...workingThreads,
-                          ...settledThreads,
-                          ...quickThreads,
-                          ...telegramThreads,
-                        ].filter((t) => {
-                          const key = threadShellKey(t);
-                          if (!attentionKeys.has(key) || prioritized.has(key)) return false;
-                          prioritized.add(key);
-                          return true;
-                        });
-                        addShelf(
-                          "Needs you",
-                          needs,
-                          (t) => sectionByThreadKey.get(threadShellKey(t)) ?? "active",
-                        );
-                      }
                       if (macDesktop) {
-                        const quick = quickThreads.filter(
-                          (t) => !prioritized.has(threadShellKey(t)),
-                        );
+                        const quick = quickThreads;
                         items.push(
                           <li className="list-none" key="quick-chat">
                             <div className="mx-0.5 flex h-8 items-center">
@@ -3406,13 +3290,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       }
                       for (const item of sidebarListItems) {
                         if (item.kind === "thread") {
-                          // Day groups draw active rows in their own place below.
-                          if (
-                            item.section === "active" ||
-                            prioritized.has(item.key) ||
-                            (byStatus && item.section === "pinned")
-                          )
-                            continue;
+                          if (item.section === "active") continue;
                           items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                           continue;
                         }
@@ -3426,33 +3304,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               isDropTarget={dragTargetSection === "active"}
                             />,
                           );
-                          if (byStatus) {
-                            for (const group of projectRowGroups) {
-                              if (group.isScratch || !groupKeys.includes(group.key)) continue;
-                              const members = group.threads.filter(
-                                (t) =>
-                                  !prioritized.has(threadShellKey(t)) &&
-                                  !busyKeys.has(threadShellKey(t)),
-                              );
-                              for (const thread of members) prioritized.add(threadShellKey(thread));
-                              addShelf(group.label, members, "active", "project:" + group.key);
-                            }
-                            const list = activeThreads.filter(
-                              (t) => !prioritized.has(threadShellKey(t)),
-                            );
-                            addShelf(
-                              "Working",
-                              list.filter((t) => busyKeys.has(threadShellKey(t))),
-                              "active",
-                            );
-                            addShelf(
-                              "Idle",
-                              list.filter((t) => !busyKeys.has(threadShellKey(t))),
-                              "active",
-                            );
-                            continue;
-                          }
                           for (const group of projectRowGroups) {
+                            const waiting=group.threads.filter(t=>attentionKeys.has(threadShellKey(t))).length;
+                            const running=group.threads.filter(t=>busyKeys.has(threadShellKey(t))).length;
                             items.push(
                               <li
                                 key={`project:${group.key}`}
@@ -3475,6 +3329,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   <FolderIcon aria-hidden="true" className="size-3 shrink-0" />
                                   <span className="min-w-0 flex-1 truncate">{group.label}</span>
                                 </button>
+                                {waiting>0 && <span className="orbit-project-waiting" title={waiting+" waiting for input"} aria-label={waiting+" waiting for input"}>{waiting}</span>}
+                                {running>0 && <span className="orbit-project-running" title={running+" working"} aria-label={running+" working"}/>}
                                 <span className="shrink-0 tabular-nums">{group.threads.length}</span>
                                 {group.isScratch || group.threads[0] === undefined ? null : (
                                   <button
@@ -3492,8 +3348,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 )}
                               </li>,
                             );
-                            if (collapsedProjects.has(group.key)) continue;
                             for (const thread of group.threads) {
+                              if (collapsedProjects.has(group.key)) continue;
                               items.push(renderThreadRow(thread, "active"));
                             }
                           }
@@ -3512,12 +3368,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             );
                             break;
                           case "pinned-divider":
-                            if (byStatus)
-                              addShelf(
-                                "Favorites",
-                                pinnedThreads.filter((t) => !prioritized.has(threadShellKey(t))),
-                                "pinned",
-                              );
                             items.push(
                               <SidebarDragBoundary
                                 key="pinned-divider"
@@ -3607,11 +3457,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             busy={telegram.busy}
                             problem={telegram.problem}
                             run={telegram.run}
-                            threads={
-                              byStatus
-                                ? telegramThreads.filter((t) => !prioritized.has(threadShellKey(t)))
-                                : telegramThreads
-                            }
+                            threads={telegramThreads}
                             renderThreadRow={(thread) => renderThreadRow(thread, "active")}
                           />,
                         );

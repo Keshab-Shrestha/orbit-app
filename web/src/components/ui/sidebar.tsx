@@ -126,7 +126,10 @@ function readStoredSidebarOpen(storageKey: string | undefined): boolean | null {
 function moveFocusOutOfCollapsingSidebar() {
   const conversations = document.activeElement?.closest(".orbit-conversations");
   if (conversations) {
-    conversations.closest(".orbit-side-by-side")?.querySelector<HTMLElement>('.orbit-switch-page, .orbit-navigation [aria-current="page"]')?.focus({ preventScroll: true });
+    const rail = conversations.closest(".orbit-side-by-side");
+    const target = rail?.querySelector<HTMLElement>('.orbit-navigation [aria-current="page"]')
+      ?? rail?.querySelector<HTMLElement>(".orbit-find-page");
+    target?.focus({ preventScroll: true });
     return;
   }
   const sidebar = document.activeElement?.closest<HTMLElement>(
@@ -258,6 +261,7 @@ function SidebarProvider({
           className,
         )}
         data-sidebar-state={state}
+        data-sidebar-mode={isMobile ? undefined : open ? "extended" : "compact"}
         data-slot="sidebar-wrapper"
         style={
           {

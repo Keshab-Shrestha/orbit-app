@@ -1,3 +1,4 @@
+import { LibraryItems, useLibraryRail } from "../nav/LibraryItems";
 import { beginOperation } from "../setup/operations";
 import { useVoiceActions } from "../voice/voiceActions";
 import { useConfirmedAction } from "../voice/useConfirmedShortcut";
@@ -114,6 +115,7 @@ export function SharedSkills({ skills, match, refresh, usage, unavailable }: {
   usage: ReadonlyMap<string, readonly TaskRun[]>;
   unavailable: boolean;
 }) {
+  const rail=useLibraryRail();
   const [term, setTerm] = useState("");
   const [selected, select] = useState(match);
   const shared = skills.filter((s) => s.id.startsWith("user:"));
@@ -152,7 +154,8 @@ export function SharedSkills({ skills, match, refresh, usage, unavailable }: {
         <details className="text-sm"><summary className="cursor-pointer">How shared skills are assigned</summary><p className="text-sm">Orbit uses each agent’s <code>soul.md</code> to assign all matching shared skills and skip duplicates. Tasks load manual skills first, then the strongest matches that fit. Shared files stay read-only.</p></details>
         <HermesFolders key={JSON.stringify(shared.map((s) => s.id))} skills={shared} />
       </section>
-      <div className="grid gap-(--section-gap) rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) md:grid-cols-[minmax(12rem,30%)_minmax(0,1fr)]">
+      <div className={`grid gap-(--section-gap) rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) ${rail?"grid-cols-1":"md:grid-cols-[minmax(12rem,30%)_minmax(0,1fr)]"}`}>
+        {rail?<LibraryItems label="Shared skills" items={visible} active={picked?.id} search={{value:term,set:setTerm}} pick={s=>select(s.id)} detail={s=>s.name!==s.id.slice(5)?s.id.slice(5):null}/>:
         <div className={`min-w-0 space-y-2 md:block ${selected && picked ? "hidden" : ""}`}>
           <TextInput type="search" aria-label="Search shared skills" placeholder="Search shared skills" value={term} onChange={(e) => setTerm(e.target.value)} />
           <ul aria-label="Shared skills" className="max-h-[50vh] space-y-1 overflow-auto">
@@ -166,7 +169,7 @@ export function SharedSkills({ skills, match, refresh, usage, unavailable }: {
               </li>
             ))}
           </ul>
-        </div>
+        </div>}
         {picked ? (
           <article className={`min-w-0 space-y-3 md:block ${selected ? "" : "hidden"}`}>
             <button type="button" className="text-sm underline md:hidden" onClick={() => select(undefined)}>← Shared skills</button>

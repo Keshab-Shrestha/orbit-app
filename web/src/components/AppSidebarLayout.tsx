@@ -34,7 +34,7 @@ import {
   removeLocalStorageItem,
   setLocalStorageItem,
 } from "../hooks/useLocalStorage";
-import { RAIL_EXPANDED_WIDTH, RAIL_WIDTH, useRailExpanded } from "../orbit/nav/railExpanded";
+import { RAIL_WIDTH } from "../orbit/nav/sidebarModes";
 import {
   isRichTextBoldShortcut,
   resolveShortcutCommand,
@@ -354,7 +354,7 @@ function SidebarControl({
     // A hidden pane would still save the toggle, so the shortcut does nothing without one.
     if (!showSidebar || !paneAllowed) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.isComposing) return;
       if (
         event.target instanceof HTMLElement &&
         event.target.closest("[data-keybinding-capture]")
@@ -370,11 +370,8 @@ function SidebarControl({
         // the toggle stays available everywhere else.
         return;
       }
-      if (
-        resolveShortcutCommand(event, keybindings, { context: { usagePageOpen } }) !==
-        "sidebar.toggle"
-      )
-        return;
+      const shortcut = resolveShortcutCommand(event, keybindings, { context: { usagePageOpen } });
+      if (shortcut !== "sidebar.toggle") return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -397,7 +394,6 @@ function SidebarControl({
     () => (node: HTMLDivElement | null) =>
       node === null ? undefined : registerAppShellCommands(router, node),
   );
-
   return <div ref={appShellCommandsRef} data-sidebar-control="" hidden />;
 }
 
@@ -424,15 +420,16 @@ export function AppSidebarLayout({
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
   const [brandWidth, setBrandWidth] = useState(0);
   const sheet = useMediaQuery("(max-width: 767px)");
-  const railWidth = useRailExpanded().expanded ? RAIL_EXPANDED_WIDTH : RAIL_WIDTH;
-  const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth);
+  const railWidth = sheet ? 52 : RAIL_WIDTH;
+  const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth) + railWidth;
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
   const shownSidebarWidth = clampThreadSidebarWidth(
-    sidebarWidth,
+    sidebarWidth + railWidth,
     sidebarMinimumWidth,
     sidebarMaximumWidth,
   );
-  const saveSidebarWidth = (width: number) => {
+  const saveSidebarWidth = (total: number) => {
+    const width = total - railWidth;
     try {
       setLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, width, Schema.Finite);
     } catch (error) {
@@ -494,8 +491,8 @@ export function AppSidebarLayout({
         data-phone-shell={phone ? "" : undefined}
         data-keyboard-open={phone && keyboardOpen ? "" : undefined}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
-        defaultOpen={false}
-        storageKey="chat_thread_sidebar_open"
+        defaultOpen
+        storageKey="orbit.sidebar.extended.v1"
         suppressed={!paneAllowed}
         style={sidebarProviderStyle}
       >

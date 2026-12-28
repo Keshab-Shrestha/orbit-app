@@ -1,3 +1,5 @@
+import { SpecialistRail, DeliverySettings } from "../helpers/SpecialistRail";
+import { useDeliveryRoutes } from "../helpers/deliveryRoutes";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useAliases } from "../voice/agentAliases";
 import { AgentAliasField } from "../voice/AgentAliasField";
@@ -50,6 +52,8 @@ export function AgentsPage() {
   const team = useOrbitQuery(["agents", "tasks", "routines", "skills"], loadTeam);
 
   const environment = usePrimaryEnvironmentId();
+  const routes = useDeliveryRoutes(environment);
+  const [handoff, setHandoff] = useState<{ from: string; title: string; id: string } | null>(null);
   const { aliases } = useAliases(environment);
   const agents: ReadonlyArray<Agent> = team.data?.agents ?? [];
   // ADR-181 (S5c). What the CEO made at once, with a Remove button for each.
@@ -101,28 +105,49 @@ export function AgentsPage() {
     {
       phrases: ["show available agents"],
       run: () => {
-        const available = agents.filter(a => a.status === "idle" && loads.get(a.id)?.state === "available");
-        return "Available agents. " + (available.map(a => a.name).join(", ") || "None");
+        const available = agents.filter(
+          (a) => a.status === "idle" && loads.get(a.id)?.state === "available",
+        );
+        return "Available agents. " + (available.map((a) => a.name).join(", ") || "None");
       },
     },
     { phrases: ["show live team"], run: () => "Live team. " + agents.length + " agents." },
-    ...agents.map(agent => ({
-      phrases: ["open agent " + agent.name, "show " + agent.name,
-        ...(aliases.has(agent.id) ? ["open agent " + aliases.get(agent.id)] : [])],
-      run: () => { setPicked(agent.id); return agent.name + ". " + agent.role; },
+    ...agents.map((agent) => ({
+      phrases: [
+        "open agent " + agent.name,
+        "show " + agent.name,
+        ...(aliases.has(agent.id) ? ["open agent " + aliases.get(agent.id)] : []),
+      ],
+      run: () => {
+        setPicked(agent.id);
+        return agent.name + ". " + agent.role;
+      },
     })),
-    { phrases: ["list agents"], run: () => agents.map(agent => agent.name).join(", ") || "No agents loaded." },
+    {
+      phrases: ["list agents"],
+      run: () => agents.map((agent) => agent.name).join(", ") || "No agents loaded.",
+    },
   ]);
 
   const create = async (values: NewAgentValues) => {
     const made = await api.agents.create(newAgentFromValues(values));
+    if (values.stage) routes.save(made.id, values.stage, "");
     setPicked(made.id);
   };
 
   const detailPanel = (selected: Agent) => (
     <AgentDetail
       key={selected.id}
-      profile={macDesktop?<AgentProfile key={selected.id} agent={selected} agents={agents} tasks={team.data?.tasks??NO_TASKS}/>:undefined}
+      profile={
+        macDesktop ? (
+          <AgentProfile
+            key={selected.id}
+            agent={selected}
+            agents={agents}
+            tasks={team.data?.tasks ?? NO_TASKS}
+          />
+        ) : undefined
+      }
       agent={selected}
       agents={agents}
       versions={detail.data?.versions ?? []}
@@ -139,7 +164,9 @@ export function AgentsPage() {
         if (Object.keys(patch).length > 0) await api.agents.update(selected.id, patch);
       }}
       onGiveTask={() => setTaskFor(selected.id)}
-      onChat={() => void navigate({ href: `/new?prompt=${encodeURIComponent(agentMentionPrompt(selected))}` })}
+      onChat={() =>
+        void navigate({ href: `/new?prompt=${encodeURIComponent(agentMentionPrompt(selected))}` })
+      }
       onSetManager={(managerId) => run(() => api.helpers.setReportsTo(selected.id, managerId))}
       onDelete={() => {
         setPicked(null);
@@ -150,14 +177,20 @@ export function AgentsPage() {
 
   const body = () => {
     if (team.status === "loading") return <Skeleton />;
-    if (team.status === "error") return <ErrorLine onRetry={team.reload}>{team.error.message}</ErrorLine>;
+    if (team.status === "error")
+      return <ErrorLine onRetry={team.reload}>{team.error.message}</ErrorLine>;
     if (agents.length === 0) {
       return (
         <EmptyState
           motif="team"
           title="Create your first agent"
           description="Give your agent a role and choose the tools it can use."
-          action={<Button size="orbit" onClick={() => setCreating(true)}><Plus aria-hidden />New agent</Button>}
+          action={
+            <Button size="orbit" onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              New agent
+            </Button>
+          }
         />
       );
     }
@@ -179,19 +212,50 @@ export function AgentsPage() {
       description={meta.description}
       pageId={meta.id}
       width="wide"
-      toolbar={agents.length > 0 && (
-        <Button size="orbit" variant="default" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" />
-          New agent
-        </Button>
-      )}
+      toolbar={
+        agents.length > 0 && (
+          <Button size="orbit" variant="default" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" />
+            New agent
+          </Button>
+        )
+      }
     >
+      <SpecialistRail
+        agents={agents}
+        tasks={team.data?.tasks ?? NO_TASKS}
+        loads={loads}
+        routes={routes}
+        selected={selectedId}
+        open={setPicked}
+        create={() => setCreating(true)}
+      />
       {body()}
       {selected && (
         <Modal title={`Agent ${selected.name}`} variant="drawer" onClose={() => setPicked(null)}>
+          {environment && (
+            <DeliverySettings
+              key={selected.id}
+              agent={selected}
+              agents={agents}
+              tasks={team.data?.tasks ?? NO_TASKS}
+              routes={routes}
+              handoff={(to, task) => {
+                setHandoff({ from: selected.name, title: task.title, id: task.id });
+                setPicked(null);
+                setTaskFor(to.id);
+              }}
+            />
+          )}
           {macDesktop && detailPanel(selected)}
-          {environment && <AgentAliasField key={JSON.stringify([environment, selected.id])}
-            id={selected.id} environment={environment} agents={agents} />}
+          {environment && (
+            <AgentAliasField
+              key={JSON.stringify([environment, selected.id])}
+              id={selected.id}
+              environment={environment}
+              agents={agents}
+            />
+          )}
           {!macDesktop && detailPanel(selected)}
         </Modal>
       )}
@@ -220,17 +284,22 @@ export function AgentsPage() {
         <NewTaskDialog
           agents={agents}
           presetAgentId={taskFor}
+          handoff={handoff}
           onCreate={async (input) => {
             const made = await api.tasks.create(input);
             showToast({
               text: "Task added.",
               action: {
                 label: "Open on Board",
-                run: () => void navigate({ to: "/orbit/work", search: { tab: "board" }, hash: made.id }),
+                run: () =>
+                  void navigate({ to: "/orbit/work", search: { tab: "board" }, hash: made.id }),
               },
             });
           }}
-          onClose={() => setTaskFor(null)}
+          onClose={() => {
+            setTaskFor(null);
+            setHandoff(null);
+          }}
         />
       ) : null}
       {creating ? (

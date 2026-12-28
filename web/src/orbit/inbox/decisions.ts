@@ -120,10 +120,10 @@ export function useDecisions(
     const byTask = new Map(tasks.map((t) => [t.id, t]));
     const parents = new Map<string, string>();
     const runByThread = new Map<string, TaskRun>();
-    const ran = new Set<string>();
+    const ran = new Map<string, ThreadId>();
     for (const r of list) {
       if (!runByThread.has(r.threadId)) runByThread.set(r.threadId, r);
-      ran.add(r.taskId);
+      if (!ran.has(r.taskId)) ran.set(r.taskId, r.threadId);
     }
     for (const g of goals) {
       parents.set(g.goalTaskId, g.goalTaskId);
@@ -249,6 +249,11 @@ export function useDecisions(
       later,
       recovering,
       reports,
+      visibleThread(id: ThreadId | undefined | null) {
+        if (!connected || !environmentId || !id || hiddenThreads.has(id) || hidden.has(threadKey({environmentId,threadId:id}))) return undefined;
+        return id;
+      },
+      latestThreads: ran,
       connected,
       unavailable: !!runs.error,
       loading: !runs.data && !runs.error,

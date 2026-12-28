@@ -1,3 +1,4 @@
+import { LibraryItems, useLibraryRail } from "../nav/LibraryItems";
 import {macDesktop} from "../../lib/macDefaults";
 import {Markdown} from "./Markdown";
 import {useVoiceActions} from "../voice/voiceActions";
@@ -181,6 +182,7 @@ export function SkillEditor({
   readonly onCreate: (input: SkillText) => Promise<unknown>;
   readonly onRemove: (id: string) => void;
 }) {
+  const rail = useLibraryRail();
   const own = skills.filter((skill) => skill.source === "own");
   const [detailOpen, setDetailOpen] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -203,22 +205,23 @@ export function SkillEditor({
   );
   return (
     <div className="flex flex-col gap-4">
+      {rail && <LibraryItems label="My skills" items={own} active={picked?.id}
+        pick={skill=>{setPickedId(skill.id);setDetailOpen(true)}}
+        action={!readOnly && newSkill}
+        detail={(skill,index)=>skill.archived?(macDesktop && skill.appliedMerge?"Merged · "+(index+1):"Archived"):null}/>}
       {readOnly ? (
         <p role="note" className="text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
           These are the skill files in your skill folders. Orbit reads them and writes nothing. Editing here comes later.
         </p>
-      ) : (
-        <div className={`justify-end ${picked ? "hidden" : "flex"}`}>
-          {newSkill}
-        </div>
-      )}
+      ) : !rail && !picked && <div className="flex justify-end">{newSkill}</div>}
       {!picked ? (
         <EmptyState
           title={readOnly ? "No skill files found" : "No skills of your own"}
           description={readOnly ? "Orbit looks in ~/.claude/skills and in .claude/skills of each project." : "Write one skill file. Orbit follows it when an agent uses the skill."}
         />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
+        <div className={rail ? "min-w-0" : "grid grid-cols-1 items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)]"}>
+          {!rail && (
           <div className={`min-w-0 flex-col gap-2 rounded-(--surface-radius) border bg-card p-2 md:sticky md:top-0 md:flex md:max-h-[calc(100dvh-17rem)] ${detailOpen ? "hidden" : "flex"}`}>
           {!readOnly && newSkill}
           <ul aria-label="My skills" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
@@ -236,7 +239,7 @@ export function SkillEditor({
               </li>
             ))}
           </ul>
-          </div>
+          </div>)}
           <div data-skill-detail={detailOpen || undefined} className={`min-w-0 flex-col gap-3 md:flex ${detailOpen ? "flex" : "hidden"}`}>
           <button className="self-start text-sm underline md:hidden" onClick={() => setDetailOpen(false)}>← My skills</button>
           {!readOnly && !picked.readOnly && picked.id.startsWith("own:") && (

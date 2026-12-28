@@ -1,6 +1,6 @@
+import { useLocation } from "@tanstack/react-router";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { memo } from "react";
-import { useLocation } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
@@ -42,7 +42,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron: boolean;
   joined?: boolean;
 }) {
-  const utility = useLocation({ select: location => isSidebarUtilityPage(location.pathname) });
+
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const backdropVariant = resolveSidebarStageBackdropVariant(
@@ -54,7 +54,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       ? resolveEnvironmentIdentificationPillLabel(stageLabel)
       : null;
 
-  if(joined && !utility && !isElectron && !pillLabel && !backdropVariant)return null;
+  if(joined && !isElectron && !pillLabel && !backdropVariant)return null;
   return (
     <div
       className={cn(
@@ -72,7 +72,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       </div>
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
         <div className="flex shrink-0 items-center gap-1">
-          {joined ? utility && <span className="ms-3 text-xs font-medium text-muted-foreground">Chats</span> : <SidebarBrand onBackdrop={backdropVariant !== null} />}
+          {!joined && <SidebarBrand onBackdrop={backdropVariant !== null} />}
           {isElectron ? (
             <div className="hidden items-center md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />

@@ -1,0 +1,206 @@
+.orbit-rail-list:has(.context-search) {
+  gap: 9px;
+}
+.context-search,
+.context-search label,
+.context-heading,
+.context-heading button,
+.context-entry,
+.context-summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.context-search {
+  flex: none;
+  margin: 0 2px;
+}
+.context-search label {
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  border: 1px solid var(--sidebar-border);
+  border-radius: 8px;
+  min-height: 32px;
+  padding: 0 9px;
+  flex: 1;
+  color: var(--muted-foreground);
+}
+.context-search input {
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  outline: none;
+  color: var(--foreground);
+}
+.context-search label:focus-within {
+  border-color: var(--shortcut-accent);
+}
+.context-search button {
+  padding: 7px;
+}
+.context-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+  flex: 1;
+}
+.context-section {
+  margin-bottom: 9px;
+}
+.context-summary {
+  margin: 0 8px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.context-heading {
+  gap: 1px;
+  margin-bottom: 2px;
+}
+.context-heading button,
+.context-entry,
+.context-search button {
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+.context-heading button {
+  padding: 0 7px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.context-heading button:first-child {
+  flex: 1;
+}
+.context-heading button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.context-heading small {
+  margin-inline-start: auto;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.context-entry {
+  width: 100%;
+  gap: 9px;
+  padding: 8px;
+  line-height: 1.32;
+  font-size: 13px;
+  color: var(--sidebar-foreground);
+  text-align: start;
+  margin-bottom: 1px;
+}
+.context-entry svg,
+.context-heading svg {
+  flex: none;
+}
+.context-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.context-copy strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.context-copy small {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.context-entry > small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  max-width: 32%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.context-heading, .context-search) button:not(:disabled):hover,
+.context-entry:hover {
+  background: var(--sidebar-row-hover);
+}
+.context-heading button[aria-current],
+.context-section[data-tone="attention"] .context-heading button:first-child,
+.context-section[data-tone="attention"] .context-entry > svg {
+  color: var(--shortcut-accent);
+}
+.context-section[data-tone="recovery"] svg:first-child {
+  color: var(--info-foreground, #89b9d9);
+}
+.context-section[data-tone="updates"] svg:first-child {
+  color: var(--success-foreground, #76d6b2);
+}
+.context-entry[aria-current] {
+  color: var(--shortcut-accent);
+  background: var(--shortcut-tint);
+}
+.context-list button:focus-visible {
+  outline: 2px solid var(--shortcut-accent);
+  outline-offset: -2px;
+}
+.context-avatar {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--shortcut-tint);
+  color: var(--shortcut-accent);
+  flex: none;
+  position: relative;
+  font-size: 12px;
+  font-weight: 600;
+}
+.context-avatar::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: var(--agent-color, var(--muted-foreground));
+  border: 2px solid var(--sidebar);
+}
+.context-entry [data-load="working"] {
+  --agent-color: var(--success-foreground, #76d6b2);
+  color: var(--agent-color);
+}
+.context-entry [data-load="waiting"] {
+  --agent-color: var(--shortcut-accent);
+  color: var(--agent-color);
+}
+.context-entry [data-load="failed"] {
+  --agent-color: var(--error-foreground, #eb897e);
+  color: var(--agent-color);
+}
+@container (max-width: 248px) {
+  .context-entry {
+    padding-inline: 5px;
+    gap: 6px;
+  }
+  .context-entry > small {
+    display: none;
+  }
+  .context-avatar {
+    width: 23px;
+    height: 23px;
+  }
+}

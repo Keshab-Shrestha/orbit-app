@@ -1,3 +1,5 @@
+import { InboxRail, focusKey, type UpdateRow, type Focus } from "./InboxRail";
+import { useRailListOpen } from "../nav/RailPane";
 import { AuthOrchestrationOperateScope } from "@orbit/contracts";
 import { useEnvironmentScope } from "../../state/session";
 import { markInboxSeen } from "./inboxSeen";
@@ -59,15 +61,18 @@ function Snooze({ item }: { item: Decision }) {
 }
 function DecisionRow({
   item,
+  onBack,
   inbox,
   pick,
 }: {
   item: Decision;
+  onBack?: () => void;
   inbox: Data;
   pick: (task: Task) => void;
 }) {
-  const [open, set] = useState(false);
-  const { thread, goal, task, operation } = item;
+  const [open, set] = useState(!!onBack && !item.task);
+  const toggle = () => item.task ? pick(item.task) : open && onBack ? onBack() : set(!open);
+  const { thread, goal, operation } = item;
   const env = inbox.environmentId;
   const operate = useEnvironmentScope(env, AuthOrchestrationOperateScope);
   return (
@@ -78,7 +83,7 @@ function DecisionRow({
           data-decision=""
           aria-expanded={open}
           className="min-w-44 flex-1 text-left"
-          onClick={() => (task ? pick(task) : set(!open))}
+          onClick={toggle}
         >
           <span className="block text-xs text-[var(--bt-accent)] break-words">
             {item.reason}{" "}
@@ -89,7 +94,7 @@ function DecisionRow({
         <button
           className="bt-action"
           type="button"
-          onClick={() => (task ? pick(task) : set(!open))}
+          onClick={toggle}
         >
           {open ? "Close" : item.reason === "Answer requested" ? "Answer" : "Review"}
         </button>
@@ -111,7 +116,7 @@ function DecisionRow({
               thread={thread}
               title={item.title}
               backLabel="Close review"
-              back={() => set(false)}
+              back={toggle}
             />
           </div>
         </>
@@ -152,20 +157,48 @@ export function DecisionQueue({
   children,
   updates,
   forceUpdates,
+  rows,
 }: {
   inbox: Data;
   pick: (task: Task) => void;
   children: ReactNode;
   updates: number;
   forceUpdates: boolean;
+  rows: readonly UpdateRow[];
 }) {
   const { pending, later, recovering, connected, loading, unavailable } = inbox.decisions;
-  const [tab, select] = useState(forceUpdates ? "Updates" : "Requires you");
-  useEffect(() => {
-    if (tab === "Updates") markInboxSeen();
-  }, [tab]);
+  const rail = useRailListOpen();
+  const [focus, setFocus] = useState<Focus>({
+    tab: forceUpdates ? "Updates" : "Requires you",
+    id: null,
+  });
+  const tab = focus.tab;
+  const decision =
+    tab === "Requires you"
+      ? [...pending, ...later].find((row) => focusKey(row) === focus.id)
+      : undefined;
+  const recovery =
+    tab === "Recovering" ? recovering.find((g) => g.goalTaskId === focus.id) : undefined;
+  const manager = inbox.decisions.visibleThread(recovery?.managerThreadId);
+  const update = tab === "Updates" ? rows.find((r) => r.id === focus.id) : undefined;
   const [query, search] = useState("");
-  const needle = query.toLowerCase().trim();
+  const operate = useEnvironmentScope(inbox.environmentId, AuthOrchestrationOperateScope);
+  const choose = (next: Focus) => {
+    setFocus(next);
+    search("");
+    if (next.tab === "Updates") {
+      const nextRow = rows.find((r) => r.id === next.id);
+      if (!nextRow?.thread || !operate || !inbox.environmentId) nextRow?.open?.();
+    }
+    if (next.tab === "Requires you") {
+      const row = [...pending, ...later].find((r) => focusKey(r) === next.id);
+      if (row?.task) pick(row.task);
+    }
+  };
+  useEffect(() => {
+    if (tab === "Updates" && !focus.id) markInboxSeen();
+  }, [tab, focus.id]);
+  const needle = rail ? "" : query.toLowerCase().trim();
   const groups = new Map<string, Decision[]>();
   for (const row of pending
     .concat(later)
@@ -178,37 +211,45 @@ export function DecisionQueue({
   const incomplete = !connected || unavailable || loading || inbox.operationsOffline;
   return (
     <div className="space-y-4">
-      <div className="bt-toolbar">
-        <div className="bt-choice">
-          {(
-            [
-              ["Requires you", pending.length, Inbox],
-              ["Recovering", recovering.length, RotateCw],
-              ["Updates", updates, CheckCircle2],
-            ] as const
-          ).map(([label, n, Icon]) => (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={tab === label}
-              onClick={() => select(label)}
-            >
-              <Icon size={14} />
-              {label} · {n}
-            </button>
-          ))}
+      <InboxRail inbox={inbox} rows={rows} focus={focus} choose={choose} updates={updates} />
+      {!rail && (
+        <div className="bt-toolbar">
+          <div className="bt-choice">
+            {(
+              [
+                ["Requires you", pending.length, Inbox],
+                ["Recovering", recovering.length, RotateCw],
+                ["Updates", updates, CheckCircle2],
+              ] as const
+            ).map(([label, n, Icon]) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={tab === label}
+                onClick={() => choose({ tab: label, id: null })}
+              >
+                <Icon size={14} />
+                {label} · {n}
+              </button>
+            ))}
+          </div>
+          {tab === "Requires you" && (
+            <input
+              type="search"
+              aria-label="Search decisions"
+              placeholder="Search decisions"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              className="rounded-lg border bg-transparent px-3 py-1 text-sm"
+            />
+          )}
         </div>
-        {tab === "Requires you" && (
-          <input
-            type="search"
-            aria-label="Search decisions"
-            placeholder="Search decisions"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-            className="rounded-lg border bg-transparent px-3 py-1 text-sm"
-          />
-        )}
-      </div>
+      )}
+      {(decision?.task || recovery || update) && !((manager || update?.thread) && operate && inbox.environmentId) && (
+        <button type="button" className="bt-action" onClick={() => choose({ tab, id: null })}>
+          ← {tab}
+        </button>
+      )}
       {incomplete && (
         <p role="status" className="text-xs text-muted-foreground">
           {!connected
@@ -221,59 +262,71 @@ export function DecisionQueue({
           · Counts may be incomplete
         </p>
       )}
-      {tab === "Requires you" && (
-        <div
-          className="space-y-3"
-          onKeyDown={(e) => {
-            if (
-              !(e.target instanceof HTMLButtonElement) ||
-              !e.target.hasAttribute("data-decision") ||
-              !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)
-            )
-              return;
-            const buttons = Array.from(
-              e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-decision]"),
-            );
-            const index = buttons.indexOf(e.target);
-            e.preventDefault();
-            buttons[
-              e.key === "Home"
-                ? 0
-                : e.key === "End"
-                  ? buttons.length - 1
-                  : (index + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length
-            ]?.focus();
-          }}
-        >
-          {!pending.length && later.length > 0 && !needle && (
-            <p className="text-xs">All pending decisions are snoozed.</p>
-          )}
-          {!groups.size && !incomplete && (
-            <div className="bt-panel">
-              <strong>{needle ? "No matching decisions" : "Nothing requires your input"}</strong>
-              <p className="text-xs text-muted-foreground">
-                Reports, failures and drafts are in Updates.
-              </p>
-            </div>
-          )}
-          {[...groups].map(([id, items]) => (
-            <section key={id} className="bt-panel divide-y">
-              <h3 className="pb-2 text-xs text-muted-foreground">
-                {items[0]?.until ? "Snoozed · " : ""}
-                {items[0]?.group} · {items.length}
-              </h3>
-              {items.map((item) => (
-                <DecisionRow key={item.id} item={item} inbox={inbox} pick={pick} />
-              ))}
-            </section>
-          ))}
-        </div>
+      {decision ? (
+        <section className="bt-panel">
+          <DecisionRow
+            key={focusKey(decision)}
+            onBack={() => choose({tab,id:null})}
+            item={decision}
+            inbox={inbox}
+            pick={pick}
+          />
+        </section>
+      ) : (
+        tab === "Requires you" && (
+          <div
+            className="space-y-3"
+            onKeyDown={(e) => {
+              if (
+                !(e.target instanceof HTMLButtonElement) ||
+                !e.target.hasAttribute("data-decision") ||
+                !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)
+              )
+                return;
+              const buttons = Array.from(
+                e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-decision]"),
+              );
+              const index = buttons.indexOf(e.target);
+              e.preventDefault();
+              buttons[
+                e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? buttons.length - 1
+                    : (index + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length
+              ]?.focus();
+            }}
+          >
+            {!pending.length && later.length > 0 && !needle && (
+              <p className="text-xs">All pending decisions are snoozed.</p>
+            )}
+            {!groups.size && !incomplete && (
+              <div className="bt-panel">
+                <strong>{needle ? "No matching decisions" : "Nothing requires your input"}</strong>
+                <p className="text-xs text-muted-foreground">
+                  Reports, failures and drafts are in Updates.
+                </p>
+              </div>
+            )}
+            {[...groups].map(([id, items]) => (
+              <section key={id} className="bt-panel divide-y">
+                <h3 className="pb-2 text-xs text-muted-foreground">
+                  {items[0]?.until ? "Snoozed · " : ""}
+                  {items[0]?.group} · {items.length}
+                </h3>
+                {items.map((item) => (
+                  <DecisionRow key={item.id} item={item} inbox={inbox} pick={pick} />
+                ))}
+              </section>
+            ))}
+          </div>
+        )
       )}
       {tab === "Recovering" &&
         (!recovering.length ? (
           <p className="bt-panel">No automatic retries in progress.</p>
         ) : (
-          recovering.map((goal) => (
+          (recovery ? [recovery] : recovering).map((goal) => (
             <section className="bt-panel" key={goal.goalTaskId}>
               <strong>
                 {inbox.tasks.find((t) => t.id === goal.goalTaskId)?.title ?? "Team recovery"}
@@ -284,14 +337,50 @@ export function DecisionQueue({
                   {p.checkAfter && " · Next check " + new Date(p.checkAfter).toLocaleString()}
                 </p>
               ))}
-              <details>
+              {manager && operate && inbox.environmentId && (
+                <div className="my-3 flex h-[min(60vh,600px)] flex-col overflow-hidden">
+                  <Reply
+                    key={manager}
+                    thread={manager}
+                    environment={inbox.environmentId}
+                    title="Recovery · Manager chat"
+                    backLabel="All recoveries"
+                    back={() => choose({ tab, id: null })}
+                  />
+                </div>
+              )}
+              <details
+                key={recovery ? "selected" : "all"}
+                open={recovery && !manager ? true : undefined}
+              >
                 <summary>Progress and controls</summary>
                 <GoalPanel goal={goal} tasks={inbox.tasks} />
               </details>
             </section>
           ))
         ))}
-      {tab === "Updates" && <div className="space-y-4">{children}</div>}
+      {tab === "Updates" &&
+        (update?.thread && inbox.environmentId && operate ? (
+          <section className="bt-panel">
+            {update.open && (
+              <button className="bt-action mb-2" type="button" onClick={update.open}>
+                View details
+              </button>
+            )}
+            <div className="flex h-[min(65vh,650px)] flex-col overflow-hidden">
+              <Reply
+                key={update.id}
+                thread={update.thread}
+                environment={inbox.environmentId}
+                title={update.title}
+                backLabel="All updates"
+                back={() => choose({ tab, id: null })}
+              />
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-4">{update?.content ?? children}</div>
+        ))}
     </div>
   );
 }

@@ -1,3 +1,6 @@
+import { LibraryItems, useLibraryRail } from "../nav/LibraryItems";
+import { pluginService } from "@orbit/shared/pluginServices";
+import { PluginIcon } from "../knowledge/PluginIcon";
 import { viralEndpoint, signedProbe } from "../knowledge/PluginAccount";
 import { PluginDiscovery } from "../knowledge/PluginDiscovery";
 import { openActivity } from "../overview/activity";
@@ -30,6 +33,7 @@ export function PluginsPage({
   tabs,
   match,
 }: { match?: string | undefined; readonly tabs?: ReactNode } = {}) {
+  const rail=useLibraryRail();
   const api = useOrbitApi();
   const load = useCallback(
     (client: typeof api) => Promise.all([client.plugins.list(), client.plugins.status()]),
@@ -161,6 +165,7 @@ export function PluginsPage({
   }
 
   const [, engine] = query.data;
+  const focused=rail&&!discover?plugins.find(item=>item.id===selectedId):undefined;
   const names = allPlugins.map((plugin) => plugin.name);
 
   const addAll = (entries: ReadonlyArray<ServerEntry>) =>
@@ -197,6 +202,11 @@ export function PluginsPage({
       pageId={meta.id}
       tabs={tabs}
     >
+      {rail && <LibraryItems label="Installed plugins" items={[...servers,...packs]} active={focused?.id}
+        icon={p=><PluginIcon service={p.kind==="mcp"?pluginService(p.source):"skill-pack"} size="small"/>}
+        detail={p=>!p.enabled?"Off":p.kind==="skill-pack"?"Pack":p.status==="failed"?"Failed":macDesktop&&!p.trusted?"Untrusted":p.status==="ready"?"Ready":"Untested"}
+        pick={p=>{setView("installed");select(focused?.id===p.id?null:p.id)}}
+        action={focused?<button type="button" className="bt-action self-start" onClick={()=>select(null)}>All plugins</button>:null}/>}
       {macDesktop && !match && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -247,7 +257,7 @@ export function PluginsPage({
               Orbit cannot test servers in this build. A server that is on shows Not tested.
             </p>
           )}
-          <Section title="Connections" action={servers.length ? (
+          {focused?.kind!=="skill-pack" && <Section title="Connections" action={servers.length ? (
             <span className="text-xs text-muted-foreground tabular-nums">
               {servers.filter(server => server.enabled && server.status === "ready" && (!macDesktop || server.trusted)).length} of {servers.length} ready
             </span>
@@ -267,6 +277,7 @@ export function PluginsPage({
             ) : (
               <ul className={`${SETTINGS_CARD} divide-y divide-border/50`}>
                 {[...connectionGroups.values()].map(indices => {
+                  if(focused&&!indices.some(i=>servers[i]!.id===focused.id))return null;
                   const first = servers[indices[0]!]!;
                   const active = indices.find(index => servers[index]!.id === selectedId) ?? indices[0]!;
                   const plugin = servers[active]!;
@@ -313,12 +324,12 @@ export function PluginsPage({
                 })}
               </ul>
             )}
-          </Section>
+          </Section>}
 
-          {packs.length > 0 ? (
+          {packs.length > 0 && focused?.kind!=="mcp" ? (
             <Section title={`Skill packs (${packs.length})`}>
               <ul className={`${SETTINGS_CARD} divide-y divide-border/50`}>
-                {packs.map((pack, index) => (
+                {packs.map((pack, index) => focused && focused.id!==pack.id?null:(
                   <li
                     key={pack.id}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5"

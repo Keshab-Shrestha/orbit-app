@@ -1,3 +1,4 @@
+import { LibraryRail } from "../nav/LibraryItems";
 import { macDesktop } from "../../lib/macDefaults";
 import { ReportManager } from "../overview/TaskWidget";
 import { AppWindow, Puzzle, Search, Wrench } from "lucide-react";
@@ -37,14 +38,28 @@ export function LibraryPage({
         <RailGroup label="Sections">
           {LIBRARY_TABS.map(({ id, label }) => {
             const Icon = TAB_ICON[id];
-            return <RailRow key={id} active={tab === id} icon={<Icon aria-hidden />} onClick={() => openTab(id)}>{label}</RailRow>;
+            return (
+              <RailRow
+                key={id}
+                active={tab === id}
+                icon={<Icon aria-hidden />}
+                onClick={() => openTab(id)}
+              >
+                {label}
+              </RailRow>
+            );
           })}
         </RailGroup>
       </RailPane>
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
           <div hidden={listOpen}>
-            <PageTabs label="Library sections" tabs={LIBRARY_TABS} active={tab} onChange={openTab} />
+            <PageTabs
+              label="Library sections"
+              tabs={LIBRARY_TABS}
+              active={tab}
+              onChange={openTab}
+            />
           </div>
         </div>
         <button
@@ -85,15 +100,20 @@ export function LibraryPage({
       )}
     </>
   );
-  if (tab === "artifacts") return <AppsPage match={match} tabs={tabs} />;
-  return tab === "plugins" ? (
-    <PluginsPage match={match} tabs={tabs} />
-  ) : (
-    <SkillsPage
-      key={match ?? skillView ?? "installed"}
-      match={match}
-      initialView={match ? "mine" : (skillView ?? "installed")}
-      tabs={tabs}
-    />
+  return (
+    <LibraryRail value={listOpen}>
+      {tab === "artifacts" ? (
+        <AppsPage match={match} tabs={tabs} />
+      ) : tab === "plugins" ? (
+        <PluginsPage match={match} tabs={tabs} />
+      ) : (
+        <SkillsPage
+          key={match ?? skillView ?? "installed"}
+          match={match}
+          initialView={match ? "mine" : (skillView ?? "installed")}
+          tabs={tabs}
+        />
+      )}
+    </LibraryRail>
   );
 }
