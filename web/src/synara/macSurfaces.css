@@ -41,7 +41,7 @@
 }
 /* The planet moves behind drafts. Keep its brightest rings clear of the
    project name, connection prompt and suggestion buttons at every width. */
-#root [data-mac-orbit] [data-draft-intro]::before {
+html:not([data-bg-image="on"]) #root [data-mac-orbit] [data-draft-intro]::before {
   content: "";
   position: absolute;
   inset: -40px 0 -18px;

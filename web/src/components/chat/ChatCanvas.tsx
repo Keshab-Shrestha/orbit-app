@@ -102,6 +102,7 @@ export function ChatCanvas({
         style={
           {
             "--chat-pane-width": measurements.width ? `${measurements.width}px` : "100vw",
+            "--chat-composer-height": `${measurements.composerHeight}px`,
             "--chat-timeline-gutter": `${measurements.timelineGutter}px`,
             "--chat-lane-inset-start": `${layout.chat.insetStart}px`,
             "--chat-lane-inset-end": `${layout.chat.insetEnd}px`,

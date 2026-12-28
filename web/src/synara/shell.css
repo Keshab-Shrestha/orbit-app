@@ -36,6 +36,9 @@
 html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
   background-color: var(--field-surface-page);
 }
+html[data-bg-image="on"] #root [data-slot="sidebar-inset"][data-chat-surface] {
+  background: var(--field-surface);
+}
 [data-sidebar-layout="rail"] :is([data-slot="orbit-rail"], [data-slot="sidebar-inner"]) {
   background-color: color-mix(in srgb, var(--sidebar) var(--sidebar-wallpaper-alpha, 62%), transparent);
 }

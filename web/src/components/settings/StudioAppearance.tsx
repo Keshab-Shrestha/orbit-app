@@ -35,15 +35,8 @@ export function StudioPreferences({ children }: { children: ReactNode }) {
   return <LayoutContext value={value}>{children}</LayoutContext>;
 }
 
-export function StudioAppearance({
-  width,
-  change,
-  reset,
-}: {
-  width: string;
-  change: (width: "comfortable" | "wide" | "full") => void;
-  reset?: ReactNode;
-}) {
+export function StudioAppearance({ width }: { width: "comfortable" | "wide" | "full" }) {
+  const fraction = width === "wide" ? "var(--chat-wide-fraction)" : "var(--chat-fraction)";
   const [layout, set] = useStudioLayout();
   return (
     <section className="bt-sample" aria-label="Workspace preview">
@@ -77,8 +70,8 @@ export function StudioAppearance({
         </div>
         <div className="bt-sample-chat">
           <div
-            className="mx-auto flex flex-col gap-3"
-            style={{ width: width === "full" ? "100%" : width === "wide" ? "87%" : "72%" }}
+            className="mx-auto flex flex-col gap-[calc(var(--chat-row-gap)*0.6)]"
+            style={{ width: width === "full" ? "100%" : `calc(100% * ${fraction})` }}
           >
             <span className="self-end rounded-xl bg-muted px-3 py-1.5">Review changes</span>
             <span className="flex gap-2 items-center">
@@ -92,25 +85,6 @@ export function StudioAppearance({
               68%
             </div>
           </div>
-        </div>
-      </div>
-      <div className="bt-options" id="chat-width">
-        <div>
-          <div className="flex items-center gap-1 font-medium">Chat width {reset}</div>
-          <div className="text-xs text-muted-foreground">Messages and composer</div>
-        </div>
-        <div className="bt-choice" role="group" aria-label="Chat width">
-          {(["comfortable", "wide", "full"] as const).map((k) => (
-            <button
-              type="button"
-              key={k}
-              aria-pressed={width === k}
-              onClick={() => change(k)}
-              className="capitalize"
-            >
-              {k}
-            </button>
-          ))}
         </div>
       </div>
       <div className="bt-options">

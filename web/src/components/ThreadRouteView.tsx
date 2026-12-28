@@ -226,6 +226,7 @@ export function ThreadRouteView({
 
   return (
     <SidebarInset
+      data-chat-surface=""
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
