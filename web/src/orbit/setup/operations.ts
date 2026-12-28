@@ -66,8 +66,19 @@ export function beginOperation(
   });
   return finish;
 }
+const imports = new Set<string>();
+const refreshAfterImport = new Set<() => void>();
+
+export function watchImports(refresh: () => void) {
+  refreshAfterImport.add(refresh);
+  return () => { refreshAfterImport.delete(refresh); };
+}
+
+export const importingNotes = () => imports.size > 0;
+
 export function clearOperations() {
   generation++;
+  imports.clear();
   operations = [];
   listeners.forEach((fn) => fn());
 }
@@ -75,6 +86,7 @@ export function clearOperations() {
 // Imports are cooperative. Never report an in-flight save as cancelled.
 export function trackImport(title:string, total:number, boundary:string) {
   const id = "window-" + ++serial;
+  imports.add(id);
   const session = generation;
   const row = {id,title,owner:"Memory" as const,boundary};
   let stopped = false;
@@ -86,9 +98,14 @@ export function trackImport(title:string, total:number, boundary:string) {
     updateOperation({...row,state:"Stopping",detail,updated:Date.now()});
     return detail;
   }
+  let last = -Infinity;
   function progress(index:number) {
-    if (!stopped && !done && session===generation)
-      updateOperation({...row,state:"Running",detail:"File "+index+" of "+total,updated:Date.now(),stop});
+    if (stopped || done || session !== generation) return false;
+    const now = Date.now();
+    if (total > 20 && index !== total && now - last < 150) return false;
+    last = now;
+    updateOperation({...row,state:"Running",detail:"File "+index+" of "+total,updated:now,stop});
+    return true;
   }
   progress(1);
   return {
@@ -98,7 +115,9 @@ export function trackImport(title:string, total:number, boundary:string) {
       const detail=(stopped?"Stopped. ":"")+saved+(saved===1?" note saved. ":" notes saved. ")+(issues?issues+" skipped or incomplete.":"");
       if (!done && session===generation) {
         done=true;
+        imports.delete(id);
         updateOperation({...row,state:stopped?"Cancelled":issues?"Interrupted":"Completed",detail,updated:Date.now()});
+        if (!imports.size) refreshAfterImport.forEach(refresh => refresh());
       }
       return detail.trim();
     }

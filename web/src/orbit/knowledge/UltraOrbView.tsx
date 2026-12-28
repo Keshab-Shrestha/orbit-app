@@ -387,6 +387,7 @@ export function UltraOrbView({
       neighbors.get(from)!.add(to);neighbors.get(to)!.add(from);
     }
     const ink = overlay.current?.getContext("2d");
+    const dense = !!ink && visibleNodes.length > 350 && visibleEdges.length > 1000;
     const edgeDataList: number[] = [];
     const [er, eg, eb, ea]: [number, number, number, number] = isDark
       ? [0.45, 0.84, 0.98, 0.45]
@@ -397,6 +398,22 @@ export function UltraOrbView({
       const b = nodePositions3D.get(edge.to);
       if (a && b) {
         pushSeg(edgeDataList, a[0], a[1], a[2], b[0], b[1], b[2], er, eg, eb, ea);
+      }
+    }
+    const baseVertices = edgeDataList.length / 7;
+    // Keep the overview in one static buffer. The active note still gets
+    // the full dashed overlay, including its off-axis neighbors.
+    if (dense) {
+      const alpha = Math.max(0.035, 0.19 * Math.sqrt(1000 / visibleEdges.length));
+      for (const edge of visibleEdges) {
+        if (!edge.topic) continue;
+        const a = nodePositions3D.get(edge.from);
+        const b = nodePositions3D.get(edge.to);
+        if (!a || !b) continue;
+        const rgb = edge.similarity
+          ? (isDark ? [0.44, 0.96, 0.86] : [0, 0.45, 0.41])
+          : (isDark ? [0.76, 0.71, 1] : [0.41, 0.27, 0.72]);
+        pushSeg(edgeDataList, ...a, ...b, rgb[0]!, rgb[1]!, rgb[2]!, alpha);
       }
     }
     const edgeData = new Float32Array(edgeDataList);
@@ -547,7 +564,8 @@ export function UltraOrbView({
 
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       bindProgram(gl, lineProg);
-      drawLines(edgeBuf, edgeData.length / 7, 0);
+      const active = selectedRef.current ?? hover.current;
+      drawLines(edgeBuf, dense && (active || cam.dist < 4) ? baseVertices : edgeData.length / 7, 0);
       // Keep memory targets stationary while the surface flows.
       const rotY = 0;
       const cosR = Math.cos(rotY);
@@ -602,7 +620,6 @@ export function UltraOrbView({
         ink.clearRect(0, 0, w, h);
         const points = new Map(projected.map(p => [p.id, p]));
         const accent = isDark ? "#c1b5ff" : "#6946b7";
-        const active = sel ?? hover.current;
         // Project the two-unit shell at the current camera distance and zoom.
         const shellRadius = h * proj[5]! / Math.sqrt(distance * distance - 4);
         if (shellRadius < Math.hypot(w, h) * 2) {
@@ -613,16 +630,20 @@ export function UltraOrbView({
           // Keep the decorative tracks clear of selectable node centers.
           ink.save();
           ink.globalCompositeOperation = "destination-out";
+          ink.fillStyle = "#000";
           ink.beginPath();
-          for (const point of projected) {
+          for (const [index, point] of projected.entries()) {
+            if (index && index % 128 === 0) {
+              ink.fill();
+              ink.beginPath();
+            }
             ink.moveTo(point.sx + 5, point.sy);
             ink.arc(point.sx, point.sy, 5, 0, Math.PI * 2);
           }
-          ink.fillStyle = "#000";
           ink.fill();
           ink.restore();
         }
-        for (const edge of visibleEdges) {
+        for (const edge of dense && !active ? [] : visibleEdges) {
           const lit = edge.from === active || edge.to === active;
           if (!lit && !edge.topic) continue;
           const a = points.get(edge.from), b = points.get(edge.to);

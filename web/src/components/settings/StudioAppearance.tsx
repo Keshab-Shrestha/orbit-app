@@ -2,6 +2,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, type ReactNode } f
 import * as Schema from "effect/Schema";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { TraceSignal } from "../chat/TraceSignal";
+import { ConversationDot } from "../sidebar/ConversationDot";
 import { Bot, GitBranch, Folder, Check } from "lucide-react";
 
 export const defaultStudio = { texture: true, provider: true, project: false, branch: true };
@@ -51,9 +52,9 @@ export function StudioAppearance({
       <div className="bt-sample-window" aria-hidden>
         <div className="bg-sidebar/85 p-2">
           <div className="flex items-center gap-1.5 rounded-md bg-foreground/5 p-2">
-            <span className="truncate">Release notes</span>
-            {layout.provider && <Bot className="ml-auto size-3.5 shrink-0" />}
-            <TraceSignal pattern="busy" live={false} />
+            {layout.provider && <Bot className="size-3.5 shrink-0" />}
+            <span className="min-w-0 flex-1 truncate">Release notes</span>
+            <ConversationDot state="done" />
           </div>
           {(layout.project || layout.branch) && (
             <div className="flex flex-wrap items-center gap-1 px-2 pt-1 text-xs text-muted-foreground">

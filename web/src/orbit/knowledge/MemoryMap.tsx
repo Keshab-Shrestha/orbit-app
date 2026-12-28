@@ -16,17 +16,17 @@ import type { RagHit } from "../api";
 import { IconButton } from "../ui";
 import { useVoiceActions } from "../voice/voiceActions";
 import { KIND_LABEL, type GraphKind, type GraphModel } from "./brainModel";
+import { centerOn, neighbourIds, panBy, zoomAt, type Transform } from "./forceLayout";
+import { fitDisk, MAP_RADIUS, MAP_WORLD, roundMap } from "./roundMap";
 import {
-  centerOn,
-  degrees,
-  fitView,
-  layoutGraph,
-  neighbourIds,
-  panBy,
-  zoomAt,
-  type Transform,
-} from "./forceLayout";
-import { placeLabels, stepForces, type MapEdge, type MapNode, type Spacing } from "./mapForces";
+  DEFAULT_SPACING,
+  entryPoint,
+  placeLabels,
+  stepForces,
+  type MapEdge,
+  type MapNode,
+  type Spacing,
+} from "./mapForces";
 
 export interface MemoryMapProps {
   readonly model: GraphModel;
@@ -39,10 +39,6 @@ export interface MemoryMapProps {
   readonly ragHits?: ReadonlyArray<RagHit>;
 }
 
-const WORLD = { width: 1100, height: 600 };
-const LAYOUT_STEPS = 160;
-/** A large library gets fewer layout steps, so the page opens without a pause. */
-const LAYOUT_BUDGET = 40_000;
 const DRAG_THRESHOLD = 4;
 const FOCUS_ZOOM = 1.25;
 const FONT = "-apple-system, BlinkMacSystemFont, sans-serif";
@@ -54,12 +50,24 @@ const EMPTY: ReadonlyArray<RagHit> = [];
 
 const PALETTE = {
   light: {
-    note: "#4f6f9f", fact: "#7a57b8", source: "#b06a1c", ghost: "#8a8f98",
-    link: "#8a93a3", topic: "#7a57b8", similar: "#0f7f76", hit: "#0b7fc4",
+    note: "#414853",
+    fact: "#187c47",
+    source: "#b57915",
+    ghost: "#838a92",
+    link: "#5c6571",
+    topic: "#896021",
+    similar: "#16795e",
+    hit: "#ad5c00",
   },
   dark: {
-    note: "#8fb0de", fact: "#b79cf0", source: "#e3a866", ghost: "#7d838d",
-    link: "#8b93a1", topic: "#b79cf0", similar: "#6fd0c4", hit: "#5cc0ff",
+    note: "#e0e2e5",
+    fact: "#80d58c",
+    source: "#ffd264",
+    ghost: "#949aa2",
+    link: "#b2b8bd",
+    topic: "#ebc77e",
+    similar: "#8bd7af",
+    hit: "#ffbf58",
   },
 } as const;
 
@@ -81,9 +89,9 @@ export function MemoryMap({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(false);
-  const [showLabels, setShowLabels] = useState(true);
+  const [names, setNames] = useState("auto");
   const [showTopics, setShowTopics] = useState(true);
-  const [spacing, setSpacing] = useState<Spacing>({ repel: 1450, distance: 115, pull: 0.018 });
+  const [spacing, setSpacing] = useState<Spacing>(DEFAULT_SPACING);
   const dark = useTheme().resolvedTheme === "dark";
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -103,7 +111,8 @@ export function MemoryMap({
   }, [model.edges, nodes]);
   const hasTopics = links.some((edge) => edge.kind === "topic" || edge.kind === "similar");
   const edges = useMemo(
-    () => (showTopics ? links : links.filter((edge) => edge.kind === "link" || edge.kind === "open")),
+    () =>
+      showTopics ? links : links.filter((edge) => edge.kind === "link" || edge.kind === "open"),
     [links, showTopics],
   );
   const ranks = useMemo(() => {
@@ -115,6 +124,7 @@ export function MemoryMap({
   }, [ragHits]);
 
   const sim = useRef(new Map<string, MapNode>());
+  const topology = useRef("");
   const view = useRef<Transform | null>(null);
   /** Where the view moves to. Null means that it stays. */
   const glide = useRef<Transform | null>(null);
@@ -135,33 +145,54 @@ export function MemoryMap({
   };
   const whole = () => {
     const { width, height } = box();
-    // The legend and the controls take the bottom of the map.
-    return fitView([...sim.current.values()], width, height - 56, 64);
+    let extent = MAP_RADIUS;
+    for (const p of sim.current.values())
+      extent = Math.max(extent, Math.hypot(p.x - MAP_RADIUS, p.y - MAP_RADIUS));
+    return fitDisk(width, height, extent, macDesktop);
   };
 
-  // Notes keep their place when the library changes. Only new notes get a start point.
   useEffect(() => {
     const prev = sim.current;
-    const known = Object.fromEntries([...prev].map(([id, node]) => [id, { x: node.x, y: node.y }]));
-    const fresh = nodes.some((node) => !prev.has(node.id));
-    const places = fresh
-      ? layoutGraph(nodes.map((node) => node.id), edges, {
-          ...WORLD,
-          iterations: Math.max(8, Math.min(LAYOUT_STEPS, Math.round(LAYOUT_BUDGET / nodes.length))),
-          initial: known,
-        })
-      : {};
-    const degree = degrees(nodes.map((node) => node.id), edges);
+    const ids = nodes.map((node) => node.id);
+    const signature = JSON.stringify([ids, edges.map((edge) => [edge.from, edge.to])]);
+    if (signature === topology.current) {
+      for (const node of nodes) {
+        const point = prev.get(node.id)!;
+        if (point.title !== node.title || point.kind !== node.kind) {
+          prev.set(node.id, { ...point, title: node.title, kind: node.kind });
+        }
+      }
+      redraw();
+      return;
+    }
+    topology.current = signature;
+    const known = Object.fromEntries([...prev].map(([id, node]) => [id, node.home ?? node]));
+    const { points, degree } = roundMap(ids, edges, known);
     sim.current = new Map(
-      nodes.map((node) => {
-        const at = prev.get(node.id) ?? places[node.id] ?? { x: WORLD.width / 2, y: WORLD.height / 2 };
-        const radius = Math.min(16, 5 + Math.sqrt(degree[node.id] ?? 0) * 2.2);
-        return [node.id, { id: node.id, kind: node.kind, title: node.title, x: at.x, y: at.y, vx: 0, vy: 0, radius }];
+      nodes.map((node, index) => {
+        const home = points.get(node.id)!;
+        const previous = prev.get(node.id);
+        const start = still || ids.length < 2 ? home : (previous ?? entryPoint(home, index));
+        const radius = Math.min(8, 2.25 + Math.sqrt(degree[node.id] ?? 0) * 0.84);
+        return [
+          node.id,
+          {
+            id: node.id,
+            kind: node.kind,
+            title: node.title,
+            home,
+            radius,
+            x: start.x,
+            y: start.y,
+            vx: still ? 0 : (previous?.vx ?? 0),
+            vy: still ? 0 : (previous?.vy ?? 0),
+          },
+        ];
       }),
     );
-    if (!still) heat.current = Math.max(heat.current, prev.size && !fresh ? 0.3 : 1);
+    heat.current = nodes.length > 1 && (!still || spacing !== DEFAULT_SPACING) ? 1 : 0;
     redraw();
-  }, [nodes, edges, still, redraw]);
+  }, [nodes, edges, spacing, still, redraw]);
 
   useLayoutEffect(() => {
     paint.current = () => {
@@ -177,17 +208,36 @@ export function MemoryMap({
       }
 
       const held = drag.current?.nodeId ?? null;
+      if (still && heat.current > COLD) {
+        for (const node of sim.current.values()) {
+          if (node.home && node.id !== held) Object.assign(node, node.home, { vx: 0, vy: 0 });
+        }
+        if (spacing !== DEFAULT_SPACING) {
+          for (let h = 1; h > COLD; h *= 0.8) {
+            stepForces(sim.current, edges, spacing, h, held, MAP_WORLD);
+          }
+        }
+        heat.current = 0;
+      }
       const moving = heat.current > COLD;
       if (moving) {
-        stepForces(sim.current, edges, spacing, heat.current, held, WORLD);
+        stepForces(sim.current, edges, spacing, heat.current, held, MAP_WORLD);
         heat.current *= COOLING;
       }
       const to = following.current ? whole() : glide.current;
       const from = view.current;
-      const arrived = !to || !from || still || Math.abs(to.x - from.x) + Math.abs(to.y - from.y) < 0.5;
-      const shown = !to || !from ? (to ?? from ?? whole())
-        : arrived ? to
-        : { x: from.x + (to.x - from.x) * 0.2, y: from.y + (to.y - from.y) * 0.2, k: from.k + (to.k - from.k) * 0.2 };
+      const arrived =
+        !to || !from || still || Math.abs(to.x - from.x) + Math.abs(to.y - from.y) < 0.5;
+      const shown =
+        !to || !from
+          ? (to ?? from ?? whole())
+          : arrived
+            ? to
+            : {
+                x: from.x + (to.x - from.x) * 0.2,
+                y: from.y + (to.y - from.y) * 0.2,
+                k: from.k + (to.k - from.k) * 0.2,
+              };
       view.current = shown;
       if (arrived) glide.current = null;
 
@@ -197,10 +247,15 @@ export function MemoryMap({
       const at = (node: MapNode) => ({ x: node.x * k + ox, y: node.y * k + oy });
       const active = hoverId ?? selectedId;
       const near = active ? neighbourIds(edges, active) : null;
-      const isLit = (id: string) => (near ? id === active || near.has(id) : ranks.size ? ranks.has(id) : true);
+      const isLit = (id: string) =>
+        near ? id === active || near.has(id) : ranks.size ? ranks.has(id) : true;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
+      const density = Math.min(1, Math.sqrt(160 / Math.max(1, sim.current.size)));
+      const detail =
+        sim.current.size <= 8 || k > fitDisk(width, height, MAP_RADIUS, macDesktop).k * 1.4;
+      const showNames = names === "always" || (names === "auto" && detail);
       for (const edge of edges) {
         const from = sim.current.get(edge.from);
         const to = sim.current.get(edge.to);
@@ -208,10 +263,21 @@ export function MemoryMap({
         const touches = active !== null && (edge.from === active || edge.to === active);
         const a = at(from);
         const b = at(to);
-        ctx.globalAlpha = touches ? 0.95 : near || ranks.size ? 0.12 : 0.45;
-        ctx.strokeStyle = edge.kind === "topic" ? colors.topic : edge.kind === "similar" ? colors.similar : colors.link;
-        ctx.setLineDash(edge.kind === "link" ? [] : edge.kind === "open" ? [2, 4] : [5, 5]);
-        ctx.lineWidth = touches ? 1.8 : 1;
+        ctx.globalAlpha = touches
+          ? 0.93
+          : near || ranks.size
+            ? 0.1
+            : edge.kind === "link"
+              ? 0.45
+              : 0.29;
+        ctx.strokeStyle =
+          edge.kind === "topic"
+            ? colors.topic
+            : edge.kind === "similar"
+              ? colors.similar
+              : colors.link;
+        ctx.setLineDash(edge.kind === "open" ? [2, 4] : []);
+        ctx.lineWidth = touches ? 1.45 : detail ? 0.95 : 0.75;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -219,12 +285,21 @@ export function MemoryMap({
       }
       ctx.setLineDash([]);
 
-      const labels: { id: string; text: string; x: number; y: number; width: number; strong: boolean; weight: number }[] = [];
+      const labels: {
+        id: string;
+        text: string;
+        x: number;
+        y: number;
+        width: number;
+        strong: boolean;
+        weight: number;
+      }[] = [];
       for (const node of sim.current.values()) {
         const rank = ranks.get(node.id);
         const strong = node.id === active || node.id === selectedId || rank !== undefined;
         const p = at(node);
-        const r = Math.min(strong ? 7 : 5, Math.max(2.5, node.radius * 0.55 * Math.sqrt(k)));
+        const size = node.radius * (0.45 + 0.55 * density) * Math.sqrt(k);
+        const r = Math.min(7, Math.max(strong ? 4 : 1.65, size));
         if (p.x < -80 || p.y < -40 || p.x > width + 80 || p.y > height + 40) continue;
         ctx.globalAlpha = isLit(node.id) ? 1 : 0.25;
         ctx.beginPath();
@@ -244,14 +319,25 @@ export function MemoryMap({
           ctx.lineWidth = 1.6;
           ctx.stroke();
         }
-        if ((showLabels && isLit(node.id)) || strong) {
+        if (
+          ((showNames && isLit(node.id)) || strong) &&
+          p.x >= 0 &&
+          p.x <= width &&
+          p.y >= 0 &&
+          p.y <= height
+        ) {
           const title = rank === undefined ? node.title : `#${rank} ${node.title}`;
           const short = title.length > 28 ? `${title.slice(0, 27)}…` : title;
           ctx.font = `${strong ? 600 : 500} 11px ${FONT}`;
+          const half = ctx.measureText(short).width / 2 + 4;
           labels.push({
-            id: node.id, text: short, x: p.x, y: p.y + r + 5, strong,
-            width: ctx.measureText(short).width,
-            weight: (strong ? 1000 : 0) + node.radius,
+            id: node.id,
+            text: short,
+            x: Math.max(half, Math.min(width - half, p.x)),
+            y: p.y + r + 19 > height ? p.y - r - 18 : p.y + r + 5,
+            strong,
+            width: half * 2,
+            weight: (node.id === active ? 2000 : strong ? 1000 : 0) + node.radius,
           });
         }
       }
@@ -261,6 +347,14 @@ export function MemoryMap({
       for (const label of placeLabels(labels)) {
         ctx.globalAlpha = label.strong ? 1 : 0.78;
         ctx.font = `${label.strong ? 600 : 500} 11px ${FONT}`;
+        if (label.strong) {
+          ctx.save();
+          ctx.fillStyle = dark ? "rgba(16,17,20,0.95)" : "rgba(255,255,255,0.95)";
+          ctx.beginPath();
+          ctx.roundRect(label.x - label.width / 2, label.y - 3, label.width, 17, 5);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.fillText(label.text, label.x, label.y);
       }
       ctx.globalAlpha = 1;
@@ -268,7 +362,7 @@ export function MemoryMap({
       if (moving || !arrived) redraw();
     };
     redraw();
-  }, [edges, spacing, hoverId, selectedId, ranks, showLabels, dark, still, redraw]);
+  }, [edges, spacing, hoverId, selectedId, ranks, names, dark, still, redraw]);
 
   useEffect(() => {
     if (!focus || focus.tick === handledTick.current) return;
@@ -277,9 +371,10 @@ export function MemoryMap({
     if (!node) return;
     const { width, height } = box();
     following.current = false;
-    glide.current = centerOn(view.current ?? whole(), node, width, height, FOCUS_ZOOM);
+    const target = heat.current > COLD && spacing === DEFAULT_SPACING ? (node.home ?? node) : node;
+    glide.current = centerOn(view.current ?? whole(), target, width, height, FOCUS_ZOOM);
     redraw();
-  }, [focus, nodes, redraw]);
+  }, [focus, nodes, spacing, redraw]);
 
   // React adds passive wheel listeners. This one must stop the page from scrolling.
   useEffect(() => {
@@ -291,7 +386,12 @@ export function MemoryMap({
       const step = Math.max(-0.3, Math.min(0.3, -event.deltaY * (event.ctrlKey ? 0.01 : 0.002)));
       following.current = false;
       glide.current = null;
-      view.current = zoomAt(view.current ?? whole(), event.clientX - rect.left, event.clientY - rect.top, Math.exp(step));
+      view.current = zoomAt(
+        view.current ?? whole(),
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+        Math.exp(step),
+      );
       redraw();
     };
     const resize = new ResizeObserver(redraw);
@@ -313,6 +413,7 @@ export function MemoryMap({
   };
   const fit = () => {
     following.current = true;
+    glide.current = null;
     redraw();
     return "Showing the whole memory map.";
   };
@@ -320,11 +421,36 @@ export function MemoryMap({
     setSpacing({ ...spacing, ...next });
     heat.current = 1;
   };
-  useVoiceActions(macDesktop ? [
-    { phrases: ["fit memory map", "show whole map", "fit memory orb", "show whole orb", "expand memory orb"], run: fit },
-    { phrases: ["zoom memory in"], run: () => { zoom(1.25); return "Zoomed in."; } },
-    { phrases: ["zoom memory out"], run: () => { zoom(0.8); return "Zoomed out."; } },
-  ] : []);
+  useVoiceActions(
+    macDesktop
+      ? [
+          {
+            phrases: [
+              "fit memory map",
+              "show whole map",
+              "fit memory orb",
+              "show whole orb",
+              "expand memory orb",
+            ],
+            run: fit,
+          },
+          {
+            phrases: ["zoom memory in"],
+            run: () => {
+              zoom(1.25);
+              return "Zoomed in.";
+            },
+          },
+          {
+            phrases: ["zoom memory out"],
+            run: () => {
+              zoom(0.8);
+              return "Zoomed out.";
+            },
+          },
+        ]
+      : [],
+  );
 
   const hit = (clientX: number, clientY: number): MapNode | null => {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -336,7 +462,7 @@ export function MemoryMap({
     let best = Infinity;
     for (const node of sim.current.values()) {
       const distance = Math.hypot(node.x - wx, node.y - wy);
-      if (distance <= Math.max(12 / k, node.radius + 5 / k) && distance < best) {
+      if (distance <= 12 / k && distance < best) {
         best = distance;
         found = node;
       }
@@ -380,12 +506,21 @@ export function MemoryMap({
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { nodeId: hit(event.clientX, event.clientY)?.id ?? null, x: event.clientX, y: event.clientY, moved: 0 };
+          drag.current = {
+            nodeId: hit(event.clientX, event.clientY)?.id ?? null,
+            x: event.clientX,
+            y: event.clientY,
+            moved: 0,
+          };
         }}
         onPointerMove={onPointerMove}
         onPointerUp={() => {
           const held = drag.current;
           drag.current = null;
+          if (held?.nodeId && !still && held.moved > DRAG_THRESHOLD) {
+            heat.current = Math.max(heat.current, DRAG_HEAT);
+            redraw();
+          }
           if (held && held.moved <= DRAG_THRESHOLD) onSelect(held.nodeId);
         }}
         onPointerCancel={() => {
@@ -397,17 +532,30 @@ export function MemoryMap({
       <div className="orbit-memory-hint pointer-events-none absolute bottom-3 left-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
         {hovered ? (
           <span>
-            <span className="font-medium text-[var(--orbit-fg)]">{hovered.title}</span> · {KIND_LABEL[hovered.kind]}
+            <span className="font-medium text-[var(--orbit-fg)]">{hovered.title}</span> ·{" "}
+            {KIND_LABEL[hovered.kind]}
           </span>
         ) : (
           <span>
-            {model.nodes.length ? "Drag to move · Scroll to zoom · Select a note" : "Add a note or import a file to start your map."}
+            {model.nodes.length
+              ? "Drag to move · Scroll to zoom · Select a note"
+              : "Add a note or import a file to start your map."}
           </span>
         )}
-        {edges.some((edge) => edge.kind === "topic") && <span className="flex items-center gap-1 text-violet-700 dark:text-violet-300"><span className="w-5 border-t-2 border-dashed" />Shared topic</span>}
-        {edges.some((edge) => edge.kind === "similar") && <span className="flex items-center gap-1 text-teal-700 dark:text-teal-300"><span className="w-5 border-t-2 border-dashed" />Similar meaning</span>}
+        {edges.some((edge) => edge.kind === "topic") && (
+          <span className="flex items-center gap-1 text-amber-800 dark:text-amber-300">
+            <span className="w-5 border-t" />
+            Shared topic
+          </span>
+        )}
+        {edges.some((edge) => edge.kind === "similar") && (
+          <span className="flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
+            <span className="w-5 border-t" />
+            Similar meaning
+          </span>
+        )}
         {ragHits.length > 0 && (
-          <span className="inline-flex items-center gap-1 font-medium text-sky-700 dark:text-sky-300">
+          <span className="inline-flex items-center gap-1 font-medium text-amber-800 dark:text-amber-300">
             <Sparkles className="size-3" />
             {ragHits.length} search {ragHits.length === 1 ? "match" : "matches"}
           </span>
@@ -415,33 +563,62 @@ export function MemoryMap({
       </div>
 
       {showControls && (
-        <div role="group" aria-label="Map spacing" className="absolute right-3 bottom-16 z-20 flex w-64 flex-col gap-3 rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] p-3.5 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)] shadow-[var(--orbit-shadow-float)]">
-          {([
-            ["Space between notes", "repel", 400, 3200, 50],
-            ["Link length", "distance", 55, 220, 5],
-            ["Pull to center", "pull", 0.004, 0.06, 0.002],
-          ] as const).map(([label, key, min, max, step]) => (
+        <div
+          role="group"
+          aria-label="Map spacing"
+          className="absolute right-3 bottom-16 z-20 flex w-64 flex-col gap-3 rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] p-3.5 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)] shadow-[var(--orbit-shadow-float)]"
+        >
+          {(
+            [
+              ["Space between notes", "repel", 400, 3200, 50],
+              ["Link length", "distance", 55, 220, 5],
+              ["Pull to center", "pull", 0.004, 0.06, 0.002],
+            ] as const
+          ).map(([label, key, min, max, step]) => (
             <label key={key} className="flex flex-col gap-1">
               {label}
-              <input type="range" min={min} max={max} step={step} value={spacing[key]} className="accent-[var(--orbit-accent)]"
-                onChange={(event) => space({ [key]: Number(event.target.value) })} />
+              <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={spacing[key]}
+                className="accent-[var(--orbit-accent)]"
+                onChange={(event) => space({ [key]: Number(event.target.value) })}
+              />
             </label>
           ))}
           {hasTopics && (
             <label className="flex cursor-pointer items-center justify-between">
               Shared topics
-              <input type="checkbox" checked={showTopics} onChange={(event) => setShowTopics(event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={showTopics}
+                onChange={(event) => setShowTopics(event.target.checked)}
+              />
             </label>
           )}
           <label className="flex cursor-pointer items-center justify-between">
             Names
-            <input type="checkbox" checked={showLabels} onChange={(event) => setShowLabels(event.target.checked)} />
+            <select
+              className="rounded-md border bg-background px-2 py-1"
+              value={names}
+              onChange={(event) => setNames(event.target.value)}
+            >
+              <option value="auto">Automatic</option>
+              <option value="always">Always</option>
+              <option value="focus">On focus</option>
+            </select>
           </label>
         </div>
       )}
 
       <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-full border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] p-1 shadow-[var(--orbit-shadow-sm)]">
-        <IconButton label="Map spacing" aria-expanded={showControls} onClick={() => setShowControls(!showControls)}>
+        <IconButton
+          label="Map spacing"
+          aria-expanded={showControls}
+          onClick={() => setShowControls(!showControls)}
+        >
           <SlidersHorizontal aria-hidden="true" />
         </IconButton>
         <IconButton label="Zoom out" onClick={() => zoom(0.8)}>

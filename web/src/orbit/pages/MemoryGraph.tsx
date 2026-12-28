@@ -22,13 +22,13 @@ import type { MemoryTab } from "../knowledge/MemoryTabs";
 import { MEMORY_PAGE_DESCRIPTION, MEMORY_PAGE_TITLE } from "../knowledge/memoryModel";
 import {
   memoryConflicts,
-  buildGraphModel,
   kindCounts,
   KIND_LABEL,
   searchNodes,
   snippetOf,
   type GraphKind,
 } from "../knowledge/brainModel";
+import { prepareGraph } from "../knowledge/prepareGraph";
 import { graphSummary } from "../knowledge/graphSummary";
 import { Field, FilterChip, TextArea, TextInput } from "../knowledge/controls";
 import { Button } from "../../components/ui/button";
@@ -98,7 +98,10 @@ export function MemoryGraphTab({
   readonly onTab: (tab: MemoryTab) => void;
 }) {
   const api = useOrbitApi();
-  const load = useCallback((client: typeof api) => client.brain.graph(), []);
+  const load = useCallback(async (client: typeof api) => {
+    const graph = await client.brain.graph();
+    return { ...graph, model: await prepareGraph(graph, macDesktop) };
+  }, []);
   const query = useOrbitQuery(["brain"], load);
 
   const { toast, show } = useToast();
@@ -213,7 +216,7 @@ export function MemoryGraphTab({
   const [newTitle, setNewTitle] = useState("");
   const [newBody, setNewBody] = useState("");
 
-  const baseModel = useMemo(() => (query.data ? buildGraphModel(query.data, macDesktop) : null), [query.data]);
+  const baseModel = query.data?.model ?? null;
   const {model,status:matching,retry} = useLocalLinks(baseModel);
   const conflicts = useMemo(()=>macDesktop && baseModel ? memoryConflicts(baseModel.nodes) : [],[baseModel]);
   const [conflictIndex,setConflictIndex]=useState(0);

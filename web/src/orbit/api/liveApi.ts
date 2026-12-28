@@ -201,7 +201,10 @@ function brain(http: LiveHttp): BrainApi {
   const saveNote: BrainApi["saveNote"] = ({ id, title, body, base, mergeFrom, event, origin }) => {
     const write = async () => {
       if(macDesktop){
-        const candidate=mergeFrom ?? (!id ? duplicateNote((await graph()).nodes,title,body)?.node : undefined);
+        // Folder imports already checked exact bodies. Source chunks never merge by
+        // similarity, and the journal still checks for duplicates inside its transaction.
+        const folderChunk = origin && body.startsWith("Source · ");
+        const candidate=mergeFrom ?? (!id && !folderChunk ? duplicateNote((await graph()).nodes,title,body)?.node : undefined);
         const neighbors=candidate ? preserveNeighbors(candidate.id) : [];
         return http.request<BrainNode>("POST","/brain/journal",{id,title,body,base,expected:mergeFrom?.body,event,origin,neighbors});
       }

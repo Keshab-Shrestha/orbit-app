@@ -21,8 +21,6 @@ const DEFAULT_SEED = 7;
 const DEFAULT_ITERATIONS = 260;
 const GRAVITY = 0.15;
 const LOOSE_GRAVITY = 5;
-/** Nodes may leave the frame by this share of its size. Loose parts do not drift away. */
-const OVERSHOOT = 0.25;
 
 /** mulberry32: a tiny seeded random number generator. Returns numbers in [0, 1). */
 export function createRng(seed: number): () => number {
@@ -35,9 +33,6 @@ export function createRng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-const clamp = (value: number, span: number) =>
-  Math.min(span * (1 + OVERSHOOT), Math.max(-span * OVERSHOOT, value));
 
 export function layoutGraph(
   ids: ReadonlyArray<string>,
@@ -72,16 +67,20 @@ export function layoutGraph(
     linked[a] = 1;
     linked[b] = 1;
   }
-  const k = 0.65 * Math.sqrt((width * height) / count);
+  const k = 0.65 * Math.min(width, height) / Math.sqrt(count);
   const iterations = options.iterations ?? DEFAULT_ITERATIONS;
   const dx = new Float64Array(count);
   const dy = new Float64Array(count);
+  // Sample repulsion on large maps, changing the sample each pass. Every actual
+  // connection still pulls on both endpoints, even in a very large import.
+  const stride = count > 512 ? Math.ceil(count / 128) : 1;
   for (let step = 0; step < iterations; step += 1) {
     const temperature = (Math.min(width, height) / 8) * (1 - step / iterations) + 0.05;
     dx.fill(0);
     dy.fill(0);
     for (let a = 0; a < count; a += 1) {
-      for (let b = a + 1; b < count; b += 1) {
+      const offset = stride === 1 ? 0 : Math.floor(rng() * stride);
+      for (let b = a + 1 + offset; b < count; b += stride) {
         let vx = (xs[a] as number) - (xs[b] as number);
         let vy = (ys[a] as number) - (ys[b] as number);
         let dist = Math.hypot(vx, vy);
@@ -90,7 +89,7 @@ export function layoutGraph(
           vy = rng() - 0.5;
           dist = Math.hypot(vx, vy) || 0.01;
         }
-        const push = (0.5 * k * k) / dist / dist;
+        const push = (stride * 0.5 * k * k) / dist / dist;
         dx[a] = (dx[a] as number) + vx * push;
         dy[a] = (dy[a] as number) + vy * push;
         dx[b] = (dx[b] as number) - vx * push;
@@ -112,13 +111,12 @@ export function layoutGraph(
       const gy = centre.y - (ys[at] as number);
       // A node without links has nothing to hold it: pull it in harder.
       const gravity = linked[at] === 1 ? GRAVITY : GRAVITY * LOOSE_GRAVITY;
-      // Weaker pull along the long side of the frame, so the graph fills a wide view.
-      const mx = (dx[at] as number) + gx * gravity * Math.min(1, height / width) ** 2;
-      const my = (dy[at] as number) + gy * gravity * 1.5;
+      const mx = (dx[at] as number) + gx * gravity;
+      const my = (dy[at] as number) + gy * gravity;
       const length = Math.hypot(mx, my) || 1;
       const move = Math.min(length, temperature);
-      xs[at] = clamp((xs[at] as number) + (mx / length) * move, width);
-      ys[at] = clamp((ys[at] as number) + (my / length) * move, height);
+      xs[at] = (xs[at] as number) + (mx / length) * move;
+      ys[at] = (ys[at] as number) + (my / length) * move;
     }
   }
   return Object.fromEntries(ids.map((id, at) => [id, { x: xs[at] as number, y: ys[at] as number }]));
@@ -182,7 +180,8 @@ export function fitView(
 
 /** Zoom by `factor` and keep the world point under the screen point (cx, cy) in place. */
 export function zoomAt(transform: Transform, cx: number, cy: number, factor: number): Transform {
-  const k = clampZoom(transform.k * factor);
+  // A narrow pane can fit the whole disk below the usual minimum zoom.
+  const k = Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, transform.k), transform.k * factor));
   const ratio = k / transform.k;
   return { k, x: cx - (cx - transform.x) * ratio, y: cy - (cy - transform.y) * ratio };
 }

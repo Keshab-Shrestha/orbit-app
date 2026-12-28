@@ -73,7 +73,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useSidebarLayout } from "../settings/StudioAppearance";
 import { macDesktop } from "../../lib/macDefaults";
-import { TraceSignal } from "../chat/TraceSignal";
+import { ConversationDot, conversationState } from "./ConversationDot";
 import { formatRelativeTimeLabel, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@orbit/client-runtime/state/shell";
@@ -230,6 +230,7 @@ function SidebarProviderStack(props: {
 
 function SidebarThreadTooltip({
   thread,
+  indicator,
   project,
   projectDisplayName,
   environmentLabel,
@@ -244,6 +245,7 @@ function SidebarThreadTooltip({
   terminalProcessCount,
 }: {
   thread: SidebarThreadSummary;
+  indicator?: { state: ReturnType<typeof conversationState>; label: string } | null;
   project: ProjectFaviconProject | null;
   projectDisplayName: string | null;
   environmentLabel: string | null;
@@ -277,6 +279,12 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
+        {indicator && (
+          <div className="flex items-center gap-2">
+            <ConversationDot state={indicator.state} />
+            {indicator.label}
+          </div>
+        )}
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
@@ -766,10 +774,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const layout = useSidebarLayout();
   const branch = macDesktop && layout.branch ? checkoutThread.branch : null;
   const extra = macDesktop ? [branch, layout.project && props.projectDisplayName].filter(Boolean).join(" · ") : "";
-  const lastRun = thread.latestRun?.status;
-  const restingLabel = lastRun === "completed" ? "Done"
-    : lastRun === "cancelled" || lastRun === "interrupted" ? "Stopped"
-    : lastRun === "failed" ? "Failed" : "Ready";
+  const dotState = conversationState(status, thread.latestRun, isWokeStatus);
+  const outcome = dotState === "done" ? "Done" : dotState === "stopped" ? "Stopped"
+    : dotState === "failed" ? "Failed" : "Ready";
+  const dotLabel = topStatus?.icon === "done" ? outcome + " · Unread" : topStatus?.label ?? outcome;
+  const indicator = macDesktop && variant === "card" ? { state: dotState, label: dotLabel } : null;
   const running = status === "preparing" || status === "working";
   const waitingOnChild = status === "waiting" && thread.runtime?.status === "running";
   const elapsedFrom = running ? resolveWorkingStartedAt(thread)
@@ -779,6 +788,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const detailsTooltip = (
     <SidebarThreadTooltip
       thread={checkoutThread}
+      indicator={indicator}
       project={props.project}
       projectDisplayName={props.projectDisplayName}
       environmentLabel={props.environmentLabel}
@@ -948,7 +958,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: topStatus?.label ?? (macDesktop && variant === "card" ? restingLabel : null),
+    statusLabel: indicator?.label ?? topStatus?.label ?? null,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -1354,11 +1364,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {!macDesktop && providerIcons}
               {macDesktop ? (
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex min-w-0 items-center">{title}</div>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {layout.provider ? providerIcons : remoteMachineIcon}
+                    {title}
+                  </div>
                   {metaLine}
                 </div>
               ) : title}
-              {macDesktop && (layout.provider ? providerIcons : remoteMachineIcon)}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">
                   Regenerating title
@@ -1380,14 +1392,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         ? "pointer-events-auto"
                         : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
                       "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
-                      macDesktop && "min-w-10 flex-col items-end gap-px text-[10.5px] leading-[14px]",
+                      macDesktop && "min-w-6 flex-col items-end gap-px text-[10.5px] leading-[14px]",
                     )}
                   >
-                    {macDesktop && !isWokeStatus ? (
-                      <span className={cn("inline-flex items-center gap-1 font-medium", topStatus?.className,
-                        !topStatus && lastRun === "failed" && "text-error-foreground")}>
-                        {(running || waitingOnChild) && <TraceSignal pattern={running ? "busy" : "wait"} live className="size-3" />}
-                        {topStatus?.label ?? restingLabel}
+                    {indicator && !isWokeStatus ? (
+                      <span className="inline-flex h-[14px] items-center pe-0.5">
+                        <ConversationDot state={indicator.state} />
                       </span>
                     ) : topStatus ? (
                       isWokeStatus ? (
@@ -1403,8 +1413,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                                   topStatus.className,
                                 )}
                               >
-                                <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
-                                <span role="status">{topStatus.label}</span>
+                                {indicator ? (
+                                  <span className="inline-flex h-4 w-6 items-center justify-end pe-0.5">
+                                    <ConversationDot state={indicator.state} />
+                                  </span>
+                                ) : (
+                                  <>
+                                    <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
+                                    <span role="status">{topStatus.label}</span>
+                                  </>
+                                )}
                               </button>
                             }
                           />

@@ -27,18 +27,25 @@ export function FolderImport() {
     const job=trackImport("Import folder",files.length,"Local · this Mac");
     batch.current=job;
     setBusy(true);
+    setStatus("Checking existing notes…");
     let added = 0, skipped = 0;
     try {
       const known = new Set((await api.brain.graph()).nodes.map(node=>node.body));
-      for (const [index,file] of Array.from(files).entries()) {
+      let nextYield = performance.now() + 12;
+      for (let index=0; index<files.length; index++) {
+        if (performance.now() >= nextYield) {
+          await new Promise(resolve => window.setTimeout(resolve, 0));
+          nextYield = performance.now() + 12;
+        }
         if(job.stopping) break;
-        job.progress(index+1);
+        const file=files[index]!;
+        const report=job.progress(index+1);
+        if (report || !index) setStatus(`File ${index+1} of ${files.length} · ${added} notes saved`);
         const path=file.webkitRelativePath || file.name;
         if (!/\.(md|markdown|txt|pdf)$/i.test(path) ||
           path.split("/").some(part=>part.startsWith(".") || part==="node_modules" || part==="target") ||
           file.size>32*1024*1024) { skipped++; continue; }
         try {
-          setStatus("Reading "+path);
           const extracted=await extractStudyFileContent(file,true);
           const text=extracted.body.trim();
           if (!text) {skipped++;continue;}

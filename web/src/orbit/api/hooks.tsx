@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import {macDesktop} from "../../lib/macDefaults";
+import { importingNotes, watchImports } from "../setup/operations";
 import type { OrbitApi, OrbitArea } from "./orbitApi";
 import { createTicketCounter, stateFor, type Stored } from "./querySequence";
 import { getOrbitApi } from "./resolveOrbitApi";
@@ -62,9 +63,10 @@ export function useOrbitQuery<T>(
     let queued=false;
     let stopped=false;
     const watched=macDesktop&&areaKey.split(",").some(a=>["tasks","workflows","agents","routines"].includes(a));
+    const brain = macDesktop && areaKey.split(",").includes("brain");
     const refresh = () => {
       if(stopped)return;
-      if(watched&&pending){queued=true;return;}
+      if((watched || brain)&&pending){queued=true;return;}
       pending=true;
       const ticket = tickets.next();
       run().then(
@@ -100,7 +102,11 @@ export function useOrbitQuery<T>(
     const stops = areaKey
       .split(",")
       .filter((area): area is OrbitArea => area !== "")
-      .map((area) => api.subscribe(area, changed));
+      .map((area) => api.subscribe(area, change => {
+        if (brain && area === "brain" && change.type === "created" && importingNotes()) return;
+        changed();
+      }));
+    if (brain) stops.push(watchImports(changed));
     return () => {
       stopped=true;
       window.clearInterval(timer);
