@@ -2920,7 +2920,7 @@ html.tauri-overlay .orbit-title-strip {
   inset: 0 0 auto 0;
   z-index: 31;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, 1fr) minmax(140px, 360px) minmax(min-content, 1fr);
   align-items: center;
   gap: 12px;
   height: var(--orbit-titlebar-h);
@@ -2954,8 +2954,14 @@ html.tauri-overlay .orbit-title-strip {
   font: inherit;
 }
 .orbit-top-bar-status {
-  justify-self: end;
+  gap: 6px;
   padding-inline: 8px;
+  font-size: var(--orbit-text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.orbit-top-bar-status[data-low] {
+  color: var(--orbit-warn);
 }
 .orbit-top-bar :is(.orbit-top-bar-search, .orbit-top-bar-status):hover {
   background-color: color-mix(in srgb, var(--foreground) 9%, transparent);

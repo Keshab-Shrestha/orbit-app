@@ -138,6 +138,7 @@ import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
+import { startFreshChat } from "../hooks/startFreshChat";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -2863,14 +2864,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
     if (macDesktop && projects.length) {
       setThreadSearchQuery("");
-      void startNewThreadFromContext({
-        activeDraftThread: newThreadContext.activeDraftThread,
-        activeThread: newThreadContext.activeThread ?? undefined,
-        defaultProjectRef: newThreadContext.defaultProjectRef,
-        handleNewThread: ref => handleNewThread(ref, { fresh: true }),
-      }).then(started => {
-        if (!started) openCommandPalette({ open: "new-thread-in" });
-      }).catch(error => toastManager.add({ type: "error", title: "Could not start chat", description: String(error) }));
+      void startFreshChat(newThreadContext);
       return;
     }
     const preferred = !event?.shiftKey && scopedProjectKeys === null && preferredChatProject(projects, primaryEnvironmentId);
