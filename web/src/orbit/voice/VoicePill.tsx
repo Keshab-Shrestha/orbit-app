@@ -39,7 +39,7 @@ export function VoicePillView({
           : "Cancel voice";
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4"
+      className="pointer-events-none voice-pill-host fixed inset-x-0 z-[60] flex justify-center px-4"
       data-testid="voice-pill-host"
     >
       {/* The live region exists while idle, so the first word is announced. */}
@@ -242,7 +242,7 @@ export function VoicePill() {
     return confirming ? (
       <div
         role="status"
-        className="fixed inset-x-0 bottom-5 z-50 mx-auto flex w-fit items-center gap-3 rounded-full border bg-background px-3 py-1 text-xs shadow-lg"
+        className="voice-pill-host fixed inset-x-0 z-50 mx-auto flex w-fit items-center gap-3 rounded-full border bg-background px-3 py-1 text-xs shadow-lg"
       >
         Awaiting voice confirmation
         <button

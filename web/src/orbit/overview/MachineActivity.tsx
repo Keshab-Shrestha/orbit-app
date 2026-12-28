@@ -4,6 +4,7 @@ import {DeviceDrafts} from "./DeviceDrafts";
 import { MacHistory } from "../computer/MacWorkflow";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { Section } from "../ui";
 import { settingsScopeEnvironmentLabel } from "../../components/settings/settingsScopeAxis";
 import { resolveSidebarThreadStatus } from "../../components/Sidebar.logic";
 import {threadKey} from "@orbit/client-runtime/state/entities";
@@ -12,11 +13,14 @@ import { useEnvironments } from "../../state/environments";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { processPriority } from "../helpers/processPriority";
 
-export function MachineActivity({ children }: { children: React.ReactNode }) {
+/** Live work comes first. `children` puts the source picker in the header of that section. */
+export function MachineActivity({ children }: { children: (source: React.ReactNode) => React.ReactNode }) {
   const catalog = useEnvironments();
   const threads = useThreadShells();
   const hidden=useHiddenThreadKeys();
   const [scope, select] = useState("");
+  // The picker moves to another section header when the source changes, so it takes the focus along.
+  const [picked, setPicked] = useState(false);
   const machines = catalog.environments.map((machine) => {
     const label = settingsScopeEnvironmentLabel(machine, catalog.environments);
     const online = machine.connection.phase === "connected";
@@ -89,14 +93,16 @@ export function MachineActivity({ children }: { children: React.ReactNode }) {
         ]
       : [],
   );
-  if (machines.length <= 1 && !scope) return <><DeviceDrafts/><MacHistory/><GoalActivity/><WorkIntelligence view="activity"/>{children}</>;
-  return (
-    <>
+  const source = machines.length > 1 || scope ? (
       <select
-        className="max-w-full self-start rounded-md border bg-background px-3 py-2 text-sm"
+        className="min-w-0 max-w-56 rounded-md border bg-background px-2 py-1 text-xs"
         aria-label="Home activity source"
         value={scope}
-        onChange={(e) => select(e.target.value)}
+        autoFocus={picked}
+        onChange={(e) => {
+          setPicked(true);
+          select(e.target.value);
+        }}
       >
         <option value="">Primary orchestration</option>
         <option value="all">All machines</option>
@@ -107,13 +113,13 @@ export function MachineActivity({ children }: { children: React.ReactNode }) {
         ))}
         {scope && !visible.length && scope !== "all" && <option value={scope}>Unavailable</option>}
       </select>
-      {!scope && <><DeviceDrafts/><MacHistory/><GoalActivity/><WorkIntelligence view="activity"/></>}
-      {!scope ? (
-        children
-      ) : (
-        <section className="flex flex-col gap-3 text-sm">
+  ) : null;
+  if (!scope) return <>{children(source)}<DeviceDrafts/><MacHistory/><GoalActivity/><WorkIntelligence view="activity"/></>;
+  return (
+    <Section title="Machine activity" action={source}>
+      <div className="flex flex-col gap-3 text-sm">
           <p className="text-xs text-muted-foreground">
-            Machine activity · Other Home widgets stay on the primary machine
+            Other Home widgets stay on the primary machine
           </p>
           {!visible.length && <p>Machine unavailable. Choose another source.</p>}
           {visible.map((machine) => (
@@ -147,8 +153,7 @@ export function MachineActivity({ children }: { children: React.ReactNode }) {
               ))}
             </section>
           ))}
-        </section>
-      )}
-    </>
+      </div>
+    </Section>
   );
 }

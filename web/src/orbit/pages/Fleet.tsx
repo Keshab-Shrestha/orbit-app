@@ -527,6 +527,11 @@ export function FleetPage({
           ))}
         </select>
       )}
+      {macDesktop && view==="live" && <button type="button" className="flex items-center justify-between gap-3 rounded-(--surface-radius) border bg-card px-3 py-2 text-left text-xs" onClick={()=>openActivity("internal-workers",selectedId)}>
+        <span className={issues || snapshot.failed ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}>{statusText}</span>
+        <span>Processes ↗</span>
+      </button>}
+      {macDesktop && view==="live" && <MacResourcePanel id={liveMachine}/>}
       {macDesktop&&view==="live"&&isReady&&resourceEnvironment&&liveMachine&&<LiveAssignments key={liveMachine} environment={liveMachine} primary={liveMachine===primary} label={resourceEnvironment.label}/>}
       {macDesktop&&view==="live"&&isReady&&environments.length>0&&<FleetMap machines={environments} threads={threads} selected={selectedId} pick={setSelectedId}/>}
       {!isReady ? (
@@ -644,11 +649,6 @@ export function FleetPage({
           )}
         </>
       )}
-      {macDesktop && view==="live" && <MacResourcePanel id={liveMachine}/>}
-      {macDesktop && view==="live" && <button type="button" className="order-first flex items-center justify-between gap-3 rounded-(--surface-radius) border bg-card px-3 py-2 text-left text-xs" onClick={()=>openActivity("internal-workers",selectedId)}>
-        <span className={issues || snapshot.failed ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}>{statusText}</span>
-        <span>Processes ↗</span>
-      </button>}
       {view!=="history" && !(macDesktop && view==="live") && <button data-system-processes type="button" className="flex items-center gap-2 text-sm font-medium border-t py-3" aria-expanded={view==="workers"} onClick={()=>openActivity(view==="workers"?"":"internal-workers",selectedId)}>
         <ChevronRight size={15} className={view==="workers"?"rotate-90":""}/>System processes
       </button>}

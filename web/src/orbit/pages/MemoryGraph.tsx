@@ -617,6 +617,7 @@ export function MemoryGraphTab({
           aria-expanded={panel==="facts"} onClick={()=>showPanel(panel==="facts"?null:"facts")}>
           <BookOpen aria-hidden/><span>Facts</span>
         </Button>
+        <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border"/>
         {toolbar}
       </div>}
       <div ref={panelRef} data-memory-panel={panel ?? undefined} className={macDesktop ? "memory-drawer" : "contents"} hidden={macDesktop && !panel}

@@ -327,7 +327,7 @@ function Readings({ canReview, details }: { canReview: boolean; details: boolean
   return (
     <section
       aria-label="Mac resources"
-      className="order-first space-y-3 rounded-xl border bg-card px-3 py-3 text-xs sm:px-4"
+      className="space-y-3 rounded-xl border bg-card px-3 py-3 text-xs sm:px-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h3 className="text-sm font-medium">Mac resources</h3>

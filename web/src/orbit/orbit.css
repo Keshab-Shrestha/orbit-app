@@ -549,3 +549,13 @@ html.dark[data-theme-id="orbit-void"] {
 .memory-drawer [hidden] { display: none !important; }
 /* The view tabs belong to the page title. The search keeps the far edge. */
 [data-orbit-page="automations"] [data-slot="route-title"] { flex-grow: 0; margin-inline-end: 0.75rem; }
+
+/* The voice pill sits above the message box of the open chat, or near the window edge when there is none.
+   The upper limit keeps the pill in the window when a new chat fills the page. */
+[data-chat-composer-stack="true"] { anchor-name: --orbit-composer; }
+.voice-pill-host {
+  bottom: 1.5rem;
+  bottom: min(anchor(--orbit-composer top, 1rem) + 0.5rem, 100% - 5rem);
+  left: anchor(--orbit-composer left, 0px);
+  right: anchor(--orbit-composer right, 0px);
+}

@@ -2920,15 +2920,21 @@ html.tauri-overlay .orbit-title-strip {
   inset: 0 0 auto 0;
   z-index: 31;
   display: grid;
-  grid-template-columns: minmax(min-content, 1fr) minmax(140px, 360px) minmax(min-content, 1fr);
+  /* Equal sides keep search at the center of the window while the status items change. */
+  grid-template-columns: minmax(min-content, 1fr) clamp(140px, 100vw - 724px, 360px) minmax(min-content, 1fr);
   align-items: center;
   gap: 12px;
   height: var(--orbit-titlebar-h);
-  padding-inline: var(--desktop-window-controls-inset, 90px) 12px;
   color: var(--muted-foreground);
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+}
+.orbit-top-bar > :first-child {
+  padding-inline-start: var(--desktop-window-controls-inset, 90px);
+}
+.orbit-top-bar > :last-child {
+  padding-inline-end: 12px;
 }
 .orbit-top-bar :is(a, button) {
   pointer-events: auto;

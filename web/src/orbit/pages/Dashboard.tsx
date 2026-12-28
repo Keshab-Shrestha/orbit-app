@@ -214,6 +214,8 @@ export function HomeView({
     attention.length -
     needsYou.length +
     extra.reduce((count, row) => count + row.count, 0);
+  // The Mac top bar already counts the Inbox, so Home there shows only what the Inbox leaves out.
+  const shown = macDesktop ? open - baseCount - Number(lowSpace) : open;
   useDecisionVoice(attention, extra);
   const [popup, setPopup] = useState<"What needs you" | "Briefing" | null>(null);
   useEffect(() => {
@@ -374,21 +376,21 @@ export function HomeView({
   const studio = useHomeStudio(stats.tasks, gitActivity, workerHealth,project?JSON.stringify([primary,project.id]):"",project?.title??"");
   const controls = (
       <div className="flex flex-wrap items-center gap-2" data-testid="needs-you-block">
-        <Button
+        {(!macDesktop || shown > 0) && <Button
           size="orbit"
           variant="outline"
           aria-haspopup="dialog"
           onClick={() => setPopup("What needs you")}
         >
           <Bell aria-hidden />
-          <span className="needs-label">What needs you</span>
+          <span className="needs-label">{macDesktop ? "Other requests" : "What needs you"}</span>
           <span
             data-testid="needs-you-count"
-            className={open ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}
+            className={shown ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}
           >
-            {macDesktop && inbox?.status !== "ready" ? "…" : open ? `${open} open` : "All clear"}
+            {shown ? `${shown} open` : "All clear"}
           </span>
-        </Button>
+        </Button>}
         {studio.button}
         <Button
           size="orbit"
@@ -461,13 +463,14 @@ export function HomeView({
           )}
         </Modal>
       )}
-      <MachineActivity><ActiveRunsSection scope={project?.id??""} setScope={setScope}
+      <MachineActivity>{(source) => <ActiveRunsSection scope={project?.id??""} setScope={setScope}
         onboarding={firstChat && !!getStarted}
         runs={runs}
         goals={goals}
         projects={projects}
         action={
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {source}
             <Link
               to="/orbit/work"
               search={{ tab: "runs" }}
@@ -483,7 +486,7 @@ export function HomeView({
             </Link>
           </div>
         }
-      />
+      />}
       </MachineActivity>
       {firstChat && getStarted}
       {studio.content}
