@@ -188,7 +188,7 @@ export function useDecisions(
           goalDecision(g) ||
           (pendingGoalStatus(g)?.label === "Review pilot" ? "Review pilot" : "") ||
           (g.status === "approved" && p.length
-            ? p[0]?.dispatchError || "Review interrupted work before retrying"
+            ? p[0]?.dispatchError || "Work stopped before it finished. Check it, then retry."
             : "");
         const title = byTask.get(g.goalTaskId)?.title || g.portions[0]?.title || "Team plan";
         if (reason)

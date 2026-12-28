@@ -207,7 +207,7 @@ export function ProjectContinuity({
                         </Link>
                         <span>
                           {goal.returned} of {goal.total} returned · {goal.checked} checked or
-                          reviewed · {goal.review} need review
+                          reviewed · {goal.review} stopped
                         </span>
                         <span className="text-muted-foreground">
                           Manager report · {new Date(goal.updated).toLocaleString()}

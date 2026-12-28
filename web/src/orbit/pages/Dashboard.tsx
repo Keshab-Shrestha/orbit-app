@@ -526,7 +526,7 @@ function DailyTasks() {
                   <li key={task.id} className="flex items-baseline justify-between gap-3 py-2">
                     <Link className="min-w-0 truncate hover:underline" title={task.title} to="/orbit/work" search={{tab:"board"}} hash={task.id}>{task.title}</Link>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {task.state === "needs-you" ? (isChatTask(task) ? "Chat" : "Needs review") : task.state}
+                      {task.state === "needs-you" ? (isChatTask(task) ? "Chat" : "Needs your approval") : task.state}
                     </span>
                   </li>
                 ))}

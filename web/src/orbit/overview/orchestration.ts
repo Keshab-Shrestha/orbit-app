@@ -56,7 +56,7 @@ export function assignments(
       parent,
       agent: agent ? (names.get(agent) ?? "Agent") : "Unassigned",
       title: task.title,
-      label: info?.view.label ?? (review ? "Needs review" : task.state === "needs-you" ? "Chat" : task.state),
+      label: review && info?.view.label === "Done" ? "Finished, needs your approval" : info?.view.label ?? (review ? "Needs your approval" : task.state === "needs-you" ? "Chat" : task.state),
       tone:
         info?.view.tone ??
         (task.state === "failed"

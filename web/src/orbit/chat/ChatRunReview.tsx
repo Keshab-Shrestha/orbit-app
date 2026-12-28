@@ -81,6 +81,7 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
   const goal = goals.data?.goals.find(item => item.goalTaskId === taskId);
   const splitPending = holdsForSplit(goal);
   const pendingTeam = pendingGoalStatus(goal);
+  const stoppedPart = goal?.status === "approved" ? goal.portions.find(part => part.dispatchState === "needs_attention") : undefined;
   const historyVerified = !initialOpen || (history?.runtimeId != null && history.runtimeId === shell?.source.latestRunId);
   const canReview = primary && canOperate && task !== null && isLatest && historyVerified && goals.isSuccess && !splitPending && !active;
   const canApprove = canReview && !pendingTeam && task.state === "needs-you" && view.tone === "success";
@@ -163,7 +164,7 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
     : !isLatest ? { label: "Earlier run", tone: "idle" as const }
     : interrupted ? { label: "Interrupted", tone: "warn" as const }
     : pendingTeam ? pendingTeam
-    : canApprove ? { label: "Ready for review", tone: "warn" as const }
+    : canApprove ? { label: "Finished, needs your approval", tone: "warn" as const }
     : view;
   const assignment = isLatest ? goals.data?.goals.flatMap(g=>g.portions).find(part=>
     part.startedTaskId===taskId && part.agentId===run.agentId &&
@@ -218,6 +219,7 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
         <StatusDot label={status.label} tone={status.tone} />
         <Button ref={trigger} size="orbit" variant={canApprove ? "default" : "outline"} onClick={() => setOpen(true)}>{label}</Button>
       </div>
+      {stoppedPart?.dispatchError && <p title={stoppedPart.dispatchError} className="mx-auto mt-1 max-w-(--chat-content-max-width) truncate text-xs text-muted-foreground">{stoppedPart.title} · {stoppedPart.dispatchError}</p>}
       {recoverable && completedStep && <p className="mx-auto mt-1 max-w-(--chat-content-max-width) truncate text-xs text-muted-foreground">Last completed step · {completedStep}</p>}
       {open && (
         <Modal variant="drawer" wide title="Task run review" onClose={close} finalFocus={trigger}>

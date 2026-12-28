@@ -17,6 +17,17 @@ export const GOAL_STATUS_LABEL: Readonly<Record<GoalStatus, string>> = {
 export const holdsForSplit = (goal: Pick<Goal, "status"> | null | undefined): boolean =>
   goal?.status === "planning" || goal?.status === "proposed";
 
+/** The word for a part that did not finish. The scheduler gives the reason as text. */
+export const stopLabel = (reason?: string | null): "Failed" | "Stopped" =>
+  /\bfailed\b/i.test(reason ?? "") ? "Failed" : "Stopped";
+
+/** The parts that did not finish, for example "7 failed · 1 stopped". */
+function stopSummary(parts: ReadonlyArray<GoalPortion>): string {
+  const failed = parts.filter((part) => stopLabel(part.dispatchError) === "Failed").length;
+  const stopped = parts.length - failed;
+  return [failed && `${failed} failed`, stopped && `${stopped} stopped`].filter(Boolean).join(" · ");
+}
+
 // Older goals lack dispatch states. Preserve their existing task-based status.
 export function pendingGoalStatus(goal?: Goal | null) {
   if (goal?.status !== "approved") return null;
@@ -27,9 +38,8 @@ export function pendingGoalStatus(goal?: Goal | null) {
       return {label:"Review pilot",tone:"warn" as const};
     if(supervisionHold(goal,Date.now()))return {label:"Review limits",tone:"warn" as const};
   }
-  if (goal.portions.some(part => part.dispatchState === "needs_attention")) {
-    return { label: "Team needs you", tone: "warn" as const };
-  }
+  const unfinished = goal.portions.filter(part => part.dispatchState === "needs_attention");
+  if (unfinished.length) return { label: stopSummary(unfinished), tone: "warn" as const };
   return goal.portions.some(part => part.dispatchState !== undefined && part.dispatchState !== "completed")
     ? { label: "Team in progress", tone: "live" as const }
     : null;
@@ -63,7 +73,7 @@ export function portionState(portion: GoalPortion, tasks: ReadonlyArray<Task>): 
     case "queued": return { tone: "idle", label: "Queued" };
     case "running": return { tone: "live", label: "Running" };
     case "completed": return { tone: "success", label: "Result returned" };
-    case "needs_attention": return { tone: "warn", label: "Needs you" };
+    case "needs_attention": return { tone: "warn", label: stopLabel(portion.dispatchError) };
   }
   if (portion.startedTaskId === null) return { tone: "idle", label: "Not started" };
   if (portion.startedTaskId === RESERVED_PORTION) return { tone: "live", label: "Starting" };

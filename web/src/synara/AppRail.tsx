@@ -40,7 +40,7 @@ function PageRail({ primary, items }: { primary: ReactNode; items: ReactNode }) 
 
 /** Keep both controllers mounted. Only the conversation pane changes visibility. */
 export function AppRail({
-  header, primary, items, threads, bottomItems, expanded,
+  header, primary, items, threads, bottomItems, expanded, labels,
 }: {
   readonly header?: ReactNode;
   readonly primary: ReactNode;
@@ -48,10 +48,12 @@ export function AppRail({
   readonly threads?: ReactNode;
   readonly bottomItems: ReactNode;
   readonly expanded: boolean;
+  /** Shows the name beside each icon. */
+  readonly labels: boolean;
 }) {
   return (
     <div className="orbit-side-by-side">
-      <div onKeyDown={navigateGroup} className="orbit-navigation" data-testid="orbit-rail">
+      <div onKeyDown={navigateGroup} className="orbit-navigation" data-labels={labels || undefined} data-testid="orbit-rail">
         <PageRail primary={primary} items={items} />
         <nav aria-label="Sidebar controls" className="orbit-utilities">
           {bottomItems}

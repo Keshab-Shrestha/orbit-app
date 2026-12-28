@@ -29,7 +29,12 @@ import {
   threadUndoClaimsShortcut,
   undoLatestThreadAction,
 } from "../hooks/showThreadUndoNotice";
-import { getLocalStorageItem, removeLocalStorageItem } from "../hooks/useLocalStorage";
+import {
+  getLocalStorageItem,
+  removeLocalStorageItem,
+  setLocalStorageItem,
+} from "../hooks/useLocalStorage";
+import { RAIL_EXPANDED_WIDTH, RAIL_WIDTH, useRailExpanded } from "../orbit/nav/railExpanded";
 import {
   isRichTextBoldShortcut,
   resolveShortcutCommand,
@@ -419,9 +424,25 @@ export function AppSidebarLayout({
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
   const [brandWidth, setBrandWidth] = useState(0);
   const sheet = useMediaQuery("(max-width: 767px)");
-  const railWidth = 52;
+  const railWidth = useRailExpanded().expanded ? RAIL_EXPANDED_WIDTH : RAIL_WIDTH;
+  // The saved width counts the icon rail, so the chat list keeps its width when the rail expands.
+  const railExtra = railWidth - RAIL_WIDTH;
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth) + (sheet ? 0 : railWidth);
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
+  const shownSidebarWidth = clampThreadSidebarWidth(
+    sidebarWidth + railExtra,
+    sidebarMinimumWidth,
+    sidebarMaximumWidth,
+  );
+  const saveSidebarWidth = (width: number) => {
+    const saved = width - railExtra;
+    try {
+      setLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, saved, Schema.Finite);
+    } catch (error) {
+      console.error("Could not persist sidebar width.", error);
+    }
+    setSidebarWidth(saved);
+  };
   const resetSidebarWidth = () => {
     try {
       removeLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY);
@@ -460,7 +481,7 @@ export function AppSidebarLayout({
   }, [phone, keyboardOpen]);
   const sidebarProviderStyle = {
     "--sidebar-width-icon": `${railWidth}px`,
-    "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
+    "--sidebar-width": `${shownSidebarWidth}px`,
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
 
     ...windowControlsInsetStyle,
@@ -471,7 +492,7 @@ export function AppSidebarLayout({
       <ChatShell
         className={phone ? "min-h-0!" : "h-[calc(100dvh-var(--orbit-titlebar-h))]! min-h-0!"}
         data-mac-orbit={desktopAppearance ? "" : undefined}
-        macBudget={macDesktop && paneAllowed ? {viewport: viewportWidth, sidebar: clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)} : undefined}
+        macBudget={macDesktop && paneAllowed ? {viewport: viewportWidth, sidebar: shownSidebarWidth} : undefined}
         data-phone-shell={phone ? "" : undefined}
         data-keyboard-open={phone && keyboardOpen ? "" : undefined}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
@@ -498,8 +519,7 @@ export function AppSidebarLayout({
                 shouldAcceptWidth: ({ currentWidth, nextWidth, wrapper }) =>
                   nextWidth <= currentWidth ||
                   wrapper.clientWidth - nextWidth >= THREAD_MAIN_CONTENT_MIN_WIDTH,
-                storageKey: THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
-                onResize: setSidebarWidth,
+                onResize: saveSidebarWidth,
               }}
               style={windowControlsInsetStyle}
             >

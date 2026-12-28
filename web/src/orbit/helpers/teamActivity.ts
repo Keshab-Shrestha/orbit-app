@@ -6,6 +6,7 @@ import { formatSubagentDisplayTitle } from "@orbit/client-runtime/state/subagent
 import type { EnvironmentThreadShell } from "@orbit/client-runtime/state/models";
 import { isProviderNativeSubagentThread } from "@orbit/contracts";
 import { portionColors } from "../../components/chat/agentIdentityColor";
+import { stopLabel } from "./goalModel";
 import { runView } from "./taskRun";
 
 export interface TeamAssignment {
@@ -15,6 +16,8 @@ export interface TeamAssignment {
   runtimeId?: string | undefined;
   batchId?: string | undefined;
   decision?: "approval" | "answer" | "recovery" | undefined;
+  /** Set when the part did not finish. `description` holds the reason. */
+  stop?: "Failed" | "Stopped" | undefined;
   reported?: string | undefined;
   id: string;
   agentId?: string;
@@ -117,6 +120,8 @@ export function teamAssignments(
       description: part.dispatchError ?? part.instructions, status, color: colors[index]!,
       decision: shell?.hasPendingApprovals ? "approval" : shell?.hasPendingUserInput ? "answer"
         : state === "needs_attention" && !part.execution?.paused ? "recovery" : undefined,
+      stop: state === "needs_attention" && status === "Needs you" && !shell?.hasPendingApprovals && !shell?.hasPendingUserInput
+        ? stopLabel(part.dispatchError) : undefined,
       runtimeId: run?.history?.runtimeId ?? shell?.latestRun?.runId,
       active: !offline && goal?.status !== "stopped" && (state === "running" || (state === undefined && view.active)),
       approval: Boolean(shell && shell.hasPendingApprovals),
@@ -227,7 +232,7 @@ export function currentTeamStep(rows: readonly TeamAssignment[]): string | null 
   const approval = rows.find(row => row.approval);
   if (approval) return approval.name + " needs approval";
   const needsHelp = rows.find(row => row.needsHelp);
-  if (needsHelp) return `${needsHelp.name} needs you`;
+  if (needsHelp) return `${needsHelp.name} ${needsHelp.stop?.toLowerCase() ?? "needs you"}`;
   const active = rows.find(row => row.active);
   if (active) return active.name === active.title ? active.title : `${active.name} · ${active.title}`;
   const waiting = rows.find(row => row.status.startsWith("Waiting") || row.status === "Queued");
@@ -239,7 +244,7 @@ export function currentTeamStep(rows: readonly TeamAssignment[]): string | null 
 export function teamSummary(rows: readonly TeamAssignment[]) {
   const counts = new Map<string, number>();
   for (const row of rows) {
-    const label = row.needsHelp && row.decision === "recovery" ? "to review"
+    const label = row.needsHelp && row.decision === "recovery" ? (row.stop ?? "Stopped").toLowerCase()
       : row.approval ? "awaiting approval" : row.needsHelp && row.decision === "answer" ? "awaiting an answer"
       : row.needsHelp ? "needs you" : row.status.startsWith("Waiting") ? "waiting"
       : row.active ? "working" : row.status === "Result returned" ? "returned" : row.status.toLowerCase();

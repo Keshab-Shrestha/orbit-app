@@ -293,7 +293,7 @@ export function goalProgress(goal: Goal) {
     returned + " returned",
     invalid.size && invalid.size + " affected by changed evidence",
     recovering && recovering + " recovering",
-    decisions && decisions + " need a decision",
+    decisions && decisions + " stopped",
   ]
     .filter(Boolean)
     .join(" · ");

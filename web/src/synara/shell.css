@@ -169,6 +169,38 @@ html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"
 .orbit-navigation :is(a,button) > span:not([data-slot],[data-orbit-mark]) {
   display: none;
 }
+/* The expanded rail shows the name beside each icon. The icons keep their place. */
+.orbit-navigation[data-labels] :is(.orbit-pages, .orbit-pins, .orbit-utilities) { align-items: stretch; }
+.orbit-navigation[data-labels] :is(a,button) {
+  width: auto;
+  margin-inline: 7px;
+  padding-inline: 9px;
+  justify-content: flex-start;
+  gap: 11px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.orbit-navigation[data-labels] [data-testid="orbit-logo"] { padding-inline: 2px 9px; gap: 4px; }
+.orbit-navigation[data-labels] .orbit-sortable-pin > * { flex: 1; min-width: 0; }
+.orbit-navigation[data-labels] :is(a,button) > span:not([data-slot],[data-orbit-mark]) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.orbit-navigation[data-labels] .orbit-pins::before,
+.orbit-navigation[data-labels] .orbit-rail-divider {
+  width: auto;
+  margin-inline: 16px;
+}
+.orbit-navigation[data-labels] :is([data-slot="orbit-rail-badge"], .orbit-count) {
+  position: static;
+  flex: none;
+  margin-inline-start: auto;
+}
+.orbit-navigation[data-labels] .orbit-count + .orbit-count { margin-inline-start: 0; }
+.orbit-navigation[data-labels] .orbit-rail-selection { left: 7px; right: 7px; width: auto; }
 .orbit-navigation :is(a,button) svg { width: 18px; height: 18px; }
 .orbit-navigation :is(a,button):is(:hover,:focus-visible) { color: var(--foreground); }
 .orbit-navigation :is([aria-current="page"],[data-active="true"]) {

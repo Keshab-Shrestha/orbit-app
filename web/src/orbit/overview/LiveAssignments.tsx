@@ -75,7 +75,7 @@ function Segment({
         <strong>
           {row.name} · {row.title}
         </strong>
-        <span>{row.status}</span>
+        <span>{row.stop ?? row.status}</span>
       </div>
       <p>
         {[

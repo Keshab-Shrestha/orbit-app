@@ -160,7 +160,7 @@ function RunSummary({
             <summary>
               {progress.returned} returned ·{" "}
               {progress.actions === progress.decisions
-                ? progress.decisions + " need a decision"
+                ? progress.decisions + " stopped"
                 : progress.actions + " grouped decisions"}
               {progress.recovering ? " · " + progress.recovering + " recovering" : ""}
             </summary>

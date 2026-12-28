@@ -151,7 +151,7 @@ export function AssignmentTrace({ manager, view, setView, runs, scheduler, rows,
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               {row.needsHelp ? <Pause className="size-3" /> : row.status === "Result returned" ? <Check className="size-3" /> :
                 <Circle className={`size-2 ${row.active ? "fill-current text-[color:var(--agent-ink)]" : ""}`} />}
-              {row.status}
+              {row.stop ?? row.status}
             </span>
             <ActivityTime row={row} environmentId={environmentId} />
           </span>

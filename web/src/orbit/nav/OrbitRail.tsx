@@ -12,7 +12,7 @@ import { useVoiceActions } from "../voice/voiceActions";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCommandsEnabled } from "../voice/commandPreferences";
 import { useVoiceRuntime, useVoiceState } from "../voice/voiceRuntime";
-import { InboxIcon, ActivityIcon, MicIcon, SquareIcon, ChartNoAxesColumnIcon, MessagesSquareIcon, SettingsIcon, type LucideIcon } from "lucide-react";
+import { InboxIcon, ActivityIcon, MicIcon, SquareIcon, ChartNoAxesColumnIcon, MessagesSquareIcon, SettingsIcon, ChevronsLeftIcon, ChevronsRightIcon, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ComponentProps, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -29,6 +29,7 @@ import { badgeText } from "../inbox/inboxModel";
 import { useInbox } from "../inbox/useInbox";
 import { moveId, orderIds, readRailOrder, shiftId, writeRailOrder } from "./railOrder";
 import { MoreMenu } from "./MoreMenu";
+import { useRailExpanded } from "./railExpanded";
 import {
   PULL_REQUESTS_ID,
   USAGE_ID,
@@ -50,12 +51,13 @@ type RailDest = {
 export const ITEM_CLASS =
   "group relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-[var(--color-background-button-secondary)] data-[active=true]:text-foreground data-[active=true]:ring-1 data-[active=true]:ring-inset data-[active=true]:ring-border motion-safe:transition-colors data-[dragging=true]:opacity-40 [&_svg]:size-5";
 
-/** Wraps one rail control with its label tooltip. The label also names it for screen readers. */
+/** Wraps one rail control with its label tooltip. The label also names it for screen readers. The expanded rail needs no tooltip. */
 function RailTip({ label, children }: { label: string; children: ReactNode }) {
+  const { expanded } = useRailExpanded();
   return (
     <Tooltip>
       {children}
-      <TooltipPopup side="right">{label}</TooltipPopup>
+      {!expanded && <TooltipPopup side="right">{label}</TooltipPopup>}
     </Tooltip>
   );
 }
@@ -209,6 +211,7 @@ export function OrbitRail({
   const { toggleSidebar, setOpen, setOpenMobile, isMobile } = useSidebar();
   const navigateToMainApp = useNavigateToMainApp();
   const chatsOpen = useSidebarVisibility();
+  const rail = useRailExpanded();
   const projects = useProjects();
   const pullRequestsSupported = usePullRequestsSupported();
   const orbitEnabled = !isLocalEnvironmentDisabled();
@@ -334,6 +337,9 @@ export function OrbitRail({
       run: () => { onChatsClick(); return "Conversations opened."; } },
     ...(chatsOpen ? [{ phrases: ["hide conversations", "close conversations", "hide chats panel", "close chats panel"],
       run: () => { toggleSidebar(); return "Conversations hidden."; } }] : []),
+    ...(rail.hasRoom ? [rail.expanded
+      ? { phrases: ["collapse the rail", "hide page names"], run: () => { rail.setExpanded(false); return "Page names hidden."; } }
+      : { phrases: ["expand the rail", "show page names"], run: () => { rail.setExpanded(true); return "Page names shown."; } }] : []),
   ]);
 
   if (usePhoneLayout() && orbitEnabled) {
@@ -369,6 +375,7 @@ export function OrbitRail({
   return (
     <AppRail
       expanded={!!children && chatsOpen}
+      labels={rail.expanded}
       header={header}
       threads={children}
       primary={<>
@@ -425,6 +432,15 @@ export function OrbitRail({
         <RailLink label="Settings" to="/settings" active={isRailPathActive(pathname, "/settings")}>
           <SettingsIcon aria-hidden="true" /><span>Settings</span>
         </RailLink>
+        {rail.hasRoom && <RailTip label="Show page names">
+          <TooltipTrigger render={
+            <button type="button" className={ITEM_CLASS} aria-label="Page names" aria-expanded={rail.expanded}
+              onClick={() => rail.setExpanded(!rail.expanded)}>
+              {rail.expanded ? <ChevronsLeftIcon aria-hidden /> : <ChevronsRightIcon aria-hidden />}
+              <span>Collapse</span>
+            </button>
+          } />
+        </RailTip>}
       </>} />
   );
 }

@@ -175,7 +175,7 @@ export function boardCard(
   else if (lane === "Needs attention") {
     if (row.approval) status = "Needs approval";
     else if (row.delivery === "Failed" || row.status === "Failed") status = "Failed";
-    else status = "Needs you";
+    else status = row.stop ?? "Needs you";
   } else if (status === "Pending") status = "Queued";
   const detail =
     (check?.blocked ? check.detail : "") || row.queueNote || (row.needsHelp ? row.resolution ?? row.description : lane === "Working" ? step : "");
