@@ -128,7 +128,7 @@ function moveFocusOutOfCollapsingSidebar() {
   if (conversations) {
     const rail = conversations.closest(".orbit-side-by-side");
     const target = rail?.querySelector<HTMLElement>('.orbit-navigation [aria-current="page"]')
-      ?? rail?.querySelector<HTMLElement>(".orbit-find-page");
+      ?? rail?.querySelector<HTMLElement>('[data-testid="orbit-logo"]');
     target?.focus({ preventScroll: true });
     return;
   }

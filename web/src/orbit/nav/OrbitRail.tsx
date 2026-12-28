@@ -3,8 +3,6 @@ import { useProjects } from "../../state/entities";
 import { macDesktop } from "../../lib/macDefaults";
 import { SortablePin, SortablePins } from "./SortablePins";
 import { useWorkerContext } from "../voice/workerContext";
-import { LiquidFrame } from "../../motion/OrbitMotion";
-import { OrbitAppIcon } from "../../components/OrbitAppIcon";
 import { PhoneNav } from "./PhoneNav";
 import { usePhoneLayout } from "../usePhoneLayout";
 import { SidebarShortcuts, type ShortcutPage } from "./SidebarShortcuts";
@@ -362,7 +360,7 @@ export function OrbitRail({
     }
     const dest = destById(id);
     if (!dest) return;
-    if (!dest.pr && !isMobile && railListLabel(dest.to)) setOpen(true);
+    if (!dest.pr && !isMobile && railListLabel(dest.to, macDesktop)) setOpen(true);
 
     if (dest.pr) {
       const current = macDesktop && pathname === "/orbit/workspace" ? activeWorkspace() : null;
@@ -535,7 +533,7 @@ export function OrbitRail({
       !(macDesktop && inInbox) && isRailPathActive(pathname, dest.pr ? "/pull-requests" : dest.to);
     const badge = badgeFor(dest.id);
     const drag = dragFor(dest.id);
-    const hasList = !dest.pr && !!railListLabel(dest.to);
+    const hasList = !dest.pr && !!railListLabel(dest.to, macDesktop);
     const content = (
       <>
         <dest.icon aria-hidden="true" />
@@ -574,22 +572,6 @@ export function OrbitRail({
     );
   };
 
-  const home = (
-    <Link
-      to="/orbit/dashboard"
-      aria-label="Orbit home"
-      data-testid="orbit-logo"
-      aria-current={pathname === "/orbit/dashboard" ? "page" : undefined}
-      title="Home"
-      className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg focus-visible:ring-2"
-    >
-      <span className="relative grid size-8 shrink-0 place-items-center" data-orbit-mark="">
-        <OrbitAppIcon className="size-6 rounded-lg" />
-        <LiquidFrame />
-      </span>
-      <span>Home</span>
-    </Link>
-  );
   const pages: ShortcutPage[] = [
     ...dests
       .filter((d) => d.id === "dashboard")
@@ -641,13 +623,13 @@ export function OrbitRail({
   return (
     <AppRail
       expanded={!!children && chatsOpen}
-      listLabel={macDesktop && inInbox ? "Inbox" : railListLabel(pathname)}
+      listLabel={macDesktop && inInbox ? "Inbox" : railListLabel(pathname, macDesktop)}
       header={header}
       threads={children}
       primary={
         <>
-          {home}
           <SidebarShortcuts
+            homeActive={pathname === "/orbit/dashboard"}
             pages={pages}
             pinned={shown}
             customizable={orbitEnabled ? ids : []}
@@ -674,7 +656,7 @@ export function OrbitRail({
                 : "Chats"
             }
             chatNavigation
-            pressed={chatsOpen && !(macDesktop && inInbox) && !railListLabel(pathname)}
+            pressed={chatsOpen && !(macDesktop && inInbox) && !railListLabel(pathname, macDesktop)}
             active={isChatPanePath(pathname)}
             onClick={
               children && chatsOpen && isChatPanePath(pathname) ? toggleSidebar : onChatsClick

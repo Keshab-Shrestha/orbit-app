@@ -1,3 +1,7 @@
+import { Link } from "@tanstack/react-router";
+import { LiquidFrame } from "../../motion/OrbitMotion";
+import { OrbitAppIcon } from "../../components/OrbitAppIcon";
+import { macDesktop } from "../../lib/macDefaults";
 import { ArrowUp, ArrowDown, Search, Pin, PinOff, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popover";
@@ -13,6 +17,7 @@ export type ShortcutPage = {
 };
 
 export function SidebarShortcuts({
+  homeActive,
   pages,
   onOpen,
   pinned,
@@ -21,6 +26,7 @@ export function SidebarShortcuts({
   move,
   reset,
 }: {
+  homeActive: boolean;
   pages: readonly ShortcutPage[];
   onOpen: (id: string) => void;
   pinned: readonly string[];
@@ -31,6 +37,7 @@ export function SidebarShortcuts({
 }) {
   const [open, setOpen] = useState(false);
   const [query, search] = useState("");
+  const home = useRef<HTMLAnchorElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const term = query.trim().toLowerCase();
   const visible = pages.filter((p) => p.label.toLowerCase().includes(term) || p.id.includes(term));
@@ -50,16 +57,59 @@ export function SidebarShortcuts({
         search("");
       }}
     >
-      <PopoverTrigger
-        className="orbit-find-page"
-        title={label}
-        aria-label={label}
-        onClick={() => search("")}
+      <Link
+        ref={home}
+        to="/orbit/dashboard"
+        aria-label="Orbit home"
+        data-testid="orbit-logo"
+        aria-current={homeActive ? "page" : undefined}
+        aria-haspopup={macDesktop ? "dialog" : undefined}
+        aria-expanded={macDesktop ? open : undefined}
+        aria-keyshortcuts={macDesktop ? "Shift+F10" : undefined}
+        title={
+          macDesktop
+            ? "Home · Right-click or press ⇧F10 to find pages and edit pins" +
+              (updates.length ? " · " + updates.join(" · ") : "")
+            : "Home"
+        }
+        className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg focus-visible:ring-2"
+        onContextMenu={(event) => {
+          if (!macDesktop) return;
+          event.preventDefault();
+          search("");
+          setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (
+            !macDesktop ||
+            !(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+          )
+            return;
+          event.preventDefault();
+          search("");
+          setOpen(true);
+        }}
       >
-        <Search aria-hidden />
-        {!!updates.length && <i aria-hidden />}
-      </PopoverTrigger>
+        <span className="relative grid size-8 shrink-0 place-items-center" data-orbit-mark="">
+          <OrbitAppIcon className="size-6 rounded-lg" />
+          <LiquidFrame />
+        </span>
+        <span>Home</span>
+        {macDesktop && !!updates.length && <i aria-hidden />}
+      </Link>
+      {!macDesktop && (
+        <PopoverTrigger
+          className="orbit-find-page"
+          title={label}
+          aria-label={label}
+          onClick={() => search("")}
+        >
+          <Search aria-hidden />
+          {!!updates.length && <i aria-hidden />}
+        </PopoverTrigger>
+      )}
       <PopoverPopup
+        {...(macDesktop ? { anchor: home, finalFocus: home } : {})}
         className="orbit-page-picker"
         aria-label="Switch page"
         initialFocus={input}

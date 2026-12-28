@@ -12,7 +12,7 @@ import { useLocalLinks } from "../knowledge/useLocalLinks";
 import { FolderImport } from "../knowledge/FolderImport";
 import { macDesktop } from "../../lib/macDefaults";
 import { ResearchControl } from "../knowledge/ChatResearch";
-import { BookOpen, FolderOpen, SlidersHorizontal, Cpu, FileUp, Plus, Search, Sparkles, X } from "lucide-react";
+import { Orbit, Network, Square, BookOpen, FolderOpen, SlidersHorizontal, Cpu, FileUp, Plus, Search, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useClientSettings } from "../../hooks/useSettings";
@@ -35,7 +35,7 @@ import { Button } from "../../components/ui/button";
 import { Dialog } from "../knowledge/Dialog";
 import { UltraOrbView } from "../knowledge/UltraOrbView";
 import { MemoryMap } from "../knowledge/MemoryMap";
-import { MemoryRailList } from "../knowledge/MemoryRailList";
+import { MemoryRailList, useMemoryBrowser } from "../knowledge/MemoryRailList";
 import { CloudEmbeddingsToggle } from "../knowledge/CloudEmbeddingsToggle";
 import { askRagQuestion, embedTexts, extractStudyFileContent } from "../knowledge/ragClient";
 import { NotePanel } from "../knowledge/NotePanel";
@@ -240,6 +240,8 @@ export function MemoryGraphTab({
     if(active)for(const node of model.nodes)if(!active.has(node.id))ids?.add(node.id);
     return ids;
   },[model,selectedId,depth,from,to,layer,active]);
+  const [railTerm, setRailTerm] = useState("");
+  const browser = useMemoryBrowser(model,hidden,filtered,macDesktop ? search : railTerm);
   const resetLens=()=>{setCluster("");setLimit(100);setLayer("all");setDepth(0);setHidden(new Set());setFrom("");setTo("");setList(false);return "Full graph restored."};
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -400,7 +402,7 @@ export function MemoryGraphTab({
       phrases:["open related memory "+(i+1)],run:()=>{select(node.id,true);return node.title}
     })),
     {phrases:["read selected memory"],run:()=>memory?[memory.title,memory.path,memory.body.slice(0,2400)].filter(Boolean).join(". "):"Select a memory first."},
-    ...(model?(search.trim() ? searchNodes(model.nodes,search) : model.nodes.filter(n=>!hidden.has(n.kind)&&!filtered?.has(n.id))).slice(0,8).map((n,i)=>({phrases:["focus memory "+(i+1)],run:()=>{select(n.id,true);return n.title}})):[]),
+    ...(model?(macDesktop && panel==="search" ? browser.hits : search.trim() ? searchNodes(model.nodes,search) : model.nodes.filter(n=>!hidden.has(n.kind)&&!filtered?.has(n.id))).slice(0,8).map((n,i)=>({phrases:["focus memory "+(i+1)],run:()=>{select(n.id,true);return n.title}})):[]),
     {
       phrases: ["close node details"],
       run: () => {
@@ -438,8 +440,10 @@ export function MemoryGraphTab({
   }
   const toolbar = (
     <>
-      <Button size="orbit" variant="outline" onClick={() => chooseView(!orb)}>
-        {orb ? "Show map" : "Show orb"}
+      <Button size="orbit" variant="outline" aria-label={orb ? "Show map" : "Show orb"}
+        title={orb ? "Show map" : "Show orb"} onClick={() => chooseView(!orb)}>
+        {orb ? <Network aria-hidden/> : <Orbit aria-hidden/>}
+        <span>{orb ? "Show map" : "Show orb"}</span>
       </Button>
       {macDesktop && <Button size="orbit" variant="outline" aria-label="Chats & folders" title="Chats & folders" aria-expanded={panel==="sources"} onClick={()=>showPanel(panel==="sources"?null:"sources")}><FolderOpen aria-hidden/><span>Chats & folders</span></Button>}
       <input
@@ -459,7 +463,7 @@ export function MemoryGraphTab({
         <FileUp aria-hidden="true" />
         <span className="memory-import-label">{importBusy ? "Importing…" : "Import files"}</span>
       </Button>
-      {macDesktop && importBusy && <Button size="orbit" variant="outline" onClick={()=>currentImport.current?.stop()}>Stop file import</Button>}
+      {macDesktop && importBusy && <Button size="orbit" variant="outline" title="Stop file import" aria-label="Stop file import" onClick={()=>currentImport.current?.stop()}><Square aria-hidden/><span>Stop file import</span></Button>}
       {(!macDesktop || cloudEmbeddings) && <Button
         size="orbit"
         variant="outline"
@@ -469,7 +473,7 @@ export function MemoryGraphTab({
         <Cpu aria-hidden="true" />
         {embedBusy ? "Embedding…" : "Embed"}
       </Button>}
-      <Button size="orbit" variant="outline" aria-label="New note" title="New note" onClick={() => setCreating(true)}>
+      <Button size="orbit" variant="outline" className="memory-create" aria-label="New note" title="New note" onClick={() => setCreating(true)}>
         <Plus aria-hidden="true" />
         <span>New note</span>
       </Button>
@@ -505,12 +509,24 @@ export function MemoryGraphTab({
 
   const counts = kindCounts(model.nodes);
   const selected = selectedId ? (model.byId.get(selectedId) ?? null) : null;
-  const recentNotes = macDesktop && panel === "search" && !search.trim();
-  const hits = recentNotes
-    ? model.nodes.filter(node => node.kind === "note" && !hidden.has(node.kind) && !filtered?.has(node.id))
-        .sort((a,b) => (Date.parse(b.updatedAt ?? "") || 0) - (Date.parse(a.updatedAt ?? "") || 0)).slice(0,8)
-    : searchNodes(model.nodes, search);
-  const showHits = recentNotes || !!search.trim();
+  const hits = macDesktop ? [] : searchNodes(model.nodes, search);
+  const showHits = !!search.trim();
+  const sourcesForSearch = query.data.sources;
+  const memoryList = <MemoryRailList
+    browser={browser} counts={counts} hidden={hidden} selectedId={selectedId}
+    term={macDesktop ? search : railTerm} onSearch={macDesktop ? setSearch : setRailTerm}
+    onHidden={next => { setHidden(next); setHighlight(0); }}
+    onSelect={id => { select(id,true); if (macDesktop) setSearch(""); }}
+    inline={macDesktop ? {
+      highlight, onHighlight: setHighlight,
+      fallbackId: ragResult?.items.find(item => {
+        const node = model.byId.get(item.nodeId);
+        return node && !hidden.has(node.kind) && !filtered?.has(node.id);
+      })?.nodeId,
+      folder: id => folderName(sourcesForSearch, id),
+      reset: resetLens, filtered: !!filtered?.size
+    } : undefined}
+  />;
   const activeHit = Math.min(highlight, hits.length - 1);
   const links = model.edges.length;
 
@@ -597,16 +613,15 @@ export function MemoryGraphTab({
       pageId="memory"
       width="wide"
     >
-      <MemoryRailList model={model} counts={counts} filtered={filtered} hidden={hidden} selectedId={selectedId}
-        onHidden={setHidden} onSelect={(id) => select(id, true)} />
+      {!macDesktop && memoryList}
       {macDesktop && <div className="memory-bar" role="group" aria-label="Memory tools" onKeyDown={e=>{if(e.key==="Escape") showPanel(null)}}>
-        <Button size="orbit" variant="outline" aria-label="Search memory" title="Search memory"
+        <Button size="orbit" variant="outline" className="memory-find" aria-label="Search memory" title="Search memory"
           aria-expanded={panel==="search"} onClick={()=>showPanel(panel==="search"?null:"search")}>
           <Search aria-hidden/><span>Search</span>
         </Button>
         <Button size="orbit" variant="outline" aria-label="Graph filters" title="Graph filters"
           aria-expanded={panel==="filters"} onClick={()=>showPanel(panel==="filters"?null:"filters")}>
-          <SlidersHorizontal aria-hidden/>
+          <SlidersHorizontal aria-hidden/><span>Filters</span>
         </Button>
         <Button size="orbit" variant="outline" aria-label="Facts and episodes" title="Facts and episodes"
           aria-expanded={panel==="facts"} onClick={()=>showPanel(panel==="facts"?null:"facts")}>
@@ -630,8 +645,10 @@ export function MemoryGraphTab({
         </>}
         <div className={macDesktop ? "memory-search space-y-3" : "contents"} hidden={macDesktop && panel!=="search" && panel!=="filters"}>
       <div className="relative z-10 flex flex-col gap-2">
-        <div hidden={macDesktop && panel!=="search"} data-liquid-panel="" className="flex flex-wrap items-center gap-2 rounded-(--surface-radius) border p-2">
-          <div className="relative min-w-[min(100%,240px)] flex-1">
+        {macDesktop && panel==="search" && memoryList}
+        <div hidden={macDesktop && panel!=="search"} data-liquid-panel={macDesktop ? undefined : ""}
+          className={macDesktop ? "memory-answer-tools" : "flex flex-wrap items-center gap-2 rounded-(--surface-radius) border p-2"}>
+          {!macDesktop && <div className="relative min-w-[min(100%,240px)] flex-1">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-[var(--orbit-fg-3)]"
@@ -670,7 +687,6 @@ export function MemoryGraphTab({
                 }
               }}
             />
-            {recentNotes && <h2 className="mt-3 text-xs font-semibold">Recent notes</h2>}
             {showHits ? (
               <ul
                 id="brain-hits"
@@ -680,7 +696,7 @@ export function MemoryGraphTab({
               >
                 {hits.length === 0 ? (
                   <li className="px-3 py-2 text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
-                    {recentNotes ? "No recent notes" : "No note matches."}
+                    No note matches.
                   </li>
                 ) : (
                   hits.map((node, index) => (
@@ -714,7 +730,7 @@ export function MemoryGraphTab({
                 )}
               </ul>
             ) : null}
-          </div>
+          </div>}
           {query.data.sources.length > 0 ? (
             <select
               aria-label="Scope RAG to study folder"
@@ -732,13 +748,14 @@ export function MemoryGraphTab({
                 ))}
             </select>
           ) : null}
+          {macDesktop && <Sparkles className="size-4 text-muted-foreground" aria-hidden/>}
           <select
             aria-label="AI provider for Q&A"
             value={macDesktop?aiProvider:choice||"auto"}
             onChange={(e) => setChoice(e.target.value)}
             className="h-8.5 rounded-[var(--orbit-radius-sm)] border border-[var(--orbit-border)] bg-[var(--orbit-card-bg)] px-2.5 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg)] outline-none"
           >
-            {macDesktop?<><option value="" disabled>Search only</option>
+            {macDesktop?<><option value="" disabled>Choose AI model</option>
             {localModels.map(m=><option key={m.name} value={m.name}>Local · {m.name}</option>)}
             <option value="cloud-openai">Cloud · OpenAI</option><option value="cloud-openrouter">Cloud · OpenRouter</option></>:<>
             <option value="auto">Auto (OpenRouter / Active)</option>
@@ -747,18 +764,19 @@ export function MemoryGraphTab({
             <option value="gemini">Gemini</option>
             <option value="openrouter">OpenRouter</option></>}
           </select>
+          {macDesktop && !aiProvider ?
+            <SetupLink className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" to="/settings/about">Set up local answers</SetupLink> :
           <Button
             size="orbit"
             variant="default"
             disabled={!aiProvider || qaBusy || ragBusy || !ragResult || ragResult.items.length === 0}
             onClick={() => void handleAskAi()}
           >
-            <Sparkles aria-hidden="true" />
+            {!macDesktop && <Sparkles aria-hidden="true" />}
             {qaBusy ? "Answering…" : cloud?"Review sharing":"Ask AI"}
-          </Button>
+          </Button>}
         </div>
         {macDesktop&&ragBusy&&<span role="status">Matching local notes…</span>}
-        {macDesktop&&!aiProvider&&<SetupLink className="text-xs underline" to="/settings/about">Set up local answers</SetupLink>}
         {macDesktop&&qaBusy&&<Button onClick={stopAnswer}>Stop answering</Button>}
         {preview&&cloud&&ragResult&&<section className="grid gap-2 text-sm"><p>Send this question and these excerpts to {aiProvider.slice(6)} once? API charges may apply.</p>
         <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs">{search.trim()}{"\n"}{ragResult.contextBlock}</pre>
@@ -842,11 +860,11 @@ export function MemoryGraphTab({
         {list&&<div className="grid max-h-44 w-full overflow-auto rounded-lg border p-2">{model.nodes.filter(n=>!filtered?.has(n.id)&&!hidden.has(n.kind)).map(n=><button className="truncate p-1 text-left hover:bg-muted" key={n.id} onClick={()=>select(n.id,true)}>{n.title}</button>)}</div>}
       </div>}
       {(!macDesktop || panel==="search") && ragResult && search.trim().length >= 2 ? (
-        <div className="rounded-[var(--orbit-radius-md)] border border-sky-500/35 bg-[var(--orbit-card-bg)] p-3 shadow-[var(--orbit-shadow-card)] backdrop-blur-sm">
+        <div className={macDesktop ? "memory-retrieval" : "rounded-[var(--orbit-radius-md)] border border-sky-500/35 bg-[var(--orbit-card-bg)] p-3 shadow-[var(--orbit-shadow-card)] backdrop-blur-sm"}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[length:var(--orbit-text-caption)]">
             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--orbit-fg)]">
               <Sparkles className="size-3.5 text-sky-600 dark:text-sky-400" />
-              Graph-RAG retrieval · {ragResult.items.length} hits
+              {macDesktop ? "Related passages" : "Graph-RAG retrieval"} · {ragResult.items.length} hits
               {ragBusy ? " · updating…" : ""}
             </span>
             <div className="flex items-center gap-2 text-[var(--orbit-fg-3)] tabular-nums">
@@ -886,6 +904,8 @@ export function MemoryGraphTab({
               )}
             </div>
           ) : null}
+          <details open={!macDesktop || !!qaAnswer || !browser.total}>
+          <summary className={macDesktop ? "cursor-pointer text-xs text-muted-foreground mb-2" : "hidden"}>View matching excerpts</summary>
           {ragResult.items.length === 0 ? (
             <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
               No matching memory chunks found for this query.
@@ -920,6 +940,7 @@ export function MemoryGraphTab({
               ))}
             </div>
           )}
+          </details>
         </div>
       ) : null}
 

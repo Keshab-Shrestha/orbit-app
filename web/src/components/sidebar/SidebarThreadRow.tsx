@@ -204,7 +204,7 @@ function SidebarProviderStack(props: {
       iconClassName="opacity-60"
     />
   );
-  if (stack.length === 1) {
+  if (macDesktop || stack.length === 1) {
     return <span className="inline-flex shrink-0 items-center">{current}</span>;
   }
   return (
@@ -764,7 +764,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
   const layout = useSidebarLayout();
-  const extra = macDesktop ? [layout.project && props.projectDisplayName,layout.branch && checkoutThread.branch].filter(Boolean).join(" · ") : "";
+  const branch = macDesktop && layout.branch ? checkoutThread.branch : null;
+  const extra = macDesktop ? [branch, layout.project && props.projectDisplayName].filter(Boolean).join(" · ") : "";
+  const lastRun = thread.latestRun?.status;
+  const restingLabel = lastRun === "completed" ? "Done"
+    : lastRun === "cancelled" || lastRun === "interrupted" ? "Stopped"
+    : lastRun === "failed" ? "Failed" : "Ready";
+  const running = status === "preparing" || status === "working";
+  const waitingOnChild = status === "waiting" && thread.runtime?.status === "running";
+  const elapsedFrom = running ? resolveWorkingStartedAt(thread)
+    : waitingOnChild ? thread.latestRun?.completedAt : null;
   const showsScratchMachine = !checkoutThread.branch && props.scratchMachineLabel !== null;
 
   const detailsTooltip = (
@@ -939,7 +948,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: topStatus?.label ?? null,
+    statusLabel: topStatus?.label ?? (macDesktop && variant === "card" ? restingLabel : null),
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -956,6 +965,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       aria-hidden
       className={cn(
         "orbit-thread-title min-w-0 flex-1 truncate text-start text-[12px] leading-[18px] transition-opacity motion-reduce:transition-none",
+        macDesktop && variant === "card" && "leading-4",
         shouldRecede ? "font-normal" : "font-medium",
         variant !== "slim"
           ? cn(
@@ -1080,7 +1090,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     diff === null &&
     runningTerminalIds.length === 0;
   const metaLine = metaLineEmpty ? null : (
-    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+    <div className={cn(
+      "flex min-w-0 items-center gap-1.5 text-secondary-label text-xs",
+      macDesktop ? "leading-[14px]" : "mt-0.5",
+    )}>
       {showsScratchMachine ? (
         <>
           <EnvironmentMachineIcon
@@ -1091,7 +1104,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           <span className="min-w-0 flex-1 truncate">{[props.scratchMachineLabel,extra].filter(Boolean).join(" · ")}</span>
         </>
       ) : (
-        <span className="min-w-0 flex-1 truncate">{extra}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-1" title={extra}>
+          {branch && <GitBranchIcon aria-hidden className="size-3 shrink-0" />}
+          <span className="truncate">{extra}</span>
+        </span>
       )}
       {terminalStatusIcon}
       {prBadge}
@@ -1103,7 +1119,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       ) : null}
     </div>
   );
-  // The provider (and the remote machine) sit before the title, so the row needs one line for both.
   const providerIcons = (
     <span aria-hidden className="inline-flex shrink-0 items-center gap-1">
       {remoteMachineIcon}
@@ -1296,8 +1311,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       {...sortableRootProps}
       {...(fileDropHandlers ?? {})}
       className={cn(
-        "list-none py-0.5 [content-visibility:auto] [contain-intrinsic-size:auto_54px]",
-        metaLineEmpty && "[contain-intrinsic-size:auto_36px]",
+        "list-none [content-visibility:auto]",
+        !macDesktop && "py-0.5",
+        macDesktop || metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
         sortable?.isDragging && "relative z-20",
       )}
     >
@@ -1325,17 +1341,23 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           {accessibleTitle}
           <div
             className={cn(
-              "relative z-10 min-h-11 px-2 py-1",
-              metaLineEmpty && "min-h-7",
+              "relative z-10 px-2",
+              macDesktop ? "py-[3px]" : "min-h-11 py-1",
+              !macDesktop && metaLineEmpty && "min-h-7",
             )}
           >
-            <div className="flex min-h-5 min-w-0 items-center gap-1.5">
+            <div className={cn("flex min-w-0 items-center gap-1.5", macDesktop ? "min-h-[30px]" : "min-h-5")}>
               {draftIndicator}
               {/* Left of the status slot, the pin would slide when hover swaps the
                 label for the wider row controls. */}
               {pinIndicator}
               {!macDesktop && providerIcons}
-              {title}
+              {macDesktop ? (
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <div className="flex min-w-0 items-center">{title}</div>
+                  {metaLine}
+                </div>
+              ) : title}
               {macDesktop && (layout.provider ? providerIcons : remoteMachineIcon)}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">
@@ -1358,9 +1380,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         ? "pointer-events-auto"
                         : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
                       "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
+                      macDesktop && "min-w-10 flex-col items-end gap-px text-[10.5px] leading-[14px]",
                     )}
                   >
-                    {topStatus ? (
+                    {macDesktop && !isWokeStatus ? (
+                      <span className={cn("inline-flex items-center gap-1 font-medium", topStatus?.className,
+                        !topStatus && lastRun === "failed" && "text-error-foreground")}>
+                        {(running || waitingOnChild) && <TraceSignal pattern={running ? "busy" : "wait"} live className="size-3" />}
+                        {topStatus?.label ?? restingLabel}
+                      </span>
+                    ) : topStatus ? (
                       isWokeStatus ? (
                         <Tooltip>
                           <TooltipTrigger
@@ -1388,38 +1417,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                             topStatus.className,
                           )}
                         >
-                          {macDesktop ? (
-                            <TraceSignal
-                              pattern={
-                                status === "input" || status === "approval" || status === "request"
-                                  ? "ask"
-                                  : status === "failed"
-                                    ? "fail"
-                                    : status === "limited"
-                                      ? "stop"
-                                      : status === "working" || status === "preparing"
-                                        ? "busy"
-                                        : status === "waiting"
-                                          ? "wait"
-                                          : "done"
-                              }
-                              live={
-                                status === "working" ||
-                                status === "preparing" ||
-                                (status === "waiting" && thread.runtime?.status === "running")
-                              }
-                            />
-                          ) : (
-                            <TopStatusIcon icon={topStatus.icon} className="size-4" />
-                          )}
+                          <TopStatusIcon icon={topStatus.icon} className="size-4" />
                           {/* Not a live region: a collapsed sidebar is inert, so
                             BackgroundThreadAnnouncer and the open thread's
                             timeline speak status changes instead. */}
-                          {macDesktop ? (
-                            <span className="sr-only">{topStatus.label}</span>
-                          ) : (
-                            topStatus.label
-                          )}
+                          {topStatus.label}
                           {status === "preparing" || status === "working" ? (
                             <span aria-hidden>
                               <WorkingDuration startedAt={resolveWorkingStartedAt(thread)} />
@@ -1433,6 +1435,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                       )
                     ) : (
                       <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+                    )}
+                    {macDesktop && (
+                      <span className="text-muted-foreground">
+                        {elapsedFrom ? <WorkingDuration startedAt={elapsedFrom} />
+                          : <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />}
+                      </span>
                     )}
                   </span>
                   {props.settlementSupported || canOperateThread || hasUnsentDraft || canStarFromRow ? (
@@ -1522,7 +1530,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               )}
               {props.sweepAction !== null ? dragDestination : null}
             </div>
-            {metaLine}
+            {!macDesktop && metaLine}
           </div>
         </TooltipTrigger>
         {detailsTooltip}

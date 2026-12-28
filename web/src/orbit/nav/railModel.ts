@@ -18,7 +18,8 @@ const LIST_PAGES: Readonly<Record<string, string>> = {
 };
 
 /** The name of the page when it has a list for the rail. Null for every other page. */
-export function railListLabel(pathname: string): string | null {
+export function railListLabel(pathname: string, inlineMemory = false): string | null {
+  if (inlineMemory && pathname === "/orbit/memory") return null;
   return LIST_PAGES[pathname] ?? null;
 }
 

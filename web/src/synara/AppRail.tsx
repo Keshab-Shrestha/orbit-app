@@ -1,3 +1,4 @@
+import { GitHubCalendar } from "../components/sidebar/GitHubCalendar";
 import { navigateGroup } from "../lib/groupNavigation";
 import { macDesktop } from "../lib/macDefaults";
 import { RailBack, setRailSlot } from "../orbit/nav/RailPane";
@@ -82,7 +83,12 @@ export function AppRail({
       {threads && (
         <>
           <div className="orbit-conversations" hidden={!expanded || listLabel !== null}>
-            <RailBack label="Chats" />
+            {macDesktop ? (
+              <div className="orbit-chat-heading">
+                <RailBack label="Chats" />
+                <GitHubCalendar control />
+              </div>
+            ) : <RailBack label="Chats" />}
             {header}
             {threads}
           </div>

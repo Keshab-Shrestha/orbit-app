@@ -95,10 +95,10 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
   background: var(--card);
 }
 #root [data-mac-orbit] .memory-drawer[data-memory-panel="search"] {
-  width: min(32rem, calc(100% - 24px));
+  width: min(27rem, calc(100% - 24px));
 }
-#root [data-mac-orbit] [data-orbit-page="memory"]:has(#brain-hits) .orbit-memory-map {
-  opacity: .42;
+#root [data-mac-orbit] [data-orbit-page="memory"]:has(.memory-drawer[data-memory-panel="search"]) .orbit-memory-map {
+  opacity: .72;
 }
 #root [data-mac-orbit] [aria-label="My skills"] [aria-pressed="true"] {
   background: color-mix(in srgb, var(--mac-accent) 11%, var(--card));

@@ -147,21 +147,6 @@ html[data-theme-id="monochrome"] [data-chat-column] {
   color: var(--muted-foreground);
   font-size: 12px;
 }
-.orbit-sidebar-switch button {
-  border-radius: 7px;
-  padding: 4px 9px;
-  line-height: 1.4;
-}
-.orbit-sidebar-switch button:hover {
-  background: var(--muted);
-}
-.orbit-sidebar-switch button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--orbit-chat-gold) 12%, transparent);
-  color: var(--orbit-chat-gold);
-}
-.orbit-sidebar-switch button:last-child {
-  margin-left: auto;
-}
 .orbit-count {
   position: absolute;
   right: -4px;

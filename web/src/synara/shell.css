@@ -192,7 +192,13 @@ html[data-bg-image="on"] [data-sidebar-layout="rail"] [data-slot="sidebar-inset"
   font-weight: 600;
 }
 .orbit-rail-back svg { color: var(--muted-foreground); width: 16px; height: 16px; flex: none; }
-.orbit-conversations > .orbit-rail-back { margin: 8px 8px 1px; justify-content: space-between; font-size: 14px; letter-spacing: -.015em; }
+.orbit-chat-heading, .orbit-conversations > .orbit-rail-back { margin: 8px 8px 1px; justify-content: space-between; font-size: 14px; letter-spacing: -.015em; }
+.orbit-chat-heading { position: relative; display: flex; align-items: center; }
+.orbit-chat-heading .orbit-rail-back { flex: 1; font-size: inherit; justify-content: space-between; }
+.orbit-chat-heading [aria-label="GitHub calendar"] {
+  position: absolute; inset-inline-end: 34px; padding: 6px; color: var(--muted-foreground); border-radius: 6px;
+}
+.orbit-chat-heading [aria-label="GitHub calendar"]:hover { background: var(--sidebar-row-hover); color: var(--foreground); }
 .orbit-rail-list {
   display: flex;
   flex: 1;

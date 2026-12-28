@@ -2964,12 +2964,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onClearSearch={clearThreadSearch}
             />
             {macDesktop && <PressureAlert/>}
-            {macDesktop && !isSearchingThreads && (
+            {macDesktop && !isSearchingThreads && (attentionKeys.size > 0 || busyKeys.size > 0) && (
               <div className="orbit-sidebar-switch">
                 <span className="mr-auto truncate px-1 text-xs text-muted-foreground" aria-live="polite">
-                  {[attentionKeys.size ? attentionKeys.size+" waiting" : "",busyKeys.size ? busyKeys.size+" working" : ""].filter(Boolean).join(" · ") || "Conversations"}
+                  {[attentionKeys.size ? attentionKeys.size+" waiting" : "",busyKeys.size ? busyKeys.size+" working" : ""].filter(Boolean).join(" · ")}
                 </span>
-                <GitHubCalendar control />
               </div>
             )}
           </SidebarGroup>

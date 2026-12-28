@@ -457,7 +457,7 @@ export function AppSidebarLayout({
   const phone = usePhoneLayout() && showSidebar;
   const separateNav = phone || sheet;
   const chatPage = isChatPanePath(pathname);
-  const paneAllowed = chatPage || (!separateNav && isSidebarUtilityPage(pathname));
+  const paneAllowed = chatPage || (!separateNav && isSidebarUtilityPage(pathname) && !(macDesktop && pathname === "/orbit/memory"));
   const keyboardOpen = useSoftwareKeyboardOpen();
   useEffect(() => {
     const viewport = window.visualViewport;

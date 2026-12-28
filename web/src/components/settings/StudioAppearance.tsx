@@ -4,7 +4,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { TraceSignal } from "../chat/TraceSignal";
 import { Bot, GitBranch, Folder, Check } from "lucide-react";
 
-export const defaultStudio = { texture: true, provider: true, project: false, branch: false };
+export const defaultStudio = { texture: true, provider: true, project: false, branch: true };
 const layout = Schema.Struct({
   texture: Schema.Boolean,
   provider: Schema.Boolean,
