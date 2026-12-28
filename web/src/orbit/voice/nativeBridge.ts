@@ -109,6 +109,9 @@ export interface BridgeEvents {
   onHold(id: HoldId, phase: HoldPhase): void;
 }
 
+/** What the helper shows over the app in front while a dictation runs (fixed words, never the text). */
+export type IndicatorPhase = "hidden" | "preparing" | "listening" | "transcribing" | "copied" | "unheard" | "failed";
+
 /** The part of WebSocket the client uses. Tests pass a fake. */
 export interface SocketLike {
   onopen: (() => void) | null;
@@ -153,6 +156,7 @@ export class NativeBridge {
   private readonly listeners = new Set<() => void>();
   private socket: SocketLike | undefined;
   private config: BridgeConfig | undefined;
+  private indicated: IndicatorPhase = "hidden";
   private retry = 0;
   private timer: unknown;
   private stopped = true;
@@ -229,6 +233,7 @@ export class NativeBridge {
     socket.onopen = () => {
       this.retry = 0;
       this.set({ connected: true });
+      this.indicated = "hidden"; // the configure below clears the helper's indicator
       if (this.config) this.sendConfig(this.config);
       this.sendRaw({ type: "permissions" });
     };
@@ -352,6 +357,13 @@ export class NativeBridge {
       this.config.enabled === config.enabled;
     this.config = config;
     if (!same) this.sendConfig(config);
+  }
+
+  /** Shows the dictation state over other apps. Repeats are dropped: the voice state changes with every level. */
+  indicate(phase: IndicatorPhase) {
+    if (!this.snapshot.native || phase === this.indicated) return;
+    this.indicated = phase;
+    this.sendRaw({ type: "indicate", phase });
   }
 
   requestPermissions() {

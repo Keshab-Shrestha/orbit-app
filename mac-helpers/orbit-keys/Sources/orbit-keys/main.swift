@@ -9,9 +9,10 @@ if CommandLine.arguments.contains("--version") {
     exit(0)
 }
 
-// A background helper: no Dock icon, no window. The application loop is needed for system hot keys.
+// A background helper: no Dock icon. Its only window is the dictation indicator, which never takes focus.
+// The application loop is needed for system hot keys.
 let application = NSApplication.shared
-application.setActivationPolicy(.prohibited)
+application.setActivationPolicy(.accessory)
 let runtime = Runtime()
 StdinReader(onLine: { runtime.handleLine($0) }, onEnd: { runtime.shutdown() }).start()
 runtime.start()

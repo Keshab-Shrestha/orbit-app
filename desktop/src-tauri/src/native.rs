@@ -117,6 +117,7 @@ pub fn to_helper(command: &Value) -> Option<String> {
             None => json!({"cmd": "captureChord"}),
         },
         "cancelCapture" => json!({"cmd": "cancelCapture"}),
+        "indicate" => json!({"cmd": "indicate", "phase": command["phase"]}),
         _ => return None,
     };
     Some(format!("{cmd}\n"))
@@ -322,6 +323,7 @@ mod tests {
         assert_eq!(to_helper(&json!({"type": "captureChord", "mode": "tap"})).unwrap(), "{\"cmd\":\"captureChord\",\"mode\":\"tap\"}\n");
         assert_eq!(to_helper(&json!({"type": "captureChord", "mode": "evil"})).unwrap(), "{\"cmd\":\"captureChord\"}\n");
         assert_eq!(to_helper(&json!({"type": "cancelCapture"})).unwrap(), "{\"cmd\":\"cancelCapture\"}\n");
+        assert_eq!(to_helper(&json!({"type": "indicate", "phase": "copied"})).unwrap(), "{\"cmd\":\"indicate\",\"phase\":\"copied\"}\n");
         assert!(to_helper(&json!({"type": "boom"})).is_none());
     }
 

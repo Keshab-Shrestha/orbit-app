@@ -15,6 +15,9 @@ final class CodecTests: XCTestCase {
         XCTAssertEqual(try ok(#"{"cmd":"permissions"}"#), .permissions)
         XCTAssertEqual(try ok(#"{"cmd":"requestPermissions"}"#), .requestPermissions)
         XCTAssertEqual(try ok(#"{"cmd":"quit"}"#), .quit)
+        for phase in IndicatorPhase.allCases {
+            XCTAssertEqual(try ok(#"{"cmd":"indicate","phase":"\#(phase.rawValue)"}"#), .indicate(phase))
+        }
         XCTAssertEqual(try ok(#"{"cmd":"captureChord"}"#), .captureChord(mode: .auto))
         XCTAssertEqual(try ok(#"{"cmd":"captureChord","mode":"hold"}"#), .captureChord(mode: .hold))
         XCTAssertEqual(try ok(#"{"cmd":"captureChord","mode":"tap"}"#), .captureChord(mode: .tap))
@@ -32,6 +35,8 @@ final class CodecTests: XCTestCase {
         XCTAssertEqual(code(#"{"cmd":"configure","enabled":"yes"}"#), "bad_configure")
         XCTAssertEqual(code(#"{"cmd":"captureChord","mode":"fast"}"#), "bad_capture_mode")
         XCTAssertEqual(code(#"{"cmd":"captureChord","mode":3}"#), "bad_capture_mode")
+        XCTAssertEqual(code(#"{"cmd":"indicate"}"#), "bad_indicator")
+        XCTAssertEqual(code(#"{"cmd":"indicate","phase":"some dictated words"}"#), "bad_indicator")
         let long = String(repeating: "a", count: maxTextCharacters + 1)
         XCTAssertEqual(code(#"{"cmd":"insert","id":"a","text":"\#(long)"}"#), "text_too_long")
         let exact = String(repeating: "a", count: maxTextCharacters)

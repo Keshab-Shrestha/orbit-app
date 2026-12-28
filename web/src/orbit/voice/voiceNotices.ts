@@ -8,8 +8,14 @@ export interface NoticeText {
   readonly settingsLink?: boolean;
 }
 
+/** Reasons after which the helper left the text on the clipboard. */
+export const COPIED_REASONS: ReadonlySet<string> = new Set(["secure_field", "no_accessibility", "modifiers_held", "paste_failed"]);
+
 const INSERT_REASONS: Readonly<Record<string, string>> = {
-  secure_field: "The front app has a password field focused. Orbit does not type there.",
+  secure_field: "The front app has a password field focused. Orbit does not type there. The text is on the clipboard.",
+  no_accessibility: "Orbit needs Accessibility to type into other apps. The text is on the clipboard.",
+  modifiers_held: "The shortcut keys were still down. The text is on the clipboard: press ⌘V.",
+  paste_failed: "The front app did not take the text. The text is on the clipboard: press ⌘V.",
   native_absent: "Typing into other apps needs the Orbit app.",
   timeout: "The Orbit app did not answer in time.",
   bridge_closed: "The Orbit app is not connected.",

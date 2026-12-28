@@ -21,6 +21,7 @@ final class Runtime {
     private var lastPermissions: (Bool, Bool, Bool)?
     private let insertQueue = DispatchQueue(label: "orbit-keys.insert")
     private let inserter = SystemInserter()
+    private let indicator = DictationIndicator()
 
     func start() {
         Out.send(.ready(swallow: Permissions.read().accessibility))
@@ -50,6 +51,7 @@ final class Runtime {
             publishPermissions(force: true)
         case .captureChord(let mode): startCapture(mode: mode)
         case .cancelCapture: if recorder != nil { finishCapture(.cancelled) }
+        case .indicate(let phase): indicator.show(phase)
         case .quit: shutdown()
         }
     }
@@ -166,6 +168,7 @@ final class Runtime {
             return
         }
         enabled = on
+        indicator.hide() // a new page: its dictation is over
         let events = machine.configure(on ? [.dictate: dictateChord, .talk: talkChord] : [:])
         emit(events)
         if on { installTap() } else if recorder == nil { removeTap() }

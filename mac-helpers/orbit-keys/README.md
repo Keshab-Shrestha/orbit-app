@@ -39,6 +39,7 @@ Commands to the helper:
 | `{"cmd":"requestPermissions"}` | Show the system prompts. This is the only command that prompts. macOS shows a prompt once: when a request returns false, System Settings opens on the first missing pane (Input Monitoring, then Accessibility). |
 | `{"cmd":"captureChord","mode":"auto"\|"hold"\|"tap"}` | Record the next chord the person holds or taps (ADR-018, ADR-041). `mode` is optional (default `auto`). Any other value gives `bad_capture_mode`. Needs Input Monitoring. A running capture restarts. |
 | `{"cmd":"cancelCapture"}` | Stop a running capture. The helper answers `captureCancelled`. |
+| `{"cmd":"indicate","phase":"hidden"\|"preparing"\|"listening"\|"transcribing"\|"copied"\|"unheard"\|"failed"}` | Show the dictation state at the bottom of the screen, over the app in front. The words are fixed. The indicator takes no focus and no click. It stays hidden while Orbit is in front. `copied`, `unheard` and `failed` hide after 4 s. Any other phase gives `bad_indicator`. |
 | `{"cmd":"quit"}` | Remove the tap and exit. End of stdin does the same. |
 
 Events from the helper:
@@ -56,7 +57,7 @@ Events from the helper:
 | `{"event":"captureCancelled"}` | The capture ended with no chord: Esc, `cancelCapture`, 15 s, or a refusal. After `capture_single_tap` an `error` event comes first. The page also runs a 15 s clock and reports a timeout itself. |
 | `{"event":"error","code":"...","message":"..."}` | A refused command or a system failure. |
 
-Error codes: `bad_json`, `missing_cmd`, `unknown_cmd`, `line_too_long`, `bad_configure`, `bad_insert_id`, `bad_insert_text`, `text_too_long`, `bad_capture_mode`, `chord_*` (a chord that does not parse, see the table below), `chord_conflict` (the two chords are the same chord, side-aware), `capture_too_many` (a 5th token press during a hold capture, or a 7th tap: ignored, the capture goes on), `capture_single_tap` (the capture ended on one tap: hold the keys or tap more; `captureCancelled` follows), `input_monitoring_denied` (the key tap cannot start; the helper retries every 2 s; `captureChord` without the permission also sends it and starts no capture).
+Error codes: `bad_json`, `missing_cmd`, `unknown_cmd`, `line_too_long`, `bad_configure`, `bad_insert_id`, `bad_insert_text`, `text_too_long`, `bad_capture_mode`, `bad_indicator`, `chord_*` (a chord that does not parse, see the table below), `chord_conflict` (the two chords are the same chord, side-aware), `capture_too_many` (a 5th token press during a hold capture, or a 7th tap: ignored, the capture goes on), `capture_single_tap` (the capture ended on one tap: hold the keys or tap more; `captureCancelled` follows), `input_monitoring_denied` (the key tap cannot start; the helper retries every 2 s; `captureChord` without the permission also sends it and starts no capture).
 
 Insert reasons (`ok:false` always has a reason): `no_accessibility`, `secure_field`, `modifiers_held`, `paste_failed`, `empty_text`. With `ok:false` the text is on the clipboard, except for `empty_text`.
 
@@ -203,7 +204,7 @@ An agent must not run these: they need the keyboard and a real app in front.
 7. Open TextEdit, click in a document, dictate a sentence. The text must appear at the cursor. The old clipboard content must be back after one second.
 8. Open Safari or Chrome, click a text field on a page, dictate. The text must appear (this tests the paste path).
 9. Click a password field (for example the Wi-Fi password sheet or a web login). Dictate. Nothing may be typed. The text is on the clipboard.
-10. Revoke Accessibility, dictate: nothing is typed, the text is on the clipboard, and the voice settings show the missing permission.
+10. Revoke Accessibility, dictate: nothing is typed, the text is on the clipboard, the indicator says so, and the voice settings show the missing permission.
 11. Quit Orbit. Run `pgrep -fl orbit-keys`. It must print nothing.
 
 Chord capture (ADR-018, ADR-039). Open Orbit, go to Settings > Voice, and use the Record button of Dictate. Do not use Orbit shortcuts while you test.

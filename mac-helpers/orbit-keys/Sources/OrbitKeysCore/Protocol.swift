@@ -18,6 +18,7 @@ public enum Command: Equatable, Sendable {
     case requestPermissions
     case captureChord(mode: CaptureMode)
     case cancelCapture
+    case indicate(IndicatorPhase)
     case quit
 }
 
@@ -76,6 +77,9 @@ public enum Codec {
             guard let text = raw as? String, let mode = CaptureMode(rawValue: text) else { return .failure(CodecError("bad_capture_mode")) }
             return .success(.captureChord(mode: mode))
         case "cancelCapture": return .success(.cancelCapture)
+        case "indicate":
+            guard let raw = object["phase"] as? String, let phase = IndicatorPhase(rawValue: raw) else { return .failure(CodecError("bad_indicator")) }
+            return .success(.indicate(phase))
         case "quit": return .success(.quit)
         default: return .failure(CodecError("unknown_cmd"))
         }

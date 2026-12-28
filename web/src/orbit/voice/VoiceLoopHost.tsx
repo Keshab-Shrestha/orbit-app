@@ -46,6 +46,7 @@ import { companionVoicePhase, publishCompanionVoice, type CompanionCharacter } f
 import { activeComposerSink, insertIntoFocusedField, waitForComposerSink } from "./composerSink";
 import { bridgeUrl, NativeBridge, type HoldId } from "./nativeBridge";
 import { ReplyWatch, type TurnItemLike } from "./replyWatch";
+import { dictationPhase, noticePhase } from "./dictationIndicator";
 import { noticeText } from "./voiceNotices";
 import { VoiceController, voiceFailure, type VoiceDeps } from "./voiceController";
 import type { VoiceMode, VoiceNotice, VoiceState } from "./voiceLoop";
@@ -175,7 +176,10 @@ export function VoiceLoopHost() {
       announcement?.abort();
       if (latest.current.speechOut.key === "team-update") latest.current.speechOut.stop();
     }
+    let lastMode: VoiceMode | null = null;
     const notify = (notice: VoiceNotice) => {
+      const phase = lastMode === "dictate" ? noticePhase(notice) : null;
+      if (phase) bridgeRef.current?.indicate(phase);
       if (notice.kind === "tts_missing") {
         if (ttsHinted) return;
         ttsHinted = true;
@@ -403,6 +407,11 @@ export function VoiceLoopHost() {
     );
     controllerRef.current = controller;
     bridgeRef.current = bridge;
+    controller.subscribe(() => {
+      const voice = controller.getSnapshot();
+      lastMode = voice.mode ?? lastMode;
+      bridge.indicate(dictationPhase(voice));
+    });
     function announce(text: string, manual = false) {
       const { prepared, settings, speechOut } = latest.current;
       if (document.hidden || (!manual && (!settings.voiceSpeakAnswers || narration() === "Silent" || isQuiet(quietHours(), new Date().getHours())))) return;

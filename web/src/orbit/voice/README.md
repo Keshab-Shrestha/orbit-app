@@ -88,12 +88,12 @@ Thresholds (in `voiceLoop.ts`): hold under 300 ms is `too_short`. Peak level und
 
 Talk: `holdDown` starts capture (`useEnvironmentSpeechInput`, headless). `holdUp` stops it and the transcript comes back through the hook's `commitDraft`. `sendTalk` finds the composer (`activeComposerSink`, or opens a new draft with `handleNewThread` and waits for it) and calls its `sendText`, which uses `submitComposer`. `ReplyWatch` waits for the new assistant message. `speak` uses `useSpeechOut`.
 
-Dictate: same capture. `insert` sends `{type:"insert"}` to native. Without native it types into the focused input, then into the composer.
+Dictate: same capture. `insert` sends `{type:"insert"}` to native. Without native it types into the focused input, then into the composer. While another app is in front, the helper shows the state at the bottom of the screen (`dictationIndicator.ts`). If the helper cannot type, it keeps the text on the clipboard and the indicator says so.
 
 ## Bridge contract (same origin, `GET /__orbit/native`)
 
 Native to web: `status` (native, `swallow`, permissions with `swallow`), `hold` (id dictate or talk, phase down, up or cancel), `inserted` (id, ok, method, reason), `captureReady`, `capturePressed` (keys), `captureTap` (count 0 to 6, token), `captured` (chord), `captureCancelled`, `error`.
-Web to native: `configure` (dictate, talk, enabled), `insert` (id, text), `requestPermissions`, `permissions`, `captureChord` (optional `mode`: auto, hold or tap), `cancelCapture`.
+Web to native: `configure` (dictate, talk, enabled), `insert` (id, text), `requestPermissions`, `permissions`, `captureChord` (optional `mode`: auto, hold or tap), `cancelCapture`, `indicate` (phase).
 Errors during a capture: `capture_too_many` is a notice (the capture goes on). `capture_single_tap` is held back until `captureCancelled`, then the capture resolves as `refused` and the field listens again. `bad_capture_mode` ends the capture.
 Chords (grammar v2, ADR-041): a hold of 1 to 4 tokens in any mix (`fn+space`, `space+k`, `rightOpt+rightCmd`), or a tap `token*N` (N 2 to 6) with an optional `+hold` (`opt*3`, `opt*3+hold`). Canonical order: ctrl, opt, shift, cmd, fn, then keys by name. Defaults: dictate `rightOpt+rightCmd`, talk `ctrl+opt`. The shared fixture `mac-helpers/orbit-keys/Tests/chord-fixtures.json` is read by `chords.test.ts` (valid, invalid, conflicts in both orders).
 A tap toggle needs no special code in `VoiceLoopHost`: the helper sends `hold` down on the Nth release and `up` on the next sequence, and `+hold` sends down on the Nth press and up on its release.

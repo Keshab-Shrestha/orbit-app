@@ -8,7 +8,7 @@
 //! - With no helper attached (browser dev mode, headless smoke) the route stays open and the first frame is
 //!   `{"type":"status","native":false}`. When a helper attaches later, the client gets a `native:true` status.
 //! - Limits: a frame is at most 64 KB, a text at most 20000 characters, 10 inserts and 40 commands per 10 s.
-//! - web -> native: `configure`, `insert`, `requestPermissions`, `permissions`, `captureChord`, `cancelCapture`. Messages are rebuilt from the
+//! - web -> native: `configure`, `insert`, `requestPermissions`, `permissions`, `captureChord`, `cancelCapture`, `indicate`. Messages are rebuilt from the
 //!   known fields before they go to the helper. Text is never logged here.
 //! - native -> web: any JSON frame the app publishes (`status`, `hold`, `inserted`, `captureReady`, `capturePressed`, `captureTap`, `captured`, `captureCancelled`, `error`).
 //!   The hub does not filter them: the app side (`desktop/src-tauri/src/native.rs`) lets only these frame types through.
@@ -250,6 +250,8 @@ impl Limiter {
     }
 }
 
+const INDICATOR_PHASES: [&str; 7] = ["hidden", "preparing", "listening", "transcribing", "copied", "unheard", "failed"];
+
 /// Check a web message and rebuild it from the known fields.
 fn parse_web_message(text: &str) -> Result<Value, Refusal> {
     if text.len() > MAX_FRAME {
@@ -264,6 +266,11 @@ fn parse_web_message(text: &str) -> Result<Value, Refusal> {
             None => Ok(json!({"type": kind})),
         },
         "permissions" | "requestPermissions" | "cancelCapture" => Ok(json!({"type": kind})),
+        // The on-screen dictation state: one of the fixed words, never text.
+        "indicate" => match v["phase"].as_str().filter(|p| INDICATOR_PHASES.contains(p)) {
+            Some(phase) => Ok(json!({"type": kind, "phase": phase})),
+            None => Err(("bad_message", None)),
+        },
         "configure" => {
             let chord = |key: &str| match &v[key] {
                 Value::Null => Ok(None),
@@ -422,6 +429,8 @@ mod tests {
             assert_eq!(parse_web_message(&msg).unwrap(), json!({"type": "captureChord"}), "{bad_mode}");
         }
         assert_eq!(parse_web_message(r#"{"type":"cancelCapture"}"#).unwrap(), json!({"type": "cancelCapture"}));
+        assert_eq!(parse_web_message(r#"{"type":"indicate","phase":"listening","x":1}"#).unwrap(), json!({"type": "indicate", "phase": "listening"}));
+        assert!(parse_web_message(r#"{"type":"indicate","phase":"dictated words"}"#).is_err());
         assert_eq!(parse_web_message(&insert("a", "hi")).unwrap()["text"], "hi");
         for bad in ["nope", "[]", r#"{"type":"boom"}"#, r#"{"type":"configure"}"#, r#"{"type":"configure","enabled":true,"talk":5}"#, r#"{"type":"insert","text":"x"}"#] {
             assert!(parse_web_message(bad).is_err(), "{bad}");
