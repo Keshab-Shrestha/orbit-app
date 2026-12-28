@@ -14,6 +14,7 @@ import { useCallback, useState } from "react";
 import { useOrbitApi, useOrbitQuery, type Plugin } from "../api";
 import { orbitPageMeta } from "../orbitPages";
 import { Switch } from "../knowledge/controls";
+import { SETTINGS_CARD } from "../../synara/panelStyles";
 import { Button } from "../../components/ui/button";
 import type { ServerEntry } from "../knowledge/mcpForm";
 import { ServerCard } from "../knowledge/ServerCard";
@@ -48,6 +49,12 @@ export function PluginsPage({
   const allPlugins = query.status === "ready" ? query.data[0] : [];
   const plugins = allPlugins.filter((p) => !match || p.id === match);
   const servers = plugins.filter((plugin) => plugin.kind === "mcp");
+  const connectionGroups = new Map<string, number[]>();
+  servers.forEach((server, index) => {
+    const keys = connectionGroups.get(server.source) ?? [];
+    keys.push(index);
+    connectionGroups.set(server.source, keys);
+  });
   const packs = plugins.filter((plugin) => plugin.kind === "skill-pack");
   const ready = query.status === "ready";
   const discover = macDesktop && !match && (view ? view === "discover" : !servers.length);
@@ -258,11 +265,21 @@ export function PluginsPage({
                 }
               />
             ) : (
-              <ul className="flex flex-col gap-3">
-                {servers.map((plugin, index) => (
-                  <li key={plugin.id}>
+              <ul className={`${SETTINGS_CARD} divide-y divide-border/50`}>
+                {[...connectionGroups.values()].map(indices => {
+                  const first = servers[indices[0]!]!;
+                  const active = indices.find(index => servers[index]!.id === selectedId) ?? indices[0]!;
+                  const plugin = servers[active]!;
+                  return <li key={first.id} className="min-w-0 p-4">
+                    {indices.length > 1 && <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-muted-foreground">Same server · {indices.length} connections</span>
+                      {indices.map(index => <button type="button" key={servers[index]!.id}
+                        className="rounded-md border px-2 py-1 aria-pressed:bg-muted" aria-pressed={active === index}
+                        onClick={() => select(servers[index]!.id)}>{servers[index]!.name} · {index + 1}</button>)}
+                    </div>}
                     <ServerCard
-                      number={index + 1}
+                      key={plugin.id}
+                      number={active + 1}
                       onSelect={() => select(selectedId === plugin.id ? null : plugin.id)}
                       selected={selectedId === plugin.id}
                       plugin={plugin}
@@ -292,15 +309,15 @@ export function PluginsPage({
                         })
                       }
                     />
-                  </li>
-                ))}
+                  </li>;
+                })}
               </ul>
             )}
           </Section>
 
           {packs.length > 0 ? (
             <Section title={`Skill packs (${packs.length})`}>
-              <ul className="divide-y divide-[var(--orbit-border)] rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)]">
+              <ul className={`${SETTINGS_CARD} divide-y divide-border/50`}>
                 {packs.map((pack, index) => (
                   <li
                     key={pack.id}

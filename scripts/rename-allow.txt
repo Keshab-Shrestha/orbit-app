@@ -12,7 +12,7 @@ path	parity	Owner-written parity inventories: they name the upstream project on 
 path	spike	Owner-written spike notes: they name the upstream project on purpose.
 path	pnpm-patches/@cursor__sdk@1.2.0.patch	Byte-exact patch of a third-party package. Its context holds a minified symbol of that package that equals the upstream name.
 class	letter+name or name+digit	Name inside a longer word or number: int32/uint32/float32 names, random ids, ids t30..t39, Digit3, Object3D. Not the product name.
-class	integrity hashes	Random base64 in pnpm-lock.yaml integrity fields. The rename pass leaves them byte-exact and check-names strips them before the check.
+class	integrity hashes	Random base64 in the integrity and packageExtensionsChecksum fields of both pnpm-lock.yaml files. The rename pass leaves them byte-exact and check-names strips them before the check.
 class	binary files	Random bytes in glb, png, mp3, woff2 and wasm files. Only strict name strings are checked in binaries.
 path	web/public/chat/Synara-LICENSE.txt	Verbatim copyright notice shipped with the chat assets.
 path	UI-UPGRADE-PLAN.md	Design research cites the upstream repository by name.

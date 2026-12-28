@@ -130,8 +130,25 @@ export interface RememberedTimelinePosition {
 
 const rememberedTimelinePositions = new Map<string, RememberedTimelinePosition>();
 
+const storage = "orbit.chat.reading.v1";
+type Anchor = Omit<RememberedTimelinePosition, "disclosures">;
+
+function storedPositions(): Map<string, Anchor> {
+  try {
+    const entries = JSON.parse(localStorage.getItem(storage) ?? "[]");
+    if (!Array.isArray(entries)) return new Map();
+    return new Map(entries.slice(-100).filter(entry => {
+      if (!Array.isArray(entry) || typeof entry[0] !== "string") return false;
+      const row = entry[1];
+      return row && typeof row.rowId === "string" && Number.isFinite(row.scrollOffset)
+        && Number.isFinite(row.offsetWithinRow) && row.atEnd === false && !row.disclosures;
+    }));
+  } catch { return new Map(); }
+}
+
 export function readTimelinePosition(threadKey: string) {
-  return rememberedTimelinePositions.get(threadKey);
+  return rememberedTimelinePositions.get(threadKey) ??
+    (typeof window === "undefined" ? undefined : storedPositions().get(threadKey) as RememberedTimelinePosition | undefined);
 }
 
 export function rememberTimelinePosition(
@@ -144,8 +161,37 @@ export function rememberTimelinePosition(
     ...position,
     atEnd: liveFollowEnabled || position.atEnd,
   });
+  if (typeof window !== "undefined") {
+    const { rowId, offsetWithinRow, scrollOffset } = position;
+    pending.set(threadKey, liveFollowEnabled || position.atEnd ? null :
+      { rowId, offsetWithinRow, scrollOffset, atEnd: false });
+    if (!timer) {
+      window.addEventListener("pagehide", flushPositions, { once: true });
+      timer = window.setTimeout(flushPositions, 400);
+    }
+  }
   if (rememberedTimelinePositions.size > 100) {
     const oldest = rememberedTimelinePositions.keys().next().value;
     if (oldest !== undefined) rememberedTimelinePositions.delete(oldest);
+  }
+}
+
+const pending = new Map<string, Anchor | null>();
+let timer = 0;
+function flushPositions() {
+  window.removeEventListener("pagehide", flushPositions);
+  window.clearTimeout(timer);
+  timer = 0;
+  try {
+    const saved = storedPositions();
+    for (const [key, value] of pending) {
+      saved.delete(key);
+      if (value) saved.set(key, value);
+    }
+    localStorage.setItem(storage, JSON.stringify([...saved].slice(-100)));
+  } catch {
+    return;
+  } finally {
+    pending.clear();
   }
 }

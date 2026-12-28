@@ -41,9 +41,7 @@ export function RouteTitle({
       className="flex min-h-[calc(var(--workspace-topbar-height)-1px)] min-w-0 flex-[1_0_min(100%,8rem)] items-center gap-2 py-1"
     >
       {Icon && (
-        <span className="orbit-page-emblem">
-          <Icon aria-hidden className="size-4.5" />
-        </span>
+        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       )}
       <div className="min-w-0">
         <h1 className="orbit-page-title truncate" title={description || title}>{title}</h1>

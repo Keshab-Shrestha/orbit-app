@@ -1,0 +1,24 @@
+{
+  "name": "@orbit/source-control-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": {
+      "types": "./src/registry.ts",
+      "import": "./src/registry.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "@orbit/source-control-azure-devops": "workspace:*",
+    "@orbit/source-control-bitbucket": "workspace:*",
+    "@orbit/source-control-core": "workspace:*",
+    "@orbit/source-control-cursor-origin": "workspace:*",
+    "@orbit/source-control-forgejo": "workspace:*",
+    "@orbit/source-control-gitcafe": "workspace:*",
+    "@orbit/source-control-github": "workspace:*",
+    "@orbit/source-control-gitlab": "workspace:*"
+  }
+}

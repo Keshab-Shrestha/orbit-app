@@ -27,6 +27,7 @@ export function MacTimeline({ thread }: { thread: ScopedThreadRef }) {
   const key = scopedThreadKey(thread);
   const background = use(BackgroundThreadContext);
   const [points, setPoints] = useState<ChatPoint[]>([]);
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("Operations");
   const [limit, setLimit] = useState(30);
   const [open, setOpen] = useState(false);
@@ -67,6 +68,7 @@ export function MacTimeline({ thread }: { thread: ScopedThreadRef }) {
     if (next) {
       setEvents(recent());
       setPoints(chatNavigation.get(key)?.points() ?? []);
+      setQuery("");
       setFilter(category);
       setLimit(30);
     } else {
@@ -189,7 +191,10 @@ export function MacTimeline({ thread }: { thread: ScopedThreadRef }) {
       : []),
   ]);
   const nav = chatNavigation.get(key);
-  const matches = points.filter((p) => filter === "All" || filter === p.kind);
+  const words = query.toLowerCase().trim().split(/\s+/);
+  const matches = points.filter((p) => (filter === "All" || filter === p.kind) &&
+    words.every(word => (p.kind + " " + p.label).toLowerCase().includes(word)));
+  const operations = events.filter(e => words.every(word => describe(e).toLowerCase().includes(word)));
   return (
     <Popover open={open} onOpenChange={(next) => show(next)}>
       <PopoverTrigger
@@ -237,6 +242,13 @@ export function MacTimeline({ thread }: { thread: ScopedThreadRef }) {
             </button>
           )}
         </div>
+        <input aria-label="Search chat milestones" type="search" placeholder="Search milestones and decisions…"
+          className="mb-2 w-full rounded-md border border-border bg-transparent px-2 py-1.5 text-xs"
+          value={query} onChange={event => {
+            setQuery(event.currentTarget.value);
+            if (filter === "Operations") setFilter("All");
+            setLimit(30);
+          }} />
         {filter !== "Operations" ? (
           <div className="max-h-[50vh] divide-y overflow-auto text-xs">
             {!matches.length && <p>No milestones in loaded history.</p>}
@@ -262,9 +274,9 @@ export function MacTimeline({ thread }: { thread: ScopedThreadRef }) {
         ) : (
           <>
             <h3 className="mb-2 text-sm font-medium">Recent chat operations</h3>
-            {!events.length && <p className="text-xs">No operations yet.</p>}
+            {!operations.length && <p className="text-xs">No matching operations.</p>}
             <ol className="max-h-[50vh] divide-y overflow-auto text-xs">
-              {events.map((e) => (
+              {operations.map((e) => (
                 <li key={e.id} className="flex gap-2 py-2">
                   <time className="tabular-nums text-muted-foreground" dateTime={e.time}>
                     {new Date(e.time).toLocaleTimeString()}

@@ -1,0 +1,4 @@
+{
+  // The base config of the web workspace. The packages in web/packages extend it as ../../tsconfig.base.json.
+  "extends": "../tsconfig.base.json"
+}

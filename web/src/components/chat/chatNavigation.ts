@@ -3,6 +3,7 @@ import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
 export type ChatPoint = { id: string; kind: string; time: string | null; label: string };
 export type Anchor = { id: string; offset: number };
 export type Navigation = {
+  land?: (target: Landing) => boolean;
   points: () => ChatPoint[];
   jump: (id: string) => boolean;
   back: () => boolean;
@@ -10,6 +11,19 @@ export type Navigation = {
   collapse: () => void;
   expanded: boolean;
 };
+type Landing = { message?: string; run?: string };
+let pending: { key: string; target: Landing; until: number } | undefined;
+export function requestLanding(key: string, target: Landing) {
+  if (!target.message && !target.run) return;
+  pending = {key, target, until: Date.now() + 8000};
+  const active = chatNavigation.get(key);
+  if (active?.land?.(target)) pending = undefined;
+}
+export function consumeLanding(key: string, nav: Navigation) {
+  if (pending?.key !== key) return;
+  if (Date.now() > pending.until || nav.land?.(pending.target)) pending = undefined;
+}
+
 export const chatNavigation = new Map<string, Navigation>();
 
 export function chatPoints(rows: readonly MessagesTimelineRow[]) {

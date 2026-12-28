@@ -1,3 +1,5 @@
+import { requestLanding } from "../../components/chat/chatNavigation";
+import { scopedThreadKey } from "@orbit/client-runtime/environment";
 import {MacReviewAction} from "../../components/chat/MacReviewAction";
 import {macDesktop} from "../../lib/macDefaults";
 import {threadKey} from "@orbit/client-runtime/state/entities";
@@ -130,6 +132,10 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
     }
   }
 
+  const effects = recoveryItems.filter(({item, visibility}) =>
+    visibility === "local" && item.runId === recoveryRunId && item.toolNonExecutionKind === undefined &&
+    ["command_execution","dynamic_tool","file_change","subagent","mcp_tool_call","computer_use"].includes(item.type) &&
+    !item.id.includes(":native-item:workspace-preparation%3A"));
   const verifyActions = (macDesktop && recoveryItems.some(({item}) =>
     item.runId === recoveryRunId && ["command_execution","dynamic_tool","file_change","subagent","mcp_tool_call","computer_use"].includes(item.type) &&
     !item.id.includes(":native-item:workspace-preparation%3A"))) ||
@@ -191,9 +197,14 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
   ].filter(Boolean).map(value => String(value).trim().replace(/\.+$/, "")).join(". ");
   useVoiceActions(macDesktop?[{phrases:["read completion report","read run report","read assignment recovery"],run:()=>title.replace(/\.+$/, "")+". "+report}]:[]);
   const label = active ? "View run" : pendingTeam && !recoverable ? "View lead report" : recoverable ? "Recover run" : "Review run";
+  const landAtRequest = () => {
+    if (origin && sourceRef && run.originMessageId)
+      requestLanding(scopedThreadKey(sourceRef), { message: run.originMessageId });
+  };
   useVoiceActions(origin?[{
     phrases:["open assignment source","open originating chat"],
     run:async()=>{
+      landAtRequest();
       await navigate({to:"/$environmentId/$threadId",params:{environmentId,threadId:origin.id}});
       return "Source chat. "+origin.title;
     },
@@ -248,7 +259,10 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
               </div>
               {macDesktop&&<p className="text-xs text-muted-foreground">{report}</p>}
               {active && <p className="break-all font-mono text-xs text-muted-foreground" aria-label="Run checkout">{checkout ?? "Checkout unavailable"}</p>}
-              {origin&&<Link className="block truncate text-xs underline underline-offset-4" to="/$environmentId/$threadId" params={{environmentId,threadId:origin.id}}>Source chat · {origin.title}</Link>}
+              {run.skillContext?.route && <p className="text-xs text-muted-foreground">
+                {run.skillContext.route.model} · {run.skillContext.route.reason}
+              </p>}
+              {origin&&<Link onClick={event => { if (!event.metaKey && !event.ctrlKey) landAtRequest(); }} className="block truncate text-xs underline underline-offset-4" to="/$environmentId/$threadId" params={{environmentId,threadId:origin.id}}>Source chat · {origin.title}</Link>}
               {task && <Link to="/orbit/work" search={{ tab: "board" }} hash={taskId} className="text-xs underline underline-offset-4">Open task review</Link>}
             </div>
             <ErrorLine>{approvalError ?? (primary ? taskQuery.error?.message : null)}</ErrorLine>
@@ -259,6 +273,16 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
             {recoverable && !active && (
               <section aria-label="Run recovery" className="space-y-2 rounded-lg border border-border p-3 text-sm">
                 <p className="font-medium">Same-agent recovery</p>
+                {completedStep && <p className="break-words text-xs">Last completed step · {completedStep}</p>}
+                {!!effects.length && <details className="text-xs">
+                  <summary className="cursor-pointer">Check {effects.length} previous actions before continuing</summary>
+                  <ol className="max-h-40 overflow-auto py-1">
+                    {effects.map(({item}) => <li key={item.id} className="flex justify-between gap-2 py-1">
+                      <span className="truncate">{item.type === "file_change" ? item.fileName : item.type.replaceAll("_"," ")}</span>
+                      <span>{item.status}</span>
+                    </li>)}
+                  </ol>
+                </details>}
                 {!macDesktop && <p className="break-words text-muted-foreground">{assignment?.dispatchError ?? completedStep ?? "No timeline events loaded."}</p>}
                 {!canRecover && <p className="text-muted-foreground">{!checkout
                   ? "Reconnect the original project checkout to resume."

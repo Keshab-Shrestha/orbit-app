@@ -1,5 +1,5 @@
+# web/ is not here: it is its own workspace with its own lockfile and package copies (web/pnpm-workspace.yaml).
 packages:
-  - web
   - sidecar
   - packages/*
 
@@ -231,7 +231,6 @@ patchedDependencies:
   node-pty@1.2.0-beta.15: pnpm-patches/node-pty@1.2.0-beta.15.patch
   "@muse-code/sdk@1.4.6": pnpm-patches/@muse-code__sdk@1.4.6.patch
   "@cursor/sdk@1.2.0": pnpm-patches/@cursor__sdk@1.2.0.patch
-  "@legendapp/list@3.7.2": pnpm-patches/@legendapp__list@3.7.2.patch
 
 # Unmet peers fail resolution, so a pin outside a dependency's peer range is
 # caught when the lockfile changes instead of scrolling past as a warning.

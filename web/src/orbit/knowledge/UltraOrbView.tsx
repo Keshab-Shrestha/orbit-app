@@ -178,10 +178,9 @@ export function UltraOrbView({
     return map;
   }, [ragHits]);
 
-  // Surface area grows linearly with the library. Zoom the projection instead
-  // of driving the camera through the node shell as the radius grows.
-  const growth = macDesktop ? Math.sqrt(1 + model.nodes.length / 32) : 1;
-  const nearest = macDesktop ? 1 / growth : 2;
+  const libraryScale = macDesktop ? Math.sqrt(1 + model.nodes.length / 32) : 1;
+  const growth = Math.min(1.1, libraryScale);
+  const nearest = macDesktop ? 1 / libraryScale : 2;
   const dragRef = useRef<{ x: number; y: number; moved: number } | null>(null);
   const camRef = useRef({ theta: 0.4, phi: 0.14, dist: 6 / growth, targetTheta: 0.4, targetPhi: 0.14, targetDist: 6 / growth, mode: "growth" });
   useLayoutEffect(() => {
@@ -337,7 +336,7 @@ export function UltraOrbView({
          vec3 p = vec3(aPos.x * c - aPos.z * s, aPos.y, aPos.x * s + aPos.z * c);
          vColor = aColor;
          vec4 mv = uView * vec4(p, 1.0);
-         gl_PointSize = clamp((aSize * uDpr) / max(0.6, -mv.z), 7.0, 160.0 * uDpr);
+         gl_PointSize = aSize * uDpr;
          gl_Position = uProj * mv;
        }`,
       `precision mediump float;
@@ -348,8 +347,8 @@ export function UltraOrbView({
          float len = length(d);
          if (len > 0.5) discard;
          float core = 1.0 - smoothstep(0.13, 0.18, len);
-         float ring = 1.0 - smoothstep(0.012, 0.048, abs(len - 0.275));
-         float halo = 0.34 * (1.0 - smoothstep(0.18, 0.49, len));
+         float ring = 1.0 - smoothstep(0.014, 0.075, abs(len - 0.275));
+         float halo = 0.18 * (1.0 - smoothstep(0.18, 0.49, len));
          vec3 rgb = mix(vColor.rgb, vec3(1.0), core * uDark * 0.78);
          float a = max(core, max(halo, ring)) * vColor.a;
          gl_FragColor = vec4(rgb * a, a);
@@ -485,7 +484,7 @@ export function UltraOrbView({
         proj[0] = proj[0]! * 6 / cam.dist;
         proj[5] = proj[5]! * 6 / cam.dist;
       }
-      const distance = (macDesktop ? 6 : cam.dist) * Math.max(1, (macDesktop ? 0.85 : 1) * h / w);
+      const distance = (macDesktop ? 6 : cam.dist) * Math.max(1, h / w);
       const view = orbitViewMatrix(cam.theta, cam.phi, distance);
 
       const uDarkVal = isDark ? 1.0 : 0.0;
@@ -560,6 +559,7 @@ export function UltraOrbView({
       const nodeVerts: number[] = [];
       const projected: Array<{ id: string; title: string; kind: GraphKind; sx: number; sy: number; depth: number }> = [];
 
+      const nodeSize = Math.max(6, Math.min(10, Math.min(w, h) / Math.sqrt(visibleNodes.length || 1) * 0.35));
       for (const node of visibleNodes) {
         const base = nodePositions3D.get(node.id);
         if (!base) continue;
@@ -568,11 +568,8 @@ export function UltraOrbView({
         const ragRank = rag.get(node.id);
         const isSel = node.id === sel;
         const alpha = macDesktop ? (node.kind === "ghost" ? 0.7 : 1) : sel && !isSel && !neighbors.get(sel)?.has(node.id) && !ragRank ? 0.16 : rag.size > 0 && !ragRank && !isSel ? 0.35 : node.kind === "ghost" ? 0.65 : 0.98;
-        const size = ragRank
-          ? 170 + Math.sin(t * 3 - ragRank) * 12
-          : isSel
-            ? 180
-            : macDesktop ? 92+Math.min(60,Math.log2(1+(neighbors.get(node.id)?.size??0))*14) : 112;
+        const emphasized = isSel || node.id === hover.current;
+        const size = emphasized ? 20 : ragRank ? 16 : nodeSize + Math.min(2, (neighbors.get(node.id)?.size ?? 0) * 0.5);
         nodeVerts.push(bx, by, bz, r, g, b, alpha, size);
 
         // Project to 2D for hit testing
@@ -618,8 +615,8 @@ export function UltraOrbView({
           ink.globalCompositeOperation = "destination-out";
           ink.beginPath();
           for (const point of projected) {
-            ink.moveTo(point.sx + 9, point.sy);
-            ink.arc(point.sx, point.sy, 9, 0, Math.PI * 2);
+            ink.moveTo(point.sx + 5, point.sy);
+            ink.arc(point.sx, point.sy, 5, 0, Math.PI * 2);
           }
           ink.fillStyle = "#000";
           ink.fill();
@@ -648,9 +645,9 @@ export function UltraOrbView({
             const point = points.get(id);
             if (!point) continue;
             ink.beginPath();
-            ink.arc(point.sx,point.sy,id === active ? 15 : 10,0,Math.PI*2);
+            ink.arc(point.sx,point.sy,id === active ? 9 : 6,0,Math.PI*2);
             ink.strokeStyle = id === active ? (isDark ? "#fff" : "#164577") : accent;
-            ink.lineWidth = id === active ? 2 : 1.5;
+            ink.lineWidth = id === active ? 1.5 : 1;
             ink.stroke();
           }
         }
@@ -808,7 +805,7 @@ export function UltraOrbView({
         {ragHits.length > 0 ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[length:var(--orbit-text-caption)] font-medium text-sky-700 backdrop-blur-md dark:text-sky-300">
             <Sparkles className="size-3" />
-            {ragHits.length} RAG hits pulsing
+            {ragHits.length} {ragHits.length === 1 ? "match" : "matches"} highlighted
           </span>
         ) : null}
       </div>

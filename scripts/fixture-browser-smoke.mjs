@@ -570,7 +570,7 @@ async function smokeShell(page, origin) {
   await openFile("report.pdf");
   await page.locator('canvas[aria-label="Page 1"]').waitFor();
   await page.goto(origin + "/orbit/memory");
-  await page.getByTestId("ultra-orb-view").or(page.getByTestId("orb-graph-view")).waitFor();
+  await page.getByTestId("memory-map").waitFor();
   await page.getByRole("button",{name:"New note",exact:true}).click();
   const note = page.getByRole("dialog",{name:"New note"});
   await note.getByRole("textbox").first().fill("Greenhouse");

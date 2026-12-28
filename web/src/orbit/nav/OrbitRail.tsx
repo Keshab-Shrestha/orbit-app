@@ -7,12 +7,13 @@ import { LiquidFrame } from "../../motion/OrbitMotion";
 import { OrbitAppIcon } from "../../components/OrbitAppIcon";
 import { PhoneNav } from "./PhoneNav";
 import { usePhoneLayout } from "../usePhoneLayout";
+import { SidebarShortcuts, type ShortcutPage } from "./SidebarShortcuts";
 import { AppRail } from "../../synara/AppRail";
 import { useVoiceActions } from "../voice/voiceActions";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCommandsEnabled } from "../voice/commandPreferences";
 import { useVoiceRuntime, useVoiceState } from "../voice/voiceRuntime";
-import { InboxIcon, ActivityIcon, MicIcon, SquareIcon, ChartNoAxesColumnIcon, MessagesSquareIcon, SettingsIcon, ChevronsLeftIcon, ChevronsRightIcon, type LucideIcon } from "lucide-react";
+import { PanelLeftOpenIcon, InboxIcon, ActivityIcon, MicIcon, SquareIcon, ChartNoAxesColumnIcon, MessagesSquareIcon, SettingsIcon, ChevronsLeftIcon, ChevronsRightIcon, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ComponentProps, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -23,8 +24,8 @@ import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { usePullRequestsSupported } from "../../state/environments";
 import { ORBIT_PAGES, type OrbitPageId } from "../orbitPages";
 import "../orbit.css";
-import { useNavigateToMainApp } from "../../components/sidebar/mainAppLocation";
-import { isChatPanePath, isRailPathActive } from "./railModel";
+import { isAppModalPage, useNavigateToMainApp } from "../../components/sidebar/mainAppLocation";
+import { isChatPanePath, isRailPathActive, railListLabel } from "./railModel";
 import { badgeText } from "../inbox/inboxModel";
 import { useInbox } from "../inbox/useInbox";
 import { moveId, orderIds, readRailOrder, shiftId, writeRailOrder } from "./railOrder";
@@ -54,10 +55,11 @@ export const ITEM_CLASS =
 /** Wraps one rail control with its label tooltip. The label also names it for screen readers. The expanded rail needs no tooltip. */
 function RailTip({ label, children }: { label: string; children: ReactNode }) {
   const { expanded } = useRailExpanded();
+  const listOpen = useSidebarVisibility();
   return (
     <Tooltip>
       {children}
-      {!expanded && <TooltipPopup side="right">{label}</TooltipPopup>}
+      {(!expanded || listOpen) && <TooltipPopup side="right">{label}</TooltipPopup>}
     </Tooltip>
   );
 }
@@ -111,7 +113,7 @@ function RailLink({
   /** A count of what waits for the owner, like the number on a messaging app (ADR-079). */
   badge?: string | null;
   inbox?: boolean;
-} & Pick<ComponentProps<typeof Link>, "to">) {
+} & Pick<ComponentProps<typeof Link>, "to" | "onClick">) {
   const named = badge ? `${label}, ${badge} waiting` : label;
   return (
     <RailTip label={named}>
@@ -337,9 +339,9 @@ export function OrbitRail({
       run: () => { onChatsClick(); return "Conversations opened."; } },
     ...(chatsOpen ? [{ phrases: ["hide conversations", "close conversations", "hide chats panel", "close chats panel"],
       run: () => { toggleSidebar(); return "Conversations hidden."; } }] : []),
-    ...(rail.hasRoom ? [rail.expanded
+    ...(rail.hasRoom ? [rail.expanded && !chatsOpen
       ? { phrases: ["collapse the rail", "hide page names"], run: () => { rail.setExpanded(false); return "Page names hidden."; } }
-      : { phrases: ["expand the rail", "show page names"], run: () => { rail.setExpanded(true); return "Page names shown."; } }] : []),
+      : { phrases: ["expand the rail", "show page names"], run: () => { rail.setExpanded(true); if (chatsOpen) toggleSidebar(); return "Page names shown."; } }] : []),
   ]);
 
   if (usePhoneLayout() && orbitEnabled) {
@@ -367,19 +369,14 @@ export function OrbitRail({
         active={!inInbox && isRailPathActive(pathname, dest.to)}
         drag={dragFor(dest.id)}
         badge={badgeFor(dest.id)}
+        onClick={railListLabel(dest.to) ? () => setOpen(true) : undefined}
       >
         <dest.icon aria-hidden="true" /><span>{dest.label}</span>
       </RailLink>
     );
 
-  return (
-    <AppRail
-      expanded={!!children && chatsOpen}
-      labels={rail.expanded}
-      header={header}
-      threads={children}
-      primary={<>
-        <Link to="/orbit/dashboard" aria-label="Orbit home" data-testid="orbit-logo"
+  const home = (
+    <Link to="/orbit/dashboard" aria-label="Orbit home" data-testid="orbit-logo"
           aria-current={pathname === "/orbit/dashboard" ? "page" : undefined}
           title="Home"
           className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg focus-visible:ring-2">
@@ -389,12 +386,43 @@ export function OrbitRail({
           </span>
           <span>Home</span>
         </Link>
+  );
+  const pages:ShortcutPage[] = [
+    ...dests.filter(d=>d.id==="dashboard").map(d=>({id:d.id,icon:d.icon,label:d.label,active:pathname==="/orbit/dashboard"})),
+    {id:"chats",label:"Chats",icon:MessagesSquareIcon,active:isChatPanePath(pathname),
+      badge:badgeText(chatCounts?.attention??0),reason:"need your attention"},
+    ...(macDesktop&&orbitEnabled?[{id:"inbox",label:"Inbox",icon:InboxIcon,active:inInbox,badge:badgeText(inboxCounts.attention),reason:"waiting for you"}]:[]),
+    ...(orbitEnabled?moreEntries:[]),
+    ...(orbitEnabled?[{id:"fleet",label:"Activity",icon:ActivityIcon,active:pathname==="/orbit/fleet"}]:[]),
+    {id:USAGE_ID,label:"Usage",icon:ChartNoAxesColumnIcon,active:pathname==="/usage"},
+    {id:"settings",label:"Settings",icon:SettingsIcon,active:isRailPathActive(pathname,"/settings")},
+  ];
+  return (
+    <AppRail
+      shortcuts={<SidebarShortcuts pages={pages} home={home} onCollapse={toggleSidebar}
+        onOpen={id=>{
+          if(id==="chats")onChatsClick();
+          else if(id==="settings")void navigate({to:"/settings"});
+          else openDest(id);
+        }}/>}
+      expanded={!!children && chatsOpen}
+      labels={rail.expanded && !chatsOpen}
+      listLabel={railListLabel(pathname)}
+      header={header}
+      threads={children}
+      primary={<>
+        {home}
+        {children && !chatsOpen && !isMobile && !isAppModalPage(pathname) && (
+          <RailButton label="Expand sidebar" active={false} onClick={()=>setOpen(true)}>
+            <PanelLeftOpenIcon aria-hidden/><span>Expand sidebar</span>
+          </RailButton>
+        )}
         <RailButton
           label={macDesktop && !chatsOpen && chatCounts && (chatCounts.attention || chatCounts.finished)
             ? `Chats · Needs you (${chatCounts.attention}) · Unread completions (${chatCounts.finished})`
             : "Chats"}
           chatNavigation
-          pressed={chatsOpen}
+          pressed={chatsOpen && isChatPanePath(pathname)}
           active={isChatPanePath(pathname)}
           onClick={onChatsClick}
         >
@@ -408,7 +436,7 @@ export function OrbitRail({
           <InboxIcon aria-hidden="true" /><span>Inbox</span>
         </RailLink>}
       </>} items={orbitEnabled && (macDesktop ? (
-        <SortablePins ids={shown} move={(from, to) => orderPins(moveId(shown, from, to))}>
+        <SortablePins grid={!!children && chatsOpen} ids={shown} move={(from, to) => orderPins(moveId(shown, from, to))}>
           {shownDests.map(dest => (
             <SortablePin key={dest.id} id={dest.id}>{renderPin(dest)}</SortablePin>
           ))}
@@ -432,7 +460,7 @@ export function OrbitRail({
         <RailLink label="Settings" to="/settings" active={isRailPathActive(pathname, "/settings")}>
           <SettingsIcon aria-hidden="true" /><span>Settings</span>
         </RailLink>
-        {rail.hasRoom && <RailTip label="Show page names">
+        {rail.hasRoom && !chatsOpen && <RailTip label="Show page names">
           <TooltipTrigger render={
             <button type="button" className={ITEM_CLASS} aria-label="Page names" aria-expanded={rail.expanded}
               onClick={() => rail.setExpanded(!rail.expanded)}>

@@ -28,7 +28,7 @@ This folder holds the Orbit pages of the web app. Edit it freely (ADR-006).
 4. In the page, call `useOrbitQuery(["agents"], load)`. `load` must be stable: use `useCallback`. The page reloads when the area changes.
 5. Cover five states: loading, empty (`EmptyState`), error, populated, edge (long text).
 6. Add tests: a round trip in `api/mockApi.test.ts`, and a render test next to the page (`renderToStaticMarkup` works in the unit project).
-7. Run `pnpm --filter @orbit/web run typecheck`, `pnpm exec vp test run --project unit src/orbit` (in `web/`), `sh scripts/check-names.sh`.
+7. Run `pnpm --dir web run typecheck`, `pnpm exec vp test run --project unit src/orbit` (in `web/`), `sh scripts/check-names.sh`.
 8. Look at the page in the running app. Check Void and Daylight.
 
 ## Buttons

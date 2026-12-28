@@ -1,3 +1,4 @@
+import { pluginMatches } from "./pluginMatch";
 import { PluginIcon } from "./PluginIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Search, ChevronRight } from "lucide-react";
@@ -8,9 +9,11 @@ import { addConnector, catalog, providers, type Listing, type Listings } from ".
 
 export function PluginDirectory({
   query,
+  draft = "",
   search,
   onUse,
 }: {
+  draft?: string;
   query: string;
   search: (text: string) => void;
   onUse?: (plugin: Plugin, name: string) => Promise<void>;
@@ -33,16 +36,15 @@ export function PluginDirectory({
     ).__TAURI_INTERNALS__;
     async function load() {
       try {
-        if (!bridge) return;
+        if (!bridge) { setLoading(false); return; }
         const result = JSON.parse(
           await bridge.invoke("plugin_account", { action: "catalog", id: "public" }),
         );
         if (current && result && typeof result === "object") setList(result);
       } catch {
         if (current) setList({});
-      } finally {
-        if (current) setLoading(false);
       }
+      if (current) setLoading(false);
     }
     void load();
     void plugins.list().then(
@@ -58,17 +60,20 @@ export function PluginDirectory({
     };
   }, [plugins]);
   const all = useMemo(() => catalog(list), [list]);
+  const suggestions = useMemo(() => pluginMatches(all, query.trim() || draft), [all, query, draft]);
+  const suggested = suggestions.filter(row => row.source && (filter === "All" || row.from.includes(filter)));
   const matches = all.filter(
     (row) =>
       (filter === "All" || row.from.includes(filter)) &&
-      query
+      (suggestions.includes(row) && !!query.trim() || query
         .toLowerCase()
         .trim()
         .split(/\s+/)
-        .every((term) => row.search.includes(term)),
+        .every((term) => row.search.includes(term))),
   );
   const missing = providers.filter((p) => !list[p]);
-  const sorted = matches.sort((a, b) => Number(!!b.source) - Number(!!a.source));
+  const sorted = matches.sort((a, b) => Number(suggestions.includes(b)) - Number(suggestions.includes(a)) ||
+    Number(!!b.source) - Number(!!a.source));
   const ready = (row: Listing) =>
     installed.find((p) => p.kind === "mcp" && p.source === row.source && p.enabled && p.trusted);
   const selected = active && ready(active);
@@ -84,15 +89,15 @@ export function PluginDirectory({
       setMessage(
         "Could not add this connection. Check Installed for a conflicting name or paused server.",
       );
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
   async function test(plugin: Plugin) {
     setBusy(true);
     setMessage("Checking connection…");
     try {
       const result = await plugins.test(plugin.id);
+      setInstalled(rows => rows.map(row => row.id === plugin.id ? result : row));
       setMessage(
         result.status === "ready"
           ? "Connected · " + result.tools.length + " tools"
@@ -100,9 +105,8 @@ export function PluginDirectory({
       );
     } catch {
       setMessage("Could not check this connection.");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
   const notice = message && (
     <p role="status" className="text-xs text-muted-foreground">
@@ -132,6 +136,12 @@ export function PluginDirectory({
             Generating images or videos can spend your Higgsfield credits.
           </p>
         )}
+        {selected.tools.length > 0 && <details className="text-xs">
+          <summary className="cursor-pointer">{selected.tools.length} tools · Last check: {selected.status}</summary>
+          <ul className="max-h-40 overflow-y-auto p-2">{[...new Set(selected.tools)].map(tool =>
+            <li className="break-all py-0.5" key={tool}>{tool}</li>)}</ul>
+        </details>}
+        {selected.status === "failed" && <p className="text-xs">Check your sign-in below, then test the connection again.</p>}
         <PluginAccount
           key={selected.id}
           plugin={selected}
@@ -161,9 +171,8 @@ export function PluginDirectory({
                   setMessage(
                     "Could not attach this connector. Check its permissions and try again.",
                   );
-                } finally {
-                  setBusy(false);
                 }
+                setBusy(false);
               }}
             >
               Use in chat
@@ -216,6 +225,14 @@ export function PluginDirectory({
               : "Public catalogs updated"}
         </span>
       </div>
+      {!query.trim() && draft && suggested.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 py-2 text-xs">
+          <span>For this draft</span>
+          {suggested.map(row =>
+            <button type="button" key={row.id} className="flex items-center gap-1 rounded-md border px-2 py-1 hover:bg-muted"
+              onClick={() => search(row.name)}><PluginIcon size="small" service={row.id}/>{row.name}</button>)}
+        </div>
+      )}
       <p className="text-xs text-muted-foreground">
         Add &amp; trust enables the listed connection. Apps marked Composio share one third-party
         connector. Authorize each app separately. Access depends on your account.

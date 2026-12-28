@@ -15,6 +15,7 @@ type Approval = {
   plugin: string;
   tool: string;
   state: string;
+  at: number;
 };
 
 async function request(action: string, id: string) {
@@ -34,9 +35,11 @@ export function ChatPlugins({
   onClose,
   thread,
   project,
+  draft = "",
   insert,
 }: {
   open: boolean;
+  draft?: string;
   onClose: () => void;
   thread: string;
   project: string;
@@ -44,6 +47,8 @@ export function ChatPlugins({
 }) {
   const [query, search] = useState("");
   const [servers, setServers] = useState<Server[]>([]);
+  const [live, setLive] = useState<Approval[]>([]);
+  const [activityError, setActivityError] = useState(false);
   const [pending, setPending] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,21 +59,20 @@ export function ChatPlugins({
       const revision = ++version.current;
       setBusy(true);
       setError("");
+      let list: unknown;
       try {
-        const list = JSON.parse(
-          await request("chat", JSON.stringify([project, thread, action, id])),
-        );
-        if (!Array.isArray(list)) throw Error();
-        if (revision === version.current) {
-          setServers(list);
-          return list as Server[];
-        }
+        list = JSON.parse(await request("chat", JSON.stringify([project, thread, action, id])));
       } catch {
-        if (revision === version.current)
-          setError("Could not check plugin access. Reopen this menu to retry.");
-      } finally {
-        if (revision === version.current) setBusy(false);
+        list = null;
       }
+      if (revision !== version.current) return;
+      setBusy(false);
+      if (!Array.isArray(list)) {
+        setError("Could not check plugin access. Reopen this menu to retry.");
+        return;
+      }
+      setServers(list);
+      return list as Server[];
     },
     [project, thread],
   );
@@ -79,6 +83,8 @@ export function ChatPlugins({
   useEffect(() => {
     if (!selected.length) {
       setPending([]);
+      setLive([]);
+      setActivityError(false);
       return;
     }
     let stopped = false;
@@ -86,18 +92,17 @@ export function ChatPlugins({
     const poll = async () => {
       try {
         const snapshot = JSON.parse(await request("activity", "all")) as { calls: Approval[] };
-        if (!stopped)
-          setPending(
-            snapshot.calls.filter(
-              (row) =>
-                row.thread === thread &&
-                row.project === project &&
-                row.agent === "chat" &&
-                row.state === "Needs approval",
-            ),
-          );
+        if (stopped) return;
+        const calls = snapshot.calls.filter(row => row.thread === thread && row.project === project && row.agent === "chat");
+        setPending(calls.filter(row => row.state === "Needs approval"));
+        setLive(calls.sort((a,b) => b.at - a.at).slice(0, 5));
+        setActivityError(false);
       } catch {
-        if (!stopped) setPending([]);
+        if (!stopped) {
+          setPending([]);
+          setLive([]);
+          setActivityError(true);
+        }
       }
       if (!stopped) timer = setTimeout(() => void poll(), 2000);
     };
@@ -181,7 +186,14 @@ export function ChatPlugins({
                 </div>
               ))}
           </div>
-          <PluginDirectory
+          {activityError && <p role="status" className="text-xs">Activity unavailable. Reconnecting…</p>}
+          {live.length > 0 && <details className="my-2 text-xs">
+            <summary className="cursor-pointer">Recent calls · {live[0]?.tool} · {live[0]?.state}</summary>
+            {live.map(call => <p className="truncate py-1" key={call.id}>
+              {servers.find(s => s.id === call.plugin)?.name ?? "Plugin"} · {call.tool} · {call.state}
+            </p>)}
+          </details>}
+          <PluginDirectory draft={draft}
             query={query}
             search={search}
             onUse={async (plugin, name) => {

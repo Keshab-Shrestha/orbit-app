@@ -126,7 +126,7 @@ function readStoredSidebarOpen(storageKey: string | undefined): boolean | null {
 function moveFocusOutOfCollapsingSidebar() {
   const conversations = document.activeElement?.closest(".orbit-conversations");
   if (conversations) {
-    conversations.closest(".orbit-side-by-side")?.querySelector<HTMLElement>('[data-chat-navigation]')?.focus({ preventScroll: true });
+    conversations.closest(".orbit-side-by-side")?.querySelector<HTMLElement>('.orbit-switch-page, .orbit-navigation [aria-current="page"]')?.focus({ preventScroll: true });
     return;
   }
   const sidebar = document.activeElement?.closest<HTMLElement>(

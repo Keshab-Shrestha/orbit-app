@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "../orbit.css";
 
 export const sectionTitleClassName =
-  "text-[length:var(--orbit-text-reading)] leading-snug font-semibold tracking-[-0.01em] text-[var(--orbit-fg)]";
+  "text-base leading-snug font-semibold tracking-tight text-foreground";
 
 export interface SectionProps {
   readonly title: string;

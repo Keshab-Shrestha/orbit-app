@@ -60,7 +60,8 @@ for (const path of sources("web/src")) {
     add("control", path + "." + label, path);
   }
 }
-const bindings = "packages/contracts/src/keybindings.ts";
+// The shortcuts that the web app offers come from its own copy of the contracts.
+const bindings = "web/packages/contracts/src/keybindings.ts";
 for (const [, id] of readFileSync(bindings, "utf8").matchAll(/^  "([a-zA-Z]+\.[\w.]+)",$/gm)) add("action", id, bindings);
 const mapped = "web/src/orbit/voice/shortcutActions.ts";
 for (const [, id] of readFileSync(mapped, "utf8").matchAll(/^  "([a-zA-Z]+\.[\w.]+)": \[/gm)) add("spokenShortcut", id, mapped);

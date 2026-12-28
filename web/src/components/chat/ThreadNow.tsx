@@ -1,5 +1,7 @@
 import { RefreshCwIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, useState, type ReactNode } from "react";
+
+export const BackgroundSlot = createContext<HTMLDivElement | null>(null);
 
 import { threadSyncLabel, type ThreadSyncPhase } from "../../threadSync";
 import { cn } from "~/lib/utils";
@@ -92,10 +94,14 @@ export function ThreadNow({
   readonly syncPhase: ThreadSyncPhase | null;
   readonly goal: ThreadNowItem | null;
 }): ReactNode {
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
     <>
       {attention ? <ThreadNowLine item={attention} announce /> : null}
-      {work ? <ThreadNowLine item={work} /> : null}
+      {work ? <BackgroundSlot.Provider value={slot}>
+        <ThreadNowLine key={work.id} item={work} />
+        <div ref={setSlot} className="mx-auto w-full max-w-(--chat-content-max-width) empty:hidden" />
+      </BackgroundSlot.Provider> : null}
       {syncPhase ? <ThreadSyncLine phase={syncPhase} /> : null}
       {goal ? <ThreadNowLine item={goal} /> : null}
     </>

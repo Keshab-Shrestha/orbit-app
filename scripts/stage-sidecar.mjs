@@ -1,6 +1,6 @@
 // Stage the sidecar for the app: the built bundle, the built web app and the runtime packages the bundle loads from disk.
 // usage: node scripts/stage-sidecar.mjs OUT_DIR
-// Needs: `pnpm --filter orbit run build:bundle` and `pnpm --filter @orbit/web build` done, `pnpm install` done.
+// Needs: `pnpm --filter orbit run build:bundle` and `pnpm --dir web run build` done, `pnpm install` done here and in web/.
 // Layout of OUT_DIR: dist/ (bundle, no source maps), dist/client/ (web app, no source maps), node_modules/ (flat, real files, no symlinks).
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";

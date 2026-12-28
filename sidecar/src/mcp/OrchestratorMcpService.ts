@@ -1571,24 +1571,6 @@ const make = Effect.gen(function* () {
           ? "result_available"
           : "working"
         : progress.state;
-    const resultRunIds = [
-      ...new Set(
-        [taskResultRun?.id, terminalRun?.id].filter((id): id is RunId => id !== undefined),
-      ),
-    ];
-    const resultRecords = yield* threadManagement
-      .getThreadRecords(task.childThreadId, ["messages", "turnItems"], {
-        messageRoles: ["assistant"],
-        messageRunIds: resultRunIds,
-        turnItemRunIds: resultRunIds,
-        turnItemTypes: ["assistant_message", "error"],
-      })
-      .pipe(Effect.mapError(threadManagementFailure));
-    const childProjection = {
-      ...childControls,
-      messages: [...childControls.messages, ...resultRecords.messages],
-      turnItems: resultRecords.turnItems,
-    };
     const heldForRestart =
       task.result === null &&
       taskWorkState === "result_available" &&
@@ -1616,6 +1598,27 @@ const make = Effect.gen(function* () {
           : taskStatusForRun(taskResultRun ?? childRun) === "queued"
             ? "queued"
             : "running";
+    const resultRunIds = [
+      ...new Set(
+        [
+          task.result === null && isTerminalTaskStatus(status) ? taskResultRun?.id : undefined,
+          canExposeTaskRunResult(terminalRun) && terminalRun.id !== childRun?.id ? terminalRun.id : undefined,
+        ].filter((id): id is RunId => id !== undefined),
+      ),
+    ];
+    const resultRecords = resultRunIds.length === 0 ? { messages: [], turnItems: [] } : yield* threadManagement
+      .getThreadRecords(task.childThreadId, ["messages", "turnItems"], {
+        messageRoles: ["assistant"],
+        messageRunIds: resultRunIds,
+        turnItemRunIds: resultRunIds,
+        turnItemTypes: ["assistant_message", "error"],
+      })
+      .pipe(Effect.mapError(threadManagementFailure));
+    const childProjection = {
+      ...childControls,
+      messages: [...childControls.messages, ...resultRecords.messages],
+      turnItems: resultRecords.turnItems,
+    };
     const derivedResult =
       task.result !== null
         ? task.result

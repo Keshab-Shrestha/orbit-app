@@ -9,52 +9,14 @@
   --orb-reflection: linear-gradient(147deg, var(--orb-shine), transparent 43%);
   --orb-tint: color-mix(in srgb, var(--orb-violet) 10%, transparent);
 }
-[data-sidebar-layout="rail"] [data-slot="sidebar-inset"] {
-  background-size: 100% 100%;
-  background-image:
-    radial-gradient(
-      ellipse 68% 340px at 5% 0%,
-      color-mix(in srgb, var(--page-ink, var(--orb-ice)) 5%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 48% 320px at 95% 0%,
-      color-mix(in srgb, var(--orb-violet) 3%, transparent),
-      transparent
-    );
-  background-repeat: no-repeat;
-}
 html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-theme-id]))
   [data-slot="sidebar-inset"] {
   background-color: #040405;
 }
-[data-sidebar-layout="rail"] [data-slot="workspace-header"] {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--foreground) 3%, transparent),
-    transparent
-  );
-  box-shadow: inset 0 -1px var(--orb-rim);
-}
-[data-slot="route-title"] .orbit-page-emblem {
-  border-radius: 10px;
-  background: var(--orb-reflection), color-mix(in srgb, currentColor 8%, var(--card));
-  box-shadow: var(--orb-depth);
-}
-[data-sidebar-layout="rail"] [data-slot="orbit-rail"] {
-  background-image: linear-gradient(180deg, var(--orb-tint), transparent 19%);
-}
 [data-slot="orbit-rail"] :is(a, button)[data-active="true"],
 .phone-dock button[aria-current] {
-  color: var(--orb-ice);
-  background: var(--orb-reflection), var(--orb-tint);
-  box-shadow:
-    var(--orb-depth),
-    inset 0 0 0 1px var(--orb-rim);
-}
-[data-slot="orbit-rail"] [data-active="true"]::before {
-  background: linear-gradient(var(--orb-ice), var(--orb-violet));
-  box-shadow: 0 0 10px var(--orb-tint);
+  color: var(--primary);
+  background-color: var(--sidebar-row-active);
 }
 [data-orbit-mark] > img {
   width: 24px;
@@ -64,25 +26,19 @@ html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-
     0 0 0 1px var(--orb-rim),
     0 2px 12px var(--orb-tint);
 }
-[data-sidebar-row][aria-current="page"] {
-  background-image: linear-gradient(100deg, var(--orb-tint), transparent);
-  box-shadow: inset 2px 0 var(--orb-ice);
-}
 /* Every box shares one recipe. Floating layers keep their own depth. */
 [data-slot="orbit-card"],
 [data-slot="orbit-empty-state"],
-[data-slot="settings-group"],
 [data-slot="task-card"],
-[data-slot="process-list"],
 [data-slot="project-files"],
-[data-orbit-page] .orbit-memory-orb-stage,
+[data-orbit-page] .orbit-memory-map,
 .orbit-assignment {
   border-radius: var(--surface-radius);
   border-color: var(--surface-border);
   box-shadow: none;
 }
 [data-orbit-page] [data-slot="orbit-card"]:not([data-testid="orchestration-graph"]) {
-  background-color: color-mix(in srgb, var(--card) var(--orbit-card-alpha, 96%), transparent);
+  background-color: color-mix(in srgb, var(--card) var(--orbit-card-alpha, 40%), transparent);
 }
 [data-slot="orbit-empty-state"] [data-slot="empty-description"],
 .orbit-ready > span {
@@ -109,35 +65,6 @@ html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-
 [data-orbit-page]
   :is([data-button-tone="outline"], [data-button-tone="default"]):not(.rounded-full) {
   border-radius: 8px;
-}
-[data-slot="composer-shell"] {
-  --chat-composer-outline: var(--orb-rim);
-  --composer-radius: 20px;
-}
-[data-slot="composer-shell"] [data-slot="composer-host"] {
-  background-image: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--foreground) 4%, transparent),
-    transparent 62%
-  );
-  box-shadow:
-    var(--orb-edge),
-    0 10px 36px -18px #0007;
-}
-[data-slot="composer-shell"] [data-slot="composer-host"]:focus-within {
-  --chat-composer-outline: color-mix(in srgb, var(--orb-ice) 40%, var(--orb-rim));
-  box-shadow:
-    var(--orb-edge),
-    0 0 0 3px var(--orb-tint),
-    0 8px 26px -12px var(--orb-tint);
-}
-[data-slot="composer-host"] button:is([aria-label="Attach files"], [aria-label="Add to chat"]) {
-  min-width: 28px;
-  min-height: 28px;
-  border-radius: 50%;
-  background: var(--orb-reflection), var(--orb-tint);
-  color: var(--foreground);
-  box-shadow: var(--orb-edge);
 }
 [data-testid="needs-you-count"] {
   background: color-mix(in srgb, currentColor 9%, transparent);
@@ -439,21 +366,20 @@ html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-
   border: none;
   border-radius: 4px;
   overflow: hidden;
-  accent-color: var(--orb-ice);
+  accent-color: var(--primary);
 }
 [data-slot="process-list"] progress::-webkit-progress-bar {
   background: var(--orb-rim);
 }
 [data-slot="process-list"] progress::-webkit-progress-value {
-  background: linear-gradient(90deg, var(--orb-violet), var(--orb-ice));
+  background: var(--primary);
 }
 [data-slot="process-list"] progress::-moz-progress-bar {
-  background: linear-gradient(90deg, var(--orb-violet), var(--orb-ice));
+  background: var(--primary);
 }
 [data-slot="agent-row"][aria-pressed="true"],
 [data-slot="agent-row-compact"][aria-pressed="true"] {
-  background-image: linear-gradient(105deg, var(--orb-tint), transparent);
-  box-shadow: inset 2px 0 var(--orb-violet);
+  background-color: var(--accent);
 }
 [data-testid="heatmap"] [data-level]:not([data-level="0"]) {
   box-shadow: inset 0 1px var(--orb-shine);

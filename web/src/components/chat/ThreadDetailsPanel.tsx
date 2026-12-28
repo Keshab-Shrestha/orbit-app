@@ -27,7 +27,6 @@ import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadNotesPanel } from "./ThreadNotesPanel";
-import { ThreadProcessPanel } from "./ThreadProcessPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadServersPanel } from "./ThreadServersPanel";
 import {
@@ -245,13 +244,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
 
               {show.notes ? (
                 <ThreadNotesPanel environmentId={props.environmentId} threadId={props.threadId} />
-              ) : null}
-
-              {!props.draftId && visible.process ? (
-                <ThreadProcessPanel
-                  environmentId={props.environmentId}
-                  threadId={props.threadId}
-                />
               ) : null}
 
               {show.branch || show.pullRequests || show.git ? (

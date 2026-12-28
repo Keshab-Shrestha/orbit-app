@@ -59,7 +59,7 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { OrbitRail } from "../orbit/nav/OrbitRail";
 import { isChatPanePath } from "../orbit/nav/railModel";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
-import { isAppModalPage } from "./sidebar/mainAppLocation";
+import { isAppModalPage, isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 
 import {
@@ -425,23 +425,20 @@ export function AppSidebarLayout({
   const [brandWidth, setBrandWidth] = useState(0);
   const sheet = useMediaQuery("(max-width: 767px)");
   const railWidth = useRailExpanded().expanded ? RAIL_EXPANDED_WIDTH : RAIL_WIDTH;
-  // The saved width counts the icon rail, so the chat list keeps its width when the rail expands.
-  const railExtra = railWidth - RAIL_WIDTH;
-  const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth) + (sheet ? 0 : railWidth);
+  const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth);
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
   const shownSidebarWidth = clampThreadSidebarWidth(
-    sidebarWidth + railExtra,
+    sidebarWidth,
     sidebarMinimumWidth,
     sidebarMaximumWidth,
   );
   const saveSidebarWidth = (width: number) => {
-    const saved = width - railExtra;
     try {
-      setLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, saved, Schema.Finite);
+      setLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, width, Schema.Finite);
     } catch (error) {
       console.error("Could not persist sidebar width.", error);
     }
-    setSidebarWidth(saved);
+    setSidebarWidth(width);
   };
   const resetSidebarWidth = () => {
     try {
@@ -462,7 +459,8 @@ export function AppSidebarLayout({
   ) as CSSProperties;
   const phone = usePhoneLayout() && showSidebar;
   const separateNav = phone || sheet;
-  const paneAllowed = isChatPanePath(pathname);
+  const chatPage = isChatPanePath(pathname);
+  const paneAllowed = chatPage || (!separateNav && isSidebarUtilityPage(pathname));
   const keyboardOpen = useSoftwareKeyboardOpen();
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -492,7 +490,7 @@ export function AppSidebarLayout({
       <ChatShell
         className={phone ? "min-h-0!" : "h-[calc(100dvh-var(--orbit-titlebar-h))]! min-h-0!"}
         data-mac-orbit={desktopAppearance ? "" : undefined}
-        macBudget={macDesktop && paneAllowed ? {viewport: viewportWidth, sidebar: shownSidebarWidth} : undefined}
+        macBudget={macDesktop && chatPage ? {viewport: viewportWidth, sidebar: shownSidebarWidth} : undefined}
         data-phone-shell={phone ? "" : undefined}
         data-keyboard-open={phone && keyboardOpen ? "" : undefined}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}

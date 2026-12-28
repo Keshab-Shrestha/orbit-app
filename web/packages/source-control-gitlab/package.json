@@ -1,0 +1,23 @@
+{
+  "name": "@orbit/source-control-gitlab",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./shared/definition": {
+      "types": "./src/shared/definition.ts",
+      "import": "./src/shared/definition.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../test.config.ts --dir ."
+  },
+  "dependencies": {
+    "@orbit/contracts": "workspace:*",
+    "@orbit/source-control-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

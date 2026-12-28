@@ -1,13 +1,16 @@
 import { macDesktop } from "../../lib/macDefaults";
 import { ReportManager } from "../overview/TaskWidget";
-import { Search } from "lucide-react";
+import { AppWindow, Puzzle, Search, Wrench } from "lucide-react";
 import { useState } from "react";
 import { LibrarySearch } from "./LibrarySearch";
 import { LIBRARY_TABS, PageTabs, type LibraryTab } from "../pageTabs";
+import { RailGroup, RailPane, RailRow, useRailListOpen } from "../nav/RailPane";
 import { PluginsPage } from "./Plugins";
 import { SkillsPage, type SkillView } from "./Skills";
 
 import { AppsPage } from "./Apps";
+
+const TAB_ICON = { skills: Wrench, plugins: Puzzle, artifacts: AppWindow } as const;
 
 export function LibraryPage({
   tab = "skills",
@@ -23,19 +26,26 @@ export function LibraryPage({
   const [open, show] = useState(false);
   const [selection, select] = useState<{ id: string; tab: LibraryTab } | null>(null);
   const match = macDesktop ? item : selection?.tab === tab ? selection.id : undefined;
+  const listOpen = useRailListOpen();
+  const openTab = (tab: LibraryTab) => {
+    select(null);
+    onTab(tab);
+  };
   const tabs = (
     <>
+      <RailPane fallback={null}>
+        <RailGroup label="Sections">
+          {LIBRARY_TABS.map(({ id, label }) => {
+            const Icon = TAB_ICON[id];
+            return <RailRow key={id} active={tab === id} icon={<Icon aria-hidden />} onClick={() => openTab(id)}>{label}</RailRow>;
+          })}
+        </RailGroup>
+      </RailPane>
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
-          <PageTabs
-            label="Library sections"
-            tabs={LIBRARY_TABS}
-            active={tab}
-            onChange={(tab) => {
-              select(null);
-              onTab(tab);
-            }}
-          />
+          <div hidden={listOpen}>
+            <PageTabs label="Library sections" tabs={LIBRARY_TABS} active={tab} onChange={openTab} />
+          </div>
         </div>
         <button
           type="button"

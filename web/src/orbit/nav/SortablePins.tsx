@@ -1,11 +1,12 @@
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
-import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, useSortable, rectSortingStrategy, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { ReactNode } from "react";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 
-export function SortablePins({ ids, move, children }: {
+export function SortablePins({ ids, move, children, grid = false }: {
+  grid?: boolean;
   ids: string[];
   move: (from: string, to: string) => void;
   children: ReactNode;
@@ -15,12 +16,12 @@ export function SortablePins({ ids, move, children }: {
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      modifiers={[restrictToVerticalAxis]}
+      modifiers={grid ? [] : [restrictToVerticalAxis]}
       onDragEnd={({ active, over }) => {
         if (over && active.id !== over.id) move(String(active.id), String(over.id));
       }}
     >
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext items={ids} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
         {children}
       </SortableContext>
     </DndContext>

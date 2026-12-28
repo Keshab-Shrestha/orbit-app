@@ -15,6 +15,7 @@ import { Canvas } from "./Canvas";
 import { DetailDrawer } from "./DetailDrawer";
 import { EditDrawer } from "./EditDrawer";
 import { ListPane } from "./ListPane";
+import { RailPane } from "../nav/RailPane";
 import { RunStrip, type RunRow } from "./RunStrip";
 import { Toolbar } from "./Toolbar";
 import { addStep, draftToPatch, layoutFor, type Draft } from "./editorModel";
@@ -251,6 +252,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
     workflow={selected?.kind==="workflow"?selected.workflow:null} history={history.status==="ready"?history.data:[]}
     select={id=>{setFilter("all");choose(id)}}/>:null;
   const list = (
+    <RailPane>
     <ListPane
       items={items}
       filter={filter}
@@ -263,6 +265,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
       onSelect={(id) => choose(id)}
       onNew={() => void create()}
     />
+    </RailPane>
   );
   if (!selected) {
     return (

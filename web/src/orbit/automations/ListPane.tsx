@@ -9,6 +9,7 @@ import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { cn } from "../../lib/utils";
+import { useRailSlot } from "../nav/RailPane";
 import { Mono, StatusDot } from "../ui";
 import { FILTERS, STATE_TONE, STATE_WORD, countByFilter, matchesFilter, type AutomationItem, type FilterId } from "./model";
 
@@ -26,13 +27,14 @@ export interface ListPaneProps {
 const stepWord = (item: AutomationItem): string =>
   item.kind === "routine" ? "Scheduled prompt" : `${item.workflow.steps.length} ${item.workflow.steps.length === 1 ? "step" : "steps"}`;
 
-/** The 280 px column: New button, filter chips with counts, and every automation. */
+/** The list in the rail, or a 280 px column when there is no rail: New button, filter chips with counts, and every automation. */
 export function ListPane({ items, filter, selectedId, onFilter, onSelect, onNew, busy = false }: ListPaneProps) {
   // Filtering the navigator must never replace an in-progress editor.
   const term = useContext(AutomationSearch)?.search.trim().toLowerCase();
   const matches = term ? items.filter(item => item.name.toLowerCase().includes(term)) : items;
   const counts = countByFilter(matches);
   const visible = matches.filter((item) => matchesFilter(item, filter));
+  const inRail = useRailSlot() !== null;
   const listRef = useRef<HTMLDivElement | null>(null);
   const stopId = visible.some((item) => item.id === selectedId) ? selectedId : (visible[0]?.id ?? null);
 
@@ -57,8 +59,8 @@ export function ListPane({ items, filter, selectedId, onFilter, onSelect, onNew,
     <aside
       aria-label="Workflows list"
       data-testid="automations-list-pane"
-      data-liquid-panel=""
-      className="flex h-full min-h-0 w-70 @max-[42rem]/automation:h-auto @max-[42rem]/automation:max-h-[42%] @max-[42rem]/automation:w-full @max-[42rem]/automation:overflow-y-auto @max-[42rem]/automation:border-r-0 @max-[42rem]/automation:border-b shrink-0 flex-col gap-3.5 border-r border-[var(--orbit-border-subtle)] bg-card/85 p-3.5"
+      data-liquid-panel={inRail ? undefined : ""}
+      className={inRail ? "flex min-h-0 flex-1 flex-col gap-3" : "flex h-full min-h-0 w-70 @max-[42rem]/automation:h-auto @max-[42rem]/automation:max-h-[42%] @max-[42rem]/automation:w-full @max-[42rem]/automation:overflow-y-auto @max-[42rem]/automation:border-r-0 @max-[42rem]/automation:border-b shrink-0 flex-col gap-3.5 border-r border-[var(--orbit-border-subtle)] bg-card/85 p-3.5"}
     >
       <Button onClick={onNew} disabled={busy} size="sm">
         <Plus aria-hidden="true" className="size-4" />

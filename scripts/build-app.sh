@@ -49,7 +49,10 @@ fi
 command -v cargo >/dev/null 2>&1 || { echo "build-app: cargo not found"; exit 1; }
 
 echo "== 1/7 web app and sidecar bundle"
-if [ "${ORBIT_SKIP_INSTALL:-0}" != 1 ]; then pnpm install --frozen-lockfile --ignore-scripts; fi
+if [ "${ORBIT_SKIP_INSTALL:-0}" != 1 ]; then
+  pnpm install --frozen-lockfile --ignore-scripts
+  pnpm --dir web install --frozen-lockfile --ignore-scripts
+fi
 export VITE_ORBIT_BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 export VITE_ORBIT_REVISION="$(git describe --always --dirty 2>/dev/null || echo unknown)"
 if [ "${ORBIT_RELEASE:-0}" = 1 ]; then
@@ -60,7 +63,7 @@ if [ "${ORBIT_BUNDLER:-pnpm}" = bun ]; then
   APP_VERSION=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version") bun run --cwd web build
   bun run --cwd sidecar build:bundle
 else
-  APP_VERSION=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version") pnpm --filter @orbit/web run build
+  APP_VERSION=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version") pnpm --dir web run build
   pnpm --filter orbit run build:bundle
 fi
 

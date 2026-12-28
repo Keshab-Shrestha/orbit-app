@@ -9,14 +9,9 @@ import type { ThreadStructure } from "@orbit/client-runtime/state/shell";
 import { useState } from "react";
 
 import { InlineButton } from "../ui/button";
-import {
-  Dialog,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
+import { useContext, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { BackgroundSlot } from "./ThreadNow";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
 import { ShellCommandBlock } from "./ShellCommandBlock";
 
@@ -67,14 +62,18 @@ export function BackgroundWorkDetails(props: {
       return "Stop requested. Check this chat for remaining tasks or errors.";
     },
   });
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<InlineButton />}>Details</DialogTrigger>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>Background work</DialogTitle>
-        </DialogHeader>
-        <DialogPanel>
+  const slot = useContext(BackgroundSlot);
+  const id = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const close = () => { setOpen(false); toggle.current?.focus(); };
+  const details = open && (
+    <section id={id} aria-label="Background work"
+      onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}
+      className="mb-2 max-h-[min(36dvh,22rem)] overflow-y-auto rounded-xl border border-border bg-card/80 p-3">
+      <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+        <span>{props.tasks.length} background {props.tasks.length === 1 ? "task" : "tasks"}</span>
+        <InlineButton onClick={close}>Close</InlineButton>
+      </div>
           <div className="space-y-5">
             {props.tasks.map((task, index) => {
               const item = props.turnItems.findLast((candidate) =>
@@ -130,8 +129,11 @@ export function BackgroundWorkDetails(props: {
               );
             })}
           </div>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+    </section>
   );
+  return <>
+    <InlineButton ref={toggle} aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={() => setOpen(value => !value)}>Details</InlineButton>
+    {slot ? createPortal(details, slot) : details}
+  </>;
 }

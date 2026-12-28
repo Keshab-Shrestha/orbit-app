@@ -33,11 +33,11 @@ import { graphSummary } from "../knowledge/graphSummary";
 import { Field, FilterChip, TextArea, TextInput } from "../knowledge/controls";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../knowledge/Dialog";
-import { layoutGraph } from "../knowledge/forceLayout";
-import { OrbGraphView } from "../knowledge/OrbGraphView";
+import { UltraOrbView } from "../knowledge/UltraOrbView";
+import { MemoryMap } from "../knowledge/MemoryMap";
+import { MemoryRailList } from "../knowledge/MemoryRailList";
 import { CloudEmbeddingsToggle } from "../knowledge/CloudEmbeddingsToggle";
 import { askRagQuestion, embedTexts, extractStudyFileContent } from "../knowledge/ragClient";
-import { UltraOrbView } from "../knowledge/UltraOrbView";
 import { NotePanel } from "../knowledge/NotePanel";
 import { ScreenMemoryList } from "../knowledge/ScreenMemoryList";
 import { SourcesList } from "../knowledge/SourcesList";
@@ -45,7 +45,6 @@ import { useToast } from "../knowledge/Toast";
 import { useRun } from "../knowledge/useRun";
 import { OrbitPage, EmptyState, Section, LoadState } from "../ui";
 
-const WORLD = { width: 1100, height: 600 };
 const KINDS: ReadonlyArray<GraphKind> = ["note", "fact", "source", "ghost"];
 
 /** The last part of the folder path of a source, for a short label. */
@@ -224,6 +223,11 @@ export function MemoryGraphTab({
   const [depth,setDepth]=useState(0);
   const [from,setFrom]=useState("");
   const [to,setTo]=useState("");
+  const [orb, setOrb] = useState(() => localStorage.getItem("orbit.memory.view") === "orb");
+  function chooseView(active: boolean) {
+    setOrb(active);
+    localStorage.setItem("orbit.memory.view", active ? "orb" : "map");
+  }
   const [list,setList]=useState(false);
   const [cluster,setCluster]=useState("");
   const [limit,setLimit]=useState(100);
@@ -237,19 +241,6 @@ export function MemoryGraphTab({
     return ids;
   },[model,selectedId,depth,from,to,layer,active]);
   const resetLens=()=>{setCluster("");setLimit(100);setLayer("all");setDepth(0);setHidden(new Set());setFrom("");setTo("");setList(false);return "Full graph restored."};
-  const [flat, setFlat] = useState(false);
-  const positions = useMemo(
-    () =>
-      flat && model
-        ? layoutGraph(
-            model.nodes.map((node) => node.id),
-            model.edges,
-            { ...WORLD, iterations: 160 },
-          )
-        : {},
-    [flat, model],
-  );
-
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (selectedId) {
@@ -366,7 +357,6 @@ export function MemoryGraphTab({
   function reviewName(index:number) {
     const group=conflicts[index];
     if (!group) return "No shared memory names.";
-    setFlat(false);
     showPanel("filters");
     setConflictIndex(index);
     return group[0]+". "+group[1].map((node,i)=>(i+1)+". "+node.kind+" "+node.title).join(". ");
@@ -448,6 +438,9 @@ export function MemoryGraphTab({
   }
   const toolbar = (
     <>
+      <Button size="orbit" variant="outline" onClick={() => chooseView(!orb)}>
+        {orb ? "Show map" : "Show orb"}
+      </Button>
       {macDesktop && <Button size="orbit" variant="outline" aria-label="Chats & folders" title="Chats & folders" aria-expanded={panel==="sources"} onClick={()=>showPanel(panel==="sources"?null:"sources")}><FolderOpen aria-hidden/><span>Chats & folders</span></Button>}
       <input
         ref={fileInputRef}
@@ -604,6 +597,8 @@ export function MemoryGraphTab({
       pageId="memory"
       width="wide"
     >
+      <MemoryRailList model={model} counts={counts} filtered={filtered} hidden={hidden} selectedId={selectedId}
+        onHidden={setHidden} onSelect={(id) => select(id, true)} />
       {macDesktop && <div className="memory-bar" role="group" aria-label="Memory tools" onKeyDown={e=>{if(e.key==="Escape") showPanel(null)}}>
         <Button size="orbit" variant="outline" aria-label="Search memory" title="Search memory"
           aria-expanded={panel==="search"} onClick={()=>showPanel(panel==="search"?null:"search")}>
@@ -629,7 +624,7 @@ export function MemoryGraphTab({
         </div>}
         {macDesktop && panel==="facts" && <>
           <button className="mb-4 flex w-full items-center justify-between rounded-(--surface-radius) border bg-card p-3 text-sm" onClick={()=>showPanel("filters")}>
-            <strong>Memory Orb</strong><span>{graphSummary(counts.note,links)} ↗</span>
+            <strong>Memory map</strong><span>{graphSummary(counts.note,links)} ↗</span>
           </button>
           {facts}
         </>}
@@ -800,7 +795,7 @@ export function MemoryGraphTab({
         </div>
       </div>
 
-      {macDesktop && panel==="filters" && !flat && <div className="grid gap-3 text-sm">
+      {macDesktop && panel==="filters" && <div className="grid gap-3 text-sm">
         <ProjectMemories/>
         <details className="min-w-0 border-b pb-2 text-xs" onToggle={event=>{if(event.currentTarget.open)setAsOf(Date.now())}}>
           <summary className="cursor-pointer font-medium">Related groups · {clusters.length} · {older.size} older</summary>
@@ -937,29 +932,17 @@ export function MemoryGraphTab({
         }
       >
         <div className="min-w-0">
-          {flat ? (
-            <OrbGraphView
-              model={model}
-              positions={positions}
-              hiddenKinds={hidden}
-              selectedId={selectedId}
-              onSelect={(id) => select(id)}
-              focus={focus}
-              ragHits={ragResult?.items ?? []}
-            />
-          ) : (
-            <UltraOrbView
-              panelOpen={macDesktop && !!panel}
-              model={model}
-              filtered={filtered}
-              hiddenKinds={hidden}
-              selectedId={selectedId}
-              onSelect={select}
-              focus={focus}
-              ragHits={ragResult?.items ?? []}
-              onUnavailable={() => setFlat(true)}
-            />
-          )}
+          {orb ? <UltraOrbView panelOpen={macDesktop && !!panel} model={model} filtered={filtered}
+            hiddenKinds={hidden} selectedId={selectedId} onSelect={select} focus={focus}
+            ragHits={ragResult?.items ?? []} onUnavailable={() => chooseView(false)} /> : <MemoryMap
+            model={model}
+            filtered={filtered}
+            hiddenKinds={hidden}
+            selectedId={selectedId}
+            onSelect={select}
+            focus={focus}
+            ragHits={ragResult?.items ?? []}
+          />}
         </div>
         {selected && (
           <div

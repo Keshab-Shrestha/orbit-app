@@ -1329,7 +1329,8 @@ function deriveTurnFolds(input: {
         entryIds: entries,
         hiddenEntryIds: hidden,
         toolCount: tools,
-        label: elapsed === null ? "Worked" : "Worked for " + formatDuration(elapsed),
+        label: (elapsed === null ? "Worked" : "Worked for " + formatDuration(elapsed)) +
+          " · " + (batch.length - 1) + (batch.length === 2 ? " earlier update" : " earlier updates"),
       });
     }
     for (const [id, group] of groupsByRunId) {
@@ -1363,7 +1364,7 @@ function deriveTurnFolds(input: {
             !wakeEntries.has(id) ||
             (prior &&
               (prior.message.text.length > 1200 ||
-                prior.message.text.trimEnd().endsWith("?") ||
+                /[?？]|```|^\s*(?:#|[-*] |\d+\. |\|)|\b(?:decision|approval|failed|blocked|error|warning|checkpoint)\b|https?:\/\//im.test(prior.message.text) ||
                 prior.message.attachments?.length))))
       ) {
         flush();

@@ -409,7 +409,7 @@ function standardWebColors(appearance: ThemeAppearance): ThemeColors {
   const primaryForeground = dark ? "#101010" : "#ffffff";
   const ring = dark ? "#88b3ff" : "#3266d6";
   const secondaryLabel = dark ? "#a3a3a3" : "#606b7e";
-  const messageSurface = dark ? "#212121" : "#e5edfc";
+  const messageSurface = dark ? "#212121" : "#ebebed";
   const codeBackground = dark ? "#0e0e0e" : "#eef1f6";
   const sidebarRowHover = dark ? "#191919" : "#e2e8f1";
   const sidebarRowSelected = dark ? "#282828" : "#dce7fa";

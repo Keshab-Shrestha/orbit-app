@@ -9,6 +9,18 @@ export function isRailPathActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const LIST_PAGES: Readonly<Record<string, string>> = {
+  "/orbit/automations": "Automations",
+  "/orbit/library": "Library",
+  "/orbit/memory": "Memory",
+  "/orbit/workspace": "Workspace",
+};
+
+/** The name of the page when it has a list for the rail. Null for every other page. */
+export function railListLabel(pathname: string): string | null {
+  return LIST_PAGES[pathname] ?? null;
+}
+
 /**
  * True when the chats pane may show on `pathname`: chat and thread routes only. Settings, Usage,
  * pull requests, project pages and the Orbit pages (`/orbit/*`) hide it (ADR-017).

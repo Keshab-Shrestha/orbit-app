@@ -20,7 +20,7 @@ if [ -n "$phits" ]; then echo "$phits" | head -30; echo "FAIL: path names"; fail
 # 2. text content (binary files are skipped by rg -I); a hit is allowed when its line matches a "line" entry
 hits=$(echo "$files" | tr '\n' '\0' | xargs -0 rg -n -H -P --no-heading "$PAT" 2>/dev/null | grep -v "binary file matches" | cut -c1-240)
 # lockfiles: no integrity lines
-lhits=$(for l in pnpm-lock.yaml desktop/pnpm-lock.yaml core/Cargo.lock; do [ -f "$l" ] && grep -v 'integrity:' "$l" | rg -P -n --no-heading "$PAT" | sed "s|^|$l:|"; done)
+lhits=$(for l in pnpm-lock.yaml web/pnpm-lock.yaml desktop/pnpm-lock.yaml core/Cargo.lock; do [ -f "$l" ] && grep -v 'integrity:' "$l" | rg -P -n --no-heading "$PAT" | sed "s|^|$l:|"; done)
 all=$(printf '%s\n%s\n' "$hits" "$lhits" | sed '/^$/d')
 bad=$(echo "$all" | awk -F'\t' -v allow="$ALLOW" '
   BEGIN { while ((getline l < allow) > 0) { split(l, a, "\t"); if (a[1]=="line") re[n++]=a[2] } }

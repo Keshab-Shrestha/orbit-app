@@ -1,3 +1,5 @@
+import { requestLanding } from "./chat/chatNavigation";
+import { scopedThreadKey } from "@orbit/client-runtime/environment";
 import {
   type EnvironmentThreadShell,
   type PendingSubagentRequest,
@@ -133,6 +135,11 @@ export function startThreadNotifications(
     kind: ThreadNotificationKind,
   ) => {
     const { thread, status } = state;
+    const land = () => {
+      if (kind === "completion" && thread.latestRun?.runId) {
+        requestLanding(scopedThreadKey({environmentId, threadId: thread.id}), {run: thread.latestRun.runId});
+      }
+    };
     if (
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
@@ -189,6 +196,7 @@ export function startThreadNotifications(
           children: "Open thread",
           onClick: () => {
             toastManager.close(toastId);
+            land();
             void router.navigate({
               to: "/$environmentId/$threadId",
               params: { environmentId, threadId: thread.id },
@@ -218,6 +226,7 @@ export function startThreadNotifications(
       notification.addEventListener("click", () => {
         notification.close();
         window.focus();
+        land();
         void window.desktopBridge?.revealWindow().catch(() => undefined);
         void router.navigate({
           to: "/$environmentId/$threadId",

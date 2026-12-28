@@ -44,10 +44,10 @@
   --orbit-success-soft: color-mix(in srgb, var(--orbit-success) 11%, transparent);
 
   /* Radii scale: crisp Mac geometry */
-  --orbit-radius-sm: 8px;
-  --orbit-radius-md: 12px;
+  --orbit-radius-sm: 6px;
+  --orbit-radius-md: 8px;
   --orbit-radius-lg: var(--surface-radius);
-  --orbit-radius-xl: 20px;
+  --orbit-radius-xl: 16px;
 
   /* Ambient elevation + crisp rim highlights */
   --orbit-shadow-sm:
@@ -253,34 +253,20 @@ html[data-glass="on"] .orbit-glass-bar {
 }
 
 .orbit-page-title {
-  font-size: var(--text-page);
+  font-size: var(--text-sm);
   line-height: 1.4;
-  font-weight: 600;
-  letter-spacing: -.032em;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-[data-orbit-page] { --page-ink: var(--orbit-live); }
-[data-orbit-page="agents"], [data-orbit-page="memory"] { --page-ink: light-dark(#69459d, #c7a8f5); }
-[data-orbit-page="workspace"], [data-orbit-page="automations"] { --page-ink: light-dark(#146a68, #88d7c7); }
-[data-orbit-page="apps"], [data-orbit-page="library"] { --page-ink: light-dark(#95552e, #e8b489); }
+[data-orbit-page] { --page-ink: var(--orbit-accent); }
 
+.orbit-memory-map { background: var(--background); }
 .orbit-memory-orb-stage {
   background:
     radial-gradient(ellipse at 36% 46%, light-dark(#c3f1ff70, #06374c52), transparent 46%),
     radial-gradient(ellipse at 63% 56%, light-dark(#d6c5ff80, #39196854), transparent 48%),
     light-dark(#f6f7fc, #040405);
-}
-.orbit-page-emblem {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: .8rem;
-  color: var(--page-ink);
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, currentColor 12%, var(--card)), var(--card));
 }
 .orbit-artifact-preview {
   background-color: var(--card);
@@ -354,7 +340,6 @@ html[data-glass="on"] .orbit-glass-bar {
   color: var(--orbit-fg-2);
 }
 [data-slot="agent-row-compact"] [data-slot="agent-state"] { min-width: 6.5rem; }
-[data-slot="route-title"] .orbit-page-emblem svg { width: 16px; height: 16px; }
 [data-orbit-page] :is(input[type="search"], select):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -365,17 +350,17 @@ html[data-glass="on"] .orbit-glass-bar {
 .orbit-reply-host:not(:empty) + .orbit-main-composer {display:none}
 
 /* Keep selected nodes visible above a scrollable inspector on compact screens. */
-[data-orbit-page="memory"] .orbit-memory-orb-stage {
+[data-orbit-page="memory"] :is(.orbit-memory-orb-stage, .orbit-memory-map) {
   height: clamp(22rem, 67dvh, 54rem);
   border-radius: 20px;
 }
 @media (max-width: 1023px) {
-  [data-orbit-page="memory"] .orbit-memory-selection .orbit-memory-orb-stage {
+  [data-orbit-page="memory"] .orbit-memory-selection :is(.orbit-memory-orb-stage, .orbit-memory-map) {
     height: clamp(12rem, 36dvh, 28rem);
   }
 }
 @media (max-width: 639px) {
-  [data-orbit-page="memory"] .orbit-memory-orb-stage {
+  [data-orbit-page="memory"] :is(.orbit-memory-orb-stage, .orbit-memory-map) {
     height: clamp(16rem, 48dvh, 32rem);
   }
   [data-orbit-page="memory"] .orbit-memory-selection [aria-label="Memory details"] {
@@ -470,7 +455,7 @@ html.dark[data-theme-id="orbit-void"] {
   isolation: isolate;
 }
 .memory-world > :first-child,
-[data-orbit-page="memory"] .memory-world .orbit-memory-orb-stage {
+[data-orbit-page="memory"] .memory-world :is(.orbit-memory-orb-stage, .orbit-memory-map) {
   height: 100%;
   border: none;
   border-radius: 0;

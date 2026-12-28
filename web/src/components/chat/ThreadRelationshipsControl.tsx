@@ -1,3 +1,4 @@
+import { conversationTree } from "./conversationTree";
 import { useAtomValue } from "@effect/atom-react";
 import { threadKey } from "@orbit/client-runtime/state/entities";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
@@ -464,6 +465,8 @@ export function ThreadRelationshipsPanel(props: {
   const canOperateWorkflow = useAtomValue(
     orchestrationEnvironment.stopWorkflow.permissionAtom(props.environmentId),
   );
+  const [treeOpen, setTreeOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<"merge" | "detach" | null>(null);
   const mergeErrorToastId = useRef<string | null>(null);
   const detachErrorToastId = useRef<string | null>(null);
@@ -718,6 +721,14 @@ export function ThreadRelationshipsPanel(props: {
       : isHiddenRelation(mergeTargetThreadId)
         ? null
         : (graph.nodes.get(mergeTargetThreadId)?.thread?.title ?? null);
+
+  const family = conversationTree(graph, props.threadId, isHiddenRelation);
+  const currentBranch = graph.nodes.get(props.threadId)?.thread;
+  const branches = visibleRelationships.flatMap(({threadId, edge}) => {
+    const thread = graph.nodes.get(threadId)?.thread;
+    return thread && edge.kind === "fork" && !thread.lineage.sideChat
+      ? [thread] : [];
+  });
 
   const renderRelationshipRow = ({ threadId, edge }: ThreadRelationshipWalkRow) => {
     const node = graph.nodes.get(threadId);
@@ -1017,6 +1028,37 @@ export function ThreadRelationshipsPanel(props: {
               />
             </ThreadLineageRowList>
           )}
+          {family.length > 2 && <details onToggle={e => setTreeOpen(e.currentTarget.open)} className="mx-1 mb-1 text-xs">
+            <summary className="cursor-pointer rounded px-1 py-1.5 hover:bg-muted">Conversation tree · {family.length}</summary>
+            <ol className="max-h-64 overflow-y-auto">
+              {treeOpen && family.map(entry => <li key={entry.id} style={{paddingInlineStart: Math.min(5,entry.depth) * 12}}>
+                <button type="button" className="flex w-full items-center gap-1 rounded px-1 py-1.5 text-left hover:bg-muted disabled:text-[var(--orbit-chat-gold)]"
+                  disabled={props.threadId === entry.id} onClick={() => openThread(entry.id)}>
+                  {entry.depth > 0 && <span aria-hidden>↳</span>}
+                  <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+                  <span className="text-muted-foreground">{entry.status}</span>
+                </button>
+              </li>)}
+            </ol>
+          </details>}
+          {branches.length > 0 && currentBranch && <details onToggle={e => setCompareOpen(e.currentTarget.open)} className="mx-1 mb-1 text-xs">
+            <summary className="cursor-pointer rounded px-1 py-1.5 hover:bg-muted">Compare branches</summary>
+            <div className="grid max-h-64 gap-1 overflow-y-auto">
+              {compareOpen && [currentBranch, ...branches].map(thread => (
+                <button key={thread.id} type="button" disabled={thread.id === props.threadId}
+                  onClick={() => openThread(thread.id)}
+                  className="grid gap-0.5 rounded-md border border-border p-2 text-left enabled:hover:bg-muted">
+                  <strong className="truncate">{thread.id === props.threadId ? "Current · " : ""}{thread.title}</strong>
+                  <span className="truncate text-muted-foreground">
+                    {thread.activityRunStatus ?? "Idle"} · {thread.branch ?? "Local checkout"} · {thread.providerInstanceId ?? "Default provider"}
+                  </span>
+                  {thread.latestVisibleMessage?.text && <span className="line-clamp-2 break-words">
+                    {thread.latestVisibleMessage.text.slice(0,240)}
+                  </span>}
+                </button>
+              ))}
+            </div>
+          </details>}
           {groups.map((group) => (
             <ThreadLineageGroup key={`${scopedThreadKey(ref)}:${group.id}`} {...group}>
               {(visibleRows) =>

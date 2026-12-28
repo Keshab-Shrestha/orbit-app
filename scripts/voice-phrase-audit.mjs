@@ -9,7 +9,7 @@ const root = mkdtempSync(join(tmpdir(), "orbit-commands-"));
 const corpus = join(root, "commands.txt");
 const output = join(root, "report.json");
 const check = stage => execFileSync("pnpm", [
-  "--filter", "@orbit/web", "exec", "vp", "test", "run", "--project", "unit",
+  "--dir", "web", "exec", "vp", "test", "run", "--project", "unit",
   "src/orbit/voice/shortcutActions.test.ts",
 ], { env: { ...process.env, TEST_SPEECH_DIR: root, TEST_SPEECH_STAGE: stage }, stdio: "inherit" });
 

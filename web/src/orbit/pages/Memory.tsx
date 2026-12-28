@@ -156,7 +156,7 @@ function MemoryFactsTab() {
           {rows.length === 0 && !adding ? (
             <EmptyState
               title={macDesktop ? "No saved facts yet" : "Orbit remembers nothing yet"}
-              description={macDesktop ? "Research notes and imported sources are in the orb. Save a fact here for future tasks." : "Tell Orbit a fact to keep, or keep a chat. You can forget anything later."}
+              description={macDesktop ? "Research notes and imported sources are on the map. Save a fact here for future tasks." : "Tell Orbit a fact to keep, or keep a chat. You can forget anything later."}
               action={
                 <Button size="orbit" variant="default" onClick={() => setAdding(true)}>
                   Add a fact

@@ -955,7 +955,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     <span
       aria-hidden
       className={cn(
-        "min-w-0 flex-1 truncate text-start text-[12px] leading-[18px] transition-opacity motion-reduce:transition-none",
+        "orbit-thread-title min-w-0 flex-1 truncate text-start text-[12px] leading-[18px] transition-opacity motion-reduce:transition-none",
         shouldRecede ? "font-normal" : "font-medium",
         variant !== "slim"
           ? cn(
@@ -1684,7 +1684,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
             <span className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate text-[12px] leading-[18px]",
+                  "orbit-thread-title min-w-0 flex-1 truncate text-[12px] leading-[18px]",
                   props.isSettled
                     ? "font-normal text-secondary-label group-hover/sidebar-row:text-foreground"
                     : "font-medium text-foreground",

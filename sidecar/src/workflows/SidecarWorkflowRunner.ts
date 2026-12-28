@@ -1,3 +1,4 @@
+import { botLoop } from "./BotRunner.ts";
 import { initDiscovery } from "./WorkflowDiscovery.ts";
 import { needsCheckpoint,recoveryStep,needsWorkflowApproval,pilotKey } from "@orbit/shared/workflowPlan";
 import { pilotPolicy,stepConsent } from "./PilotPolicy.ts";
@@ -446,6 +447,7 @@ export const makeWorkflowRunner = (deps: WorkflowRunnerDeps) => {
 
 export const makeLiveRunnerLoop = Effect.fn("WorkflowRunner.run")(function* (deps: WorkflowRunnerDeps) {
   const sql = yield* Effect.serviceOption(SqlClient.SqlClient);
+  if(macResources && sql._tag==="Some") yield* botLoop(deps,sql.value).pipe(Effect.forkChild);
   const { tick } = makeWorkflowRunner(sql._tag === 'Some' ? {...deps,db:sql.value} : deps);
   const check = yield* periodic("workflow-runner","Workflow scheduling and recovery",
     Effect.flatMap(Clock.currentTimeMillis,tick));

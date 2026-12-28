@@ -1,3 +1,4 @@
+import { ProviderEvidence } from "./ProviderEvidence";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   grouped,
@@ -353,6 +354,7 @@ function Report({ view, agents = [], tasks = [] }: Props) {
         </Button>
       </div>
       {issue && <p role="alert">{issue}</p>}
+      {data && data.providers && <ProviderEvidence rows={rows} providers={data.providers} person={person} project={project}/>}
       {data && view !== "routing" && (
         <>
           <select

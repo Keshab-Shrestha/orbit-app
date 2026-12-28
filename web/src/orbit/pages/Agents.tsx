@@ -56,7 +56,7 @@ export function AgentsPage() {
   const ceoItems = ceoActivity(agents, team.data?.skills ?? []);
   const loads = useAgentLoads(agents, team.data?.tasks ?? NO_TASKS);
   const selected = agents.find((agent) => agent.id === picked) ?? null;
-  const selectedId = selected?.id ?? null;
+  const selectedId = selected ? picked : null;
 
   useVoiceTarget(selectedId);
   const loadDetail = useCallback(

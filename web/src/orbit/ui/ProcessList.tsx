@@ -1,3 +1,4 @@
+import { SETTINGS_CARD } from "../../synara/panelStyles";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { StatusDot, type OrbitStatusTone } from "./StatusDot";
 
@@ -41,11 +42,11 @@ export function ProcessList({ items, label }: { items: ProcessItem[]; label: str
     })),
   ]);
   return (
-    <ol data-slot="process-list" aria-label={label} className="divide-y divide-(--surface-border) rounded-(--surface-radius) border bg-card">
+    <ol data-slot="process-list" aria-label={label} className={`${SETTINGS_CARD} divide-y divide-border/50 overflow-hidden`}>
       {items.map((row, i) => (
         <li key={row.id}>
           <button
-            className="flex w-full items-center gap-3 px-(--box-padding) py-3 text-left text-sm hover:bg-muted"
+            className="flex w-full items-center gap-3 px-(--box-padding) py-2.5 text-left text-sm transition-colors hover:bg-accent/60 focus-visible:-outline-offset-2"
             data-speech-action="local"
             onClick={row.open}
           >

@@ -3793,7 +3793,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   <div className="me-2">{composerAttachButton}</div>
                 ) : null}
                 {pluginScope && activeThreadId && activeProjectId && (
-                  <ChatPlugins key={pluginScope} open={pluginTarget === pluginScope}
+                  <ChatPlugins draft={pluginTarget === pluginScope && !isLiteralPendingAnswer ? prompt : ""} key={pluginScope} open={pluginTarget === pluginScope}
                     onClose={() => setPluginTarget(null)}
                     thread={activeThreadId} project={activeProjectId}
                     insert={text => insertComposerTextAtEndStable(text, { ensureLeadingBoundary: true })} />

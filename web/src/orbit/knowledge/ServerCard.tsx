@@ -12,7 +12,7 @@ import { useConfirmedAction } from "../voice/useConfirmedShortcut";
 import { useId, useRef, useState } from "react";
 
 import type { Plugin } from "../api";
-import { Card, Mono, StatusDot, type OrbitStatusTone } from "../ui";
+import { Mono, StatusDot, type OrbitStatusTone } from "../ui";
 import { ConfirmButton, Switch } from "./controls";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "./Dialog";
@@ -164,7 +164,7 @@ export function ServerCard({
   const notice = statusMessage();
 
   return (
-    <Card className="@container flex min-w-0 flex-col gap-3" data-plugin-status={plugin.status}>
+    <div className="@container flex min-w-0 flex-col gap-3" data-plugin-status={plugin.status}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
           <PluginIcon service={pluginService(plugin.source)} size="large" />
@@ -383,6 +383,6 @@ export function ServerCard({
             : "A trusted server runs its tools without asking you each time. Trust only a server you wrote or read."}
         </p>
       </Dialog>
-    </Card>
+    </div>
   );
 }

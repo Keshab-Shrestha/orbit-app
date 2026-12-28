@@ -298,6 +298,7 @@ export const authenticateRawRouteWithScope =
   Effect.fnUntraced(function* (
     scope: typeof AuthFilesystemReadScope | typeof AuthDiagnosticsReadScope | typeof AuthEnvironmentMaintainScope | typeof AuthOrchestrationReadScope | typeof AuthOrchestrationOperateScope | typeof AuthProvidersManageScope,
     settingsAccess = false,
+    additionalScope?: typeof AuthOrchestrationOperateScope,
   ) {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -315,6 +316,7 @@ export const authenticateRawRouteWithScope =
     if (!session.scopes.includes(scope)) {
       return yield* failEnvironmentScopeRequired(scope);
     }
+    if (additionalScope && !session.scopes.includes(additionalScope)) return yield* failEnvironmentScopeRequired(additionalScope);
     if (settingsAccess && !session.scopes.includes(AuthSettingsWriteScope)) {
       return yield* failEnvironmentScopeRequired(AuthSettingsWriteScope);
     }

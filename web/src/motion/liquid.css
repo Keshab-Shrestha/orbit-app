@@ -50,10 +50,6 @@
       /* Glass is for chrome and floating layers. Boxes stay flat, so glass never stacks on glass. */
       html[data-glass="on"]
         :is(
-          [data-slot="workspace-header"],
-          [data-slot="orbit-rail"],
-          [data-slot="sidebar-inner"],
-          [data-slot="composer-host"],
           .phone-dock,
           .phone-capture,
           [data-slot$="-popup"]:not([data-slot="tooltip-popup"])
@@ -86,9 +82,7 @@
         :is([data-slot="workspace-header"], [data-slot="sidebar-inner"], [data-slot="orbit-rail"]),
       html[data-glass="on"] :is(.phone-dock, .phone-capture) {
         background-color: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
-        box-shadow:
-          inset 0 -1px 0 var(--lens-edge),
-          inset 0 1px 0 var(--lens-light);
+        box-shadow: inset 0 -1px 0 var(--border);
       }
       html[data-glass="on"]
         :is(
@@ -108,7 +102,7 @@
           [data-slot="agent-row-compact"],
           [data-slot="settings-row"]
         ):hover {
-        background-image: linear-gradient(100deg, var(--orb-tint), transparent);
+        background-color: var(--accent);
       }
       html[data-glass="on"] [data-testid="orchestration-graph"] .orbit-stage {
         background-color: transparent;
@@ -118,16 +112,6 @@
         --composer-glass-alpha: var(--glass-opacity);
         --chat-composer-outline: var(--lens-edge);
       }
-      html[data-glass="on"]
-        [data-slot="composer-shell"]
-        [data-slot="composer-host"]:not(:focus-within) {
-        box-shadow: var(--lens-bevel);
-      }
-      html[data-glass="on"] .orbit-page-emblem {
-        background-image: var(--lens-film);
-        border-color: var(--lens-edge);
-      }
-
       html[data-glass="on"] :is([data-file-browser-panel], [data-preview-panel-mode="inline"]) {
         background-color: var(--lens-body);
         background-image: var(--lens-film);

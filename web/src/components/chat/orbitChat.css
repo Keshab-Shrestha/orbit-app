@@ -192,8 +192,8 @@ html[data-orbit-mac] [data-trace-signal="done"] {
   color: var(--orbit-chat-thread);
 }
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
-  html[data-orbit-mac] #root [data-slot="composer-host"]:focus-within {
-    --chat-composer-outline: color-mix(in srgb, var(--foreground) 20%, transparent);
+  html[data-orbit-mac] [data-slot="composer-shell"] [data-slot="composer-host"]:focus-within {
+    --chat-composer-outline: color-mix(in srgb, var(--foreground) 34%, transparent);
     box-shadow: none;
   }
 }
@@ -202,9 +202,6 @@ html[data-orbit-mac] [data-chat-composer-form] {
 }
 html[data-orbit-mac] [data-chat-composer-footer] {
   gap: 5px;
-}
-html[data-orbit-mac] [data-chat-composer-main-surface]:not(:has([data-composer-banner-surface])) {
-  border-radius: 18px;
 }
 html[data-orbit-mac] [data-chat-composer-form][data-orbit-drop] [data-chat-composer-main-surface] {
   box-shadow:

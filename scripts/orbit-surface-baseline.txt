@@ -305,6 +305,9 @@ control.web/src/components/RightPanelTabs.tsx.Scroll tabs right
 control.web/src/components/Sidebar.tsx.Choose project groups
 control.web/src/components/Sidebar.tsx.New Quick Chat
 control.web/src/components/Sidebar.tsx.Thread search results
+control.web/src/components/WindowTopBar.tsx.New chat
+control.web/src/components/WindowTopBar.tsx.Window controls
+control.web/src/components/WindowTopBar.tsx.Working chats
 control.web/src/components/chat/AssignmentTrace.tsx.Assignment handoffs
 control.web/src/components/chat/AssignmentTrace.tsx.Assignment view
 control.web/src/components/chat/AssistantCitationChip.tsx.Add comment to citation
@@ -991,7 +994,6 @@ control.web/src/orbit/knowledge/ChatSuggestionDraft.tsx.Proposed fact
 control.web/src/orbit/knowledge/ChatSuggestionDraft.tsx.Proposed text
 control.web/src/orbit/knowledge/ChatSuggestionDraft.tsx.Reason for the change
 control.web/src/orbit/knowledge/FactRow.tsx.Text of the fact
-control.web/src/orbit/knowledge/GraphView.tsx.Knowledge graph. The list view shows the same notes as text.
 control.web/src/orbit/knowledge/HubCard.tsx.Review flags
 control.web/src/orbit/knowledge/HubSource.tsx.Source
 control.web/src/orbit/knowledge/Journal.tsx.Note revision
@@ -1001,13 +1003,17 @@ control.web/src/orbit/knowledge/LibraryCatalog.tsx.Assigned agent
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.Collection
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.New collection
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.Sort catalog
+control.web/src/orbit/knowledge/MemoryMap.tsx.Map spacing
+control.web/src/orbit/knowledge/MemoryRailList.tsx.Find a note
+control.web/src/orbit/knowledge/MemoryRailList.tsx.Kinds on the map
 control.web/src/orbit/knowledge/MemoryReview.tsx.Fact order
 control.web/src/orbit/knowledge/MemoryReview.tsx.Memory source
 control.web/src/orbit/knowledge/MemoryReview.tsx.Task to preview
 control.web/src/orbit/knowledge/PluginAccess.tsx.Choose plugin agent
 control.web/src/orbit/knowledge/PluginActivity.tsx.Server activity
+control.web/src/orbit/knowledge/PluginDirectory.tsx.Plugin directory
+control.web/src/orbit/knowledge/PluginDirectory.tsx.Search integrations
 control.web/src/orbit/knowledge/PluginDiscovery.tsx.Discover integrations
-control.web/src/orbit/knowledge/PluginDiscovery.tsx.Search integrations
 control.web/src/orbit/knowledge/PluginDiscovery.tsx.Supabase project reference
 control.web/src/orbit/knowledge/PluginTimeline.tsx.Plugin requests
 control.web/src/orbit/knowledge/PluginVersion.tsx.Exact release version
@@ -1041,6 +1047,7 @@ control.web/src/orbit/mini/PanelView.tsx.Send
 control.web/src/orbit/mini/PanelView.tsx.Settings
 control.web/src/orbit/nav/MoreMenu.tsx.More destinations
 control.web/src/orbit/nav/OrbitRail.tsx.Orbit home
+control.web/src/orbit/nav/OrbitRail.tsx.Page names
 control.web/src/orbit/nav/PhoneNav.tsx.Orbit
 control.web/src/orbit/nav/PhoneNav.tsx.Pending items
 control.web/src/orbit/onboarding/GetStartedCard.tsx.Hide the Get started checklist
@@ -1887,6 +1894,7 @@ voice.web/src/components/usage/UsagePage.tsx.show usage by model
 voice.web/src/components/usage/UsagePage.tsx.show usage over time
 voice.web/src/motion/AttachMenu.tsx.add a project folder
 voice.web/src/motion/AttachMenu.tsx.attach a file
+voice.web/src/motion/AttachMenu.tsx.browse plugins
 voice.web/src/motion/AttachMenu.tsx.browse skills
 voice.web/src/motion/AttachMenu.tsx.mention a file
 voice.web/src/orbit/apps/ArtifactPanel.tsx.artifact status
@@ -2012,6 +2020,9 @@ voice.web/src/orbit/knowledge/Lessons.tsx.show skill review
 voice.web/src/orbit/knowledge/Lessons.tsx.snooze skill idea <value>
 voice.web/src/orbit/knowledge/LibraryCatalog.tsx.open library result <value>
 voice.web/src/orbit/knowledge/LibraryCatalog.tsx.read library results
+voice.web/src/orbit/knowledge/MemoryMap.tsx.fit memory map
+voice.web/src/orbit/knowledge/MemoryMap.tsx.zoom memory in
+voice.web/src/orbit/knowledge/MemoryMap.tsx.zoom memory out
 voice.web/src/orbit/knowledge/PluginAccess.tsx.choose plugin agent
 voice.web/src/orbit/knowledge/PluginAccess.tsx.read plugin access
 voice.web/src/orbit/knowledge/PluginAccount.tsx.cancel plugin sign in
@@ -2072,14 +2083,12 @@ voice.web/src/orbit/knowledge/SkillEditor.tsx.preview this skill
 voice.web/src/orbit/knowledge/SkillEditor.tsx.review merged skill <value>
 voice.web/src/orbit/knowledge/SuggestionStrip.tsx.compare saved facts
 voice.web/src/orbit/knowledge/SuggestionStrip.tsx.review memory suggestion <value>
-voice.web/src/orbit/knowledge/UltraOrbView.tsx.expand memory orb
-voice.web/src/orbit/knowledge/UltraOrbView.tsx.fit memory orb
-voice.web/src/orbit/knowledge/UltraOrbView.tsx.zoom memory in
-voice.web/src/orbit/knowledge/UltraOrbView.tsx.zoom memory out
 voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugin details
 voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugins
 voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugins page
 voice.web/src/orbit/knowledge/usePluginVoice.ts.select plugin
+voice.web/src/orbit/nav/OrbitRail.tsx.collapse the rail
+voice.web/src/orbit/nav/OrbitRail.tsx.expand the rail
 voice.web/src/orbit/nav/OrbitRail.tsx.hide conversations
 voice.web/src/orbit/nav/OrbitRail.tsx.open chats
 voice.web/src/orbit/overview/ActiveRunsCard.tsx.close graph details
@@ -2117,7 +2126,6 @@ voice.web/src/orbit/overview/HomeStudio.tsx.dismiss suggestion <value>
 voice.web/src/orbit/overview/HomeStudio.tsx.enable local counters
 voice.web/src/orbit/overview/HomeStudio.tsx.explain suggestion <value>
 voice.web/src/orbit/overview/HomeStudio.tsx.export layout
-voice.web/src/orbit/overview/HomeStudio.tsx.improve the memory orb
 voice.web/src/orbit/overview/HomeStudio.tsx.move <value>
 voice.web/src/orbit/overview/HomeStudio.tsx.never suggest this again
 voice.web/src/orbit/overview/HomeStudio.tsx.open studio
@@ -2171,15 +2179,6 @@ voice.web/src/orbit/overview/MachineActivity.tsx.read all machines
 voice.web/src/orbit/overview/MachineActivity.tsx.show all machines
 voice.web/src/orbit/overview/MachineActivity.tsx.show machine <value>
 voice.web/src/orbit/overview/MachineActivity.tsx.show primary graph
-voice.web/src/orbit/overview/OrbStudio.tsx.activate orb preview
-voice.web/src/orbit/overview/OrbStudio.tsx.build orb preview
-voice.web/src/orbit/overview/OrbStudio.tsx.cancel this preview
-voice.web/src/orbit/overview/OrbStudio.tsx.export preview request
-voice.web/src/orbit/overview/OrbStudio.tsx.pause orb preview
-voice.web/src/orbit/overview/OrbStudio.tsx.review orb proposal
-voice.web/src/orbit/overview/OrbStudio.tsx.select sample <value>
-voice.web/src/orbit/overview/OrbStudio.tsx.show what changed
-voice.web/src/orbit/overview/OrbStudio.tsx.which stage is running
 voice.web/src/orbit/overview/PersonalBriefing.tsx.read my day review
 voice.web/src/orbit/overview/PersonalBriefing.tsx.read tomorrow's plan
 voice.web/src/orbit/overview/ProcessChanges.tsx.clear process changes

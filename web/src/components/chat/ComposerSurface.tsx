@@ -14,7 +14,7 @@ function Shell({
       data-context-row={contextRow || undefined}
       className={cn(
         "@container/composer-surface group/composer-surface relative isolate mx-auto w-full max-w-(--chat-content-max-width)",
-        "[--chat-composer-drawer-inset:1.375rem] [--chat-composer-glass-surface:var(--popover)] [--chat-composer-outline:var(--surface-border)]",
+        "[--chat-composer-drawer-inset:1.375rem] [--chat-composer-glass-surface:var(--card)] [--chat-composer-outline:var(--surface-border)]",
         "dark:[--chat-composer-highlight:rgb(255_255_255/3%)]",
         "dark:[html[data-theme-id]:not([data-theme-id=orbit-chat])_&]:[--chat-composer-highlight:color-mix(in_srgb,var(--app-theme-input)_12%,transparent)]",
         "dark:[html[data-theme-id=orbit-chat]_&]:[--chat-composer-highlight:color-mix(in_srgb,#432d48_12%,transparent)]",
@@ -40,7 +40,7 @@ function Host({ className, ...props }: ComponentProps<"div">) {
       className={cn(
         COMPOSER_SURFACE_SHADOW_CLASS_NAME,
         "relative z-10 w-full rounded-(--composer-radius) after:z-1",
-        "motion-safe:transition-shadow focus-within:shadow-[0_0_0_2px_color-mix(in_srgb,var(--ring)_14%,transparent)] focus-within:[--chat-composer-outline:color-mix(in_srgb,var(--ring)_60%,var(--surface-border))] group-data-context-row/composer-surface:before:pointer-events-none group-data-context-row/composer-surface:before:absolute group-data-context-row/composer-surface:before:inset-0 group-data-context-row/composer-surface:before:-z-1 group-data-context-row/composer-surface:before:rounded-(--composer-radius) group-data-context-row/composer-surface:before:bg-(--chat-composer-glass-surface)/(--composer-glass-alpha) group-data-context-row/composer-surface:before:backdrop-blur-(--composer-glass-blur) group-data-context-row/composer-surface:before:backdrop-saturate-(--composer-glass-saturation)",
+        "focus-within:[--chat-composer-outline:color-mix(in_srgb,var(--foreground)_20%,transparent)] group-data-context-row/composer-surface:before:pointer-events-none group-data-context-row/composer-surface:before:absolute group-data-context-row/composer-surface:before:inset-0 group-data-context-row/composer-surface:before:-z-1 group-data-context-row/composer-surface:before:rounded-(--composer-radius) group-data-context-row/composer-surface:before:bg-(--chat-composer-glass-surface)/(--composer-glass-alpha) group-data-context-row/composer-surface:before:backdrop-blur-(--composer-glass-blur) group-data-context-row/composer-surface:before:backdrop-saturate-(--composer-glass-saturation)",
         outlineClasses,
         "group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-none group-has-data-[composer-banner-surface=attached]/composer-surface:before:hidden group-has-data-[composer-banner-surface=attached]/composer-surface:after:hidden",
         className,

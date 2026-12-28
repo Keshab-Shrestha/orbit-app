@@ -1,3 +1,5 @@
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { environmentThreadShells } from "../../state/threads";
 import { useEffect, useRef, useState } from "react";
 import type { EnvironmentId } from "@orbit/contracts";
 import { macDesktop } from "../../lib/macDefaults";
@@ -21,6 +23,26 @@ function subscribe(id: EnvironmentId, listener: Listener) {
       listeners.values().next().value?.refresh();
     }
     const resume = () => check(true);
+    let queued = 0;
+    const shellAtom = environmentThreadShells.quietThreadShellsAtom;
+    function signature() {
+      return JSON.stringify(appAtomRegistry.get(shellAtom)
+        .filter(shell => shell.environmentId === id)
+        .map(shell => [shell.id, shell.source.latestRunId, shell.source.status,
+          shell.hasPendingApprovals, shell.hasPendingUserInput]));
+    }
+    let previous = signature();
+    const unsubscribe = appAtomRegistry.subscribe(shellAtom, () => {
+      if (queued || document.hidden) return;
+      queued = window.setTimeout(() => {
+        queued = 0;
+        const next = signature();
+        if (previous !== next) {
+          previous = next;
+          check(true);
+        }
+      }, 650);
+    });
     const tick = window.setInterval(() => check(false), 5000);
     const events = ["pageshow", "online", "focus"];
     for (const e of events) window.addEventListener(e, resume);
@@ -29,6 +51,8 @@ function subscribe(id: EnvironmentId, listener: Listener) {
       listeners,
       stop() {
         clearInterval(tick);
+        unsubscribe();
+        window.clearTimeout(queued);
         for (const e of events) window.removeEventListener(e, resume);
         document.removeEventListener("visibilitychange", resume);
       },

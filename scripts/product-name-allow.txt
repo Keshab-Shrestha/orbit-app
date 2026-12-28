@@ -5,6 +5,7 @@
 path	parity	Inventories of the old ARK app (ADR-011). ARK means the old app there.
 path	spike	Notes about the old ARK app (ADR-011).
 path	pnpm-patches	Byte-exact patches of third-party packages. Added comment lines name the old product; context lines must not change.
+path	web/pnpm-patches	The same patches for the web workspace.
 path	scripts/check-product-name.sh	The check holds the old name in its own pattern.
 path	scripts/product-name-allow.txt	This file.
 line	(old|legacy|Swift) ARK	Text that names the old ARK app (a different product).
@@ -14,11 +15,17 @@ line	^PARITY\.md:[0-9]+:.*dev\.ark\.island	PARITY.md: the old app bundle id.
 line	^scripts/import/rename-tree\.pl:.*ark_pty_sink	Same wasm symbol.
 idpath	DECISIONS.md	ADR-022 names the old id on purpose.
 idpath	packages/shared/src/orbitMcpServerNames.ts	Fallback: the old server ids and tool prefix.
+idpath	web/packages/shared/src/orbitMcpServerNames.ts	Copy of the file above for the web workspace.
 idpath	packages/shared/src/orbitMcpServerNames.test.ts	Test of the fallback.
+idpath	web/packages/shared/src/orbitMcpServerNames.test.ts	Copy of the file above for the web workspace.
 idpath	packages/shared/src/orbitMcpToolPresentation.ts	Fallback: old tool names in saved threads still get a label.
+idpath	web/packages/shared/src/orbitMcpToolPresentation.ts	Copy of the file above for the web workspace.
 idpath	packages/shared/src/orbitMcpToolPresentation.test.ts	Test of the fallback.
+idpath	web/packages/shared/src/orbitMcpToolPresentation.test.ts	Copy of the file above for the web workspace.
 idpath	packages/shared/src/themePalettes.ts	Fallback: the saved mobile theme id orbit-code.
+idpath	web/packages/shared/src/themePalettes.ts	Copy of the file above for the web workspace.
 idpath	packages/shared/src/themePalettesLegacy.test.ts	Test of the fallback.
+idpath	web/packages/shared/src/themePalettesLegacy.test.ts	Copy of the file above for the web workspace.
 idpath	packages/provider-acp/src/server/runtimeModel.ts	Fallback: old ACP tool titles and server ids in saved threads.
 idpath	packages/provider-acp/src/server/runtimeModel.test.ts	Test of the fallback.
 idpath	packages/provider-acp/src/server/mcpOverAcpBridge.ts	Fallback: an ACP agent may connect with the old server id.
@@ -27,6 +34,7 @@ idpath	packages/provider-pi/src/server/mcpExtensionSource.test.ts	Test of the hi
 idpath	sidecar/src/provider/providerCompatibility.ts	Fallback: old manifest field orbitCodeRange.
 idpath	sidecar/src/provider/providerCompatibilityLegacy.test.ts	Test of the fallback.
 idpath	packages/source-control-github/src/shared/definition.ts	External GitHub App slug. It is not Orbit's id. Owner decision open (ADR-022).
+idpath	web/packages/source-control-github/src/shared/definition.ts	Copy of the file above for the web workspace.
 idpath	sidecar/src/orchestration-v2/Adapters/OpenCode2AdapterV2.test.ts	Test of the OpenCode 2 cleanup fallback.
 idpath	sidecar/src/orchestration-v2/Adapters/OpenCode2AdapterV2.testkit.ts	Test harness: it answers the cleanup of the old server and key.
 line	^core/orbit-computer/src/(policy|policy_labels|tests_policy)\.rs:[0-9]+:.*dev\.(zeno|atom|ark)	CUA blocked-app list: the agent must not control the old app, so it names its bundle ids on purpose (ADR-036).

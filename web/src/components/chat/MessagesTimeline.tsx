@@ -9,7 +9,7 @@ import { TraceSignal } from "./TraceSignal";
 import { macDesktop } from "../../lib/macDefaults";
 import { useReducedDrawing } from "../../lib/reducedDrawing";
 import { BackgroundThreadContext } from "./backgroundThread";
-import { chatNavigation, chatPoints, type Anchor, type Navigation } from "./chatNavigation";
+import { chatNavigation, chatPoints, consumeLanding, type Anchor, type Navigation } from "./chatNavigation";
 import { useChatCanvas } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
@@ -827,6 +827,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
     };
     const nav: Navigation = {
       points: () => chatPoints(rows),
+      land: target => {
+        const destination = rows.findLast(row =>
+          row.kind === "message" && (target.message
+            ? row.message.id === target.message
+            : row.message.runId === target.run && row.message.role === "assistant"));
+        return !!destination && jump(destination.id);
+      },
       jump,
       canReturn: () => previousReading.current?.thread === listIdentityKey,
       back: () => {
@@ -839,6 +846,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       collapse: () => setExpandedWorkGroupIds(new Set()),
     };
     chatNavigation.set(listIdentityKey, nav);
+    consumeLanding(listIdentityKey, nav);
     return () => {
       if (chatNavigation.get(listIdentityKey) === nav) chatNavigation.delete(listIdentityKey);
     };

@@ -24,9 +24,12 @@ STRICT="(?i)$N(code|tools|_code|_write)|(?i)$N\\.(codes|chat)|(?i)$ORG|$U[ _-]?(
 hits=$(rg -P -n -o $COMMON "$WORD" . 2>/dev/null)
 if [ -n "$hits" ]; then echo "$hits" | head -50; echo "FAIL: name as word in text files: $(echo "$hits" | wc -l | tr -d ' ') hit(s)"; fail=1; fi
 
-# the lockfile is checked without its random integrity hashes
-lhits=$(sed -E 's/integrity: sha[0-9]+-[A-Za-z0-9+\/=]+//g' pnpm-lock.yaml | rg -P -n -o "$WORD|$STRICT" 2>/dev/null)
-if [ -n "$lhits" ]; then echo "$lhits" | head; echo "FAIL: pnpm-lock.yaml"; fail=1; fi
+# the lockfiles are checked without their random hashes
+for l in pnpm-lock.yaml web/pnpm-lock.yaml; do
+  [ -f "$l" ] || continue
+  lhits=$(sed -E 's/(integrity|packageExtensionsChecksum): sha[0-9]+-[A-Za-z0-9+\/=]+//g' "$l" | rg -P -n -o "$WORD|$STRICT" 2>/dev/null)
+  if [ -n "$lhits" ]; then echo "$lhits" | head; echo "FAIL: $l"; fail=1; fi
+done
 
 bhits=$(rg -P -a -l $COMMON "$STRICT" . 2>/dev/null)
 if [ -n "$bhits" ]; then echo "$bhits" | head -30; echo "FAIL: strict name forms in $(echo "$bhits" | wc -l | tr -d ' ') file(s)"; fail=1; fi

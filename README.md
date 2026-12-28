@@ -22,6 +22,7 @@ rustup toolchain install 1.99.1 --profile minimal
 rustup override set 1.99.1
 npm install --global pnpm@12.14.0
 pnpm install --frozen-lockfile --ignore-scripts
+pnpm --dir web install --frozen-lockfile --ignore-scripts
 pnpm rebuild node-pty
 ```
 

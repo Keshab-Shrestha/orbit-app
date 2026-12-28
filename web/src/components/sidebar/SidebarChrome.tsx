@@ -12,7 +12,7 @@ import {
 } from "../../navigationHistory";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
-import { ChatPaneToggle } from "../chat/ChatPaneToggle";
+import { RailBack } from "../../orbit/nav/RailPane";
 import {
   resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
@@ -37,10 +37,12 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { observeResize } from "~/lib/observeResize";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
-  isElectron,
+  isElectron, joined=false,
 }: {
   isElectron: boolean;
+  joined?: boolean;
 }) {
+  const utility = useLocation({ select: location => isSidebarUtilityPage(location.pathname) });
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const backdropVariant = resolveSidebarStageBackdropVariant(
@@ -52,6 +54,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       ? resolveEnvironmentIdentificationPillLabel(stageLabel)
       : null;
 
+  if(joined && !utility && !isElectron && !pillLabel && !backdropVariant)return null;
   return (
     <div
       className={cn(
@@ -69,7 +72,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       </div>
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
         <div className="flex shrink-0 items-center gap-1">
-          <SidebarBrand onBackdrop={backdropVariant !== null} />
+          {joined ? utility && <span className="ms-3 text-xs font-medium text-muted-foreground">Chats</span> : <SidebarBrand onBackdrop={backdropVariant !== null} />}
           {isElectron ? (
             <div className="hidden items-center md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
@@ -85,7 +88,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
           </div>
         ) : null}
       </div>
-      <ChatPaneToggle />
     </div>
   );
 });
@@ -161,19 +163,15 @@ export function HistoryNavigationButton({
 
 function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span
-      className={cn(
-        "relative z-10 ml-3 hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
-        onBackdrop ? "text-white" : "text-foreground",
-      )}
-    >
-      <SidebarBrandMark />
-    </span>
+    <RailBack
+      label="Chats"
+      className={cn("relative z-10 ml-2 max-md:hidden [-webkit-app-region:no-drag]", onBackdrop && "text-white!")}
+    />
   );
 }
 
 function SidebarBrandMark() {
-  return <span className="truncate text-[13px] font-semibold text-inherit">Conversations</span>;
+  return <span className="truncate text-[13px] font-semibold text-inherit">Chats</span>;
 }
 
 // Settings, usage, pull requests and the Orbit pages live in the icon rail. Here stay the way back

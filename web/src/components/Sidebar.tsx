@@ -2947,7 +2947,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
   const phone = usePhoneLayout();
   const separateNav = isMobile || phone;
-  const header = <SidebarChromeHeader isElectron={isElectron} />;
+  const header = <SidebarChromeHeader isElectron={isElectron} joined={!separateNav} />;
   const threadPane = (
     <SidebarFolderDrop>
       {separateNav && header}

@@ -6,8 +6,8 @@ import { usePrimaryEnvironmentId } from "~/state/environments";
 import { ProjectFiles } from "../overview/ProjectFiles";
 import {IssueButton} from "../overview/ProjectIssues";
 import { ProjectsPage } from "./Projects";
-import { Link } from "@tanstack/react-router";
-import { FolderOpen, GitBranch } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { FileDiff, Files, FolderOpen, GitBranch, Globe, SquareTerminal } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { useOrbitApi, useOrbitQuery, type OrbitApi, type Project } from "../api";
@@ -22,6 +22,7 @@ import {SourceReview} from "../overview/SourceReview";
 import { WorkspaceGit } from "../overview/WorkspaceGit";
 import { WorkspaceTerminal } from "../overview/WorkspaceTerminal";
 import { readWorkspaceChoice, writeWorkspaceChoice } from "../overview/workspaceChoice";
+import { RailGroup, RailPane, RailRow, useRailListOpen } from "../nav/RailPane";
 import { Card, OrbitPage, EmptyState } from "../ui";
 
 const meta = orbitPageMeta("workspace");
@@ -39,6 +40,13 @@ function projectLabel(project: Project, all: ReadonlyArray<Project>): string {
 }
 
 type TabId = "files" | "changes" | "git" | "terminal" | "browser";
+const TAB = {
+  files: { label: "Files", icon: Files },
+  changes: { label: "Changes", icon: FileDiff },
+  git: { label: "Git", icon: GitBranch },
+  terminal: { label: "Terminal", icon: SquareTerminal },
+  browser: { label: "Browser", icon: Globe },
+} as const;
 
 function ProjectWorkspace({ project, readOnly, history }: { history: boolean; readonly project: Project; readonly readOnly: boolean }) {
   const api = useOrbitApi();
@@ -46,6 +54,7 @@ function ProjectWorkspace({ project, readOnly, history }: { history: boolean; re
   const load = useCallback((a: OrbitApi) => a.workspace.get(project.id), [project.id]);
   const query = useOrbitQuery(["projects"], load);
   const [tab, setTab] = useState<TabId>(history ? "git" : "files");
+  const listOpen = useRailListOpen();
   useLayoutEffect(()=>{
     if(macDesktop && !project.missing && environmentId && query.status==="ready") {
       writeWorkspaceChoice(project.id);
@@ -95,18 +104,27 @@ function ProjectWorkspace({ project, readOnly, history }: { history: boolean; re
     <QueryView query={query} what="the workspace">
       {(ws) => (
         <div className="flex flex-col gap-4">
-          <Tabs
-            label="Workspace"
-            value={tab}
-            onChange={switchTab}
-            items={[
-              { id: "files", label: "Files" },
-              { id: "changes", label: `Changes (${ws.changeCount===null?"?":ws.changeCount??ws.changes.length})` },
-              { id: "git", label: "Git" },
+          <RailPane fallback={null}>
+            <RailGroup label={project.name}>
+              {tabs.map((id) => {
+                const { label, icon: Icon } = TAB[id];
+                return <RailRow key={id} active={tab === id} icon={<Icon aria-hidden />} onClick={() => switchTab(id)}
+                  detail={id === "changes" ? ws.changeCount === null ? "?" : ws.changeCount ?? ws.changes.length : undefined}>{label}</RailRow>;
+              })}
+            </RailGroup>
+          </RailPane>
+          <div hidden={listOpen}>
+            <Tabs
+              label="Workspace"
+              value={tab}
+              onChange={switchTab}
               // Host file writes use the environment permission, independently of Git operations.
-              ...(readOnly ? [] : [{ id: "terminal" as const, label: "Terminal" }, { id: "browser" as const, label: "Browser" }]),
-            ]}
-          />
+              items={tabs.map((id) => ({
+                id,
+                label: id === "changes" ? `Changes (${ws.changeCount===null?"?":ws.changeCount??ws.changes.length})` : TAB[id].label,
+              }))}
+            />
+          </div>
           <div role="tabpanel" hidden={tab !== "files"}>
             {environmentId ? <ProjectFiles environmentId={environmentId} project={project} /> : <WorkspaceFiles tree={ws.tree} />}
           </div>
@@ -148,12 +166,27 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
     setChosen(id);
   };
 
+  const navigate = useNavigate();
+  const listOpen = useRailListOpen();
+  const listed = projects.data?.[1].available ? projects.data[0].filter((p) => !p.archived) : [];
+  const openId = chosen ?? listed[0]?.id;
   useVoiceActions(projects.data?.[1].available ? projects.data[0].filter(p => !p.archived).map(p => ({
     phrases: ["switch workspace to " + p.name],
     run: () => { selectProject(p.id); return p.missing ? "Workspace folder missing." : p.name; },
   })) : []);
   return (
     <OrbitPage title={meta.label} description={meta.description} pageId={meta.id} width="wide"
+      tabs={<RailPane fallback={null}>
+        <RailGroup label="Projects" shrink>
+          {listed.map((p) => (
+            <RailRow key={p.id} active={!manage && p.id === openId} icon={<FolderOpen aria-hidden />} title={p.path} detail={p.branch}
+              onClick={() => {
+                selectProject(p.id);
+                if (manage) void navigate({ to: "/orbit/workspace" });
+              }}>{projectLabel(p, listed)}</RailRow>
+          ))}
+        </RailGroup>
+      </RailPane>}
       toolbar={manage ? <Button variant="outline" render={<Link to="/orbit/workspace" />}>Back to files</Button> : <ProjectsLink />}>
       {manage ? <ProjectsPage /> : <>
       <QueryView query={projects} what="projects">
@@ -202,7 +235,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
                     </span>}
                   </div>
                 </div>)}
-                <label className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <label hidden={listOpen} className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   Project
                   <SelectBox className="min-w-0 max-w-56" value={project.id} onChange={(event) => selectProject(event.target.value)}>
                     {usable.map((p) => <option key={p.id} value={p.id} title={p.path.replace(/^\/(?:Users|home)\/[^/]+/, "~")}>{projectLabel(p, usable)}</option>)}

@@ -9,7 +9,7 @@
 }
 #root [data-mac-orbit] [data-org-band] { opacity: 1; }
 #root [data-mac-orbit] [data-org-node][data-overview] { justify-content:center; --orbit-text-body: max(17px,var(--text-reading)); --orbit-text-caption:max(15px,var(--text-sm)); }
-#root [data-mac-orbit] [data-workload] > :first-child { display:grid; gap:0; border:1px solid var(--mac-rule); border-radius:14px; background:var(--mac-paper); padding:16px 0; }
+#root [data-mac-orbit] [data-workload] > :first-child { display:grid; gap:0; border:1px solid var(--mac-rule); border-radius:var(--surface-radius); background:var(--mac-paper); padding:16px 0; }
 #root [data-mac-orbit] [data-workload] > :first-child > div {padding-block:0;background:none;border:0;border-radius:0}
 #root [data-mac-orbit] [data-workload] > :first-child > div + div {border-left:1px solid var(--mac-rule)}
 #root [data-mac-orbit] :is([data-slot="project-files"],[aria-label="Commit history"],[data-testid="git-log"]) {background-color:var(--background);color:var(--foreground)}
@@ -34,7 +34,7 @@
   background-color: var(--background);
 }
 #root [data-mac-orbit] :is([data-orbit-page] h1,[data-slot="workspace-header"] h1) {
-  font-size: var(--text-page); letter-spacing: -.02em; font-weight: 600;
+  font-size: var(--text-sm); letter-spacing: normal; font-weight: 500;
 }
 #root [data-mac-orbit] [data-reading-conversation] :is(.prose,[data-message-content]) {
   font-size: var(--text-reading); line-height: 1.58; overflow-wrap: anywhere;
@@ -51,7 +51,7 @@
     color-mix(in srgb, var(--background) 76%, transparent) 10%, color-mix(in srgb, var(--background) 54%, transparent) 56%, transparent);
 }
 #root [data-mac-orbit] .orbit-navigation [aria-current="page"] {
-  background: color-mix(in srgb, var(--mac-accent) 15%, var(--sidebar));
+  background: var(--sidebar-row-active);
   color: var(--mac-accent);
 }
 #root [data-mac-orbit] :focus-visible { outline-offset: 2px; }
@@ -97,10 +97,7 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
 #root [data-mac-orbit] .memory-drawer[data-memory-panel="search"] {
   width: min(32rem, calc(100% - 24px));
 }
-html:not([data-theme-id]) #root [data-mac-orbit] .orbit-memory-orb-stage canvas {
-  filter: grayscale(.94) sepia(.68) saturate(1.7);
-}
-#root [data-mac-orbit] [data-orbit-page="memory"]:has(#brain-hits) .orbit-memory-orb-stage {
+#root [data-mac-orbit] [data-orbit-page="memory"]:has(#brain-hits) .orbit-memory-map {
   opacity: .42;
 }
 #root [data-mac-orbit] [aria-label="My skills"] [aria-pressed="true"] {
@@ -118,7 +115,7 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
     #root:has(.orbit-sky, [data-slot="background-image"]) {
       --reading-tint-alpha: 44%;
       --sidebar-wallpaper-alpha: 68%;
-      --orbit-card-alpha: 96%;
+      --orbit-card-alpha: 82%;
     }
     #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-reading-conversation] {
       background-color: transparent;

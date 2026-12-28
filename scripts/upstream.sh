@@ -4,21 +4,35 @@
 # This script renames both ends of an upstream change to Orbit's names and folders, then lets git
 # do a normal three-way merge of the difference.
 #
-#   scripts/upstream.sh status          what is new, and how many files conflict (changes nothing)
-#   scripts/upstream.sh log [words]     new upstream commits, filtered by words in the message
-#   scripts/upstream.sh port <commit>   merge one upstream commit into the working tree
-#   scripts/upstream.sh update          merge everything new on a new branch, and record the new base
+#   scripts/upstream.sh [web] status          what is new, and how many files conflict (changes nothing)
+#   scripts/upstream.sh [web] log [words]     new upstream commits, filtered by words in the message
+#   scripts/upstream.sh [web] port <commit>   merge one upstream commit into the working tree
+#   scripts/upstream.sh [web] update          merge everything new on a new branch, and record the new base
+#
+# Without "web" a command works on sidecar, packages and tools/lib. With "web" it works on web and web/packages.
+# The two parts follow upstream at their own speed, so each one has its own base commit.
 #
 # Nothing is committed or pushed.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 HERE=scripts/upstream
-BASE_FILE=$HERE/base
-BASE=$(cat "$BASE_FILE")
+AREA=server
+if [ "${1:-}" = web ]; then AREA=web; shift; fi
 # The names are built from parts: scripts/check-names.sh rejects them in plain text.
 URL=$(printf 'https://github.com/ping%s/t%scode.git' dotgg 3)
 # Brand files, hosting and the upstream release command do not come in.
-CODE="apps/web apps/server packages scripts/lib :(exclude)apps/web/public :(exclude)apps/web/vercel.ts :(exclude)apps/server/scripts/cli.ts"
+if [ "$AREA" = web ]; then
+  BASE_FILE=$HERE/base-web
+  CODE="apps/web packages :(exclude)apps/web/public :(exclude)apps/web/vercel.ts :(exclude,glob)packages/*/src/server.ts :(exclude,glob)packages/*/src/server/**"
+  # web/packages holds no copy of these: only a server uses them.
+  for p in audio-cpp effect-acp effect-codex-app-server issue-tracker-jira provider-acp provider-copilot provider-testing source-control-testing ssh tailscale; do
+    CODE="$CODE :(exclude)packages/$p"
+  done
+else
+  BASE_FILE=$HERE/base
+  CODE="apps/server packages scripts/lib :(exclude)apps/server/scripts/cli.ts"
+fi
+BASE=$(cat "$BASE_FILE")
 
 die() { echo "$1" >&2; exit 1; }
 
@@ -45,8 +59,9 @@ renamed_tree() {
   mv "$stage/apps/web" "$stage/web"
   mv "$stage/apps/server" "$stage/sidecar"
   if [ -d "$stage/scripts/lib" ]; then mkdir "$stage/tools"; mv "$stage/scripts/lib" "$stage/tools/lib"; fi
+  if [ "$AREA" = web ] && [ -d "$stage/packages" ]; then mv "$stage/packages" "$stage/web/packages"; fi
   perl "$HERE/rename-tree.pl" "$stage" >&2
-  node "$HERE/fix-relative.mjs" "$stage" 2>/dev/null || die "The relative path step failed for $1."
+  node "$HERE/fix-relative.mjs" "$stage" "$AREA" 2>/dev/null || die "The relative path step failed for $1."
   index=$index.renamed
   GIT_INDEX_FILE=$index git --work-tree="$stage" -c core.excludesFile=/dev/null add --force --all . >&2
   GIT_INDEX_FILE=$index git write-tree
@@ -99,7 +114,7 @@ case $command in
     fetch
     head=$(up rev-parse main)
     [ "$head" != "$BASE" ] || { echo "Up to date with upstream."; exit 0; }
-    echo "$(up rev-list --count "$BASE..$head" -- $CODE) new upstream commits since $(up log -1 --format=%cs "$BASE") touch code that Orbit uses."
+    echo "$(up rev-list --count "$BASE..$head" -- $CODE) new upstream commits since $(up log -1 --format=%cs "$BASE") touch the $AREA code that Orbit uses."
     change=$(change_commit "$BASE" "$head")
     echo "$(git diff --no-renames --name-only "$change^" "$change" | wc -l | tr -d ' ') files change. $(conflicts "$change" | wc -l | tr -d ' ') files conflict with Orbit's own changes."
     root_note "$BASE" "$head"
@@ -109,7 +124,7 @@ case $command in
     up --no-pager log --no-merges --format='%h %cs %s' -i --grep="$*" "$BASE..main" -- $CODE
     ;;
   port)
-    [ $# -eq 1 ] || die "Name one upstream commit: scripts/upstream.sh port <commit>"
+    [ $# -eq 1 ] || die "Name one upstream commit: scripts/upstream.sh [web] port <commit>"
     need_clean
     fetch
     commit=$(up rev-parse --verify --quiet "$1^{commit}") || die "$1 is not a commit."
@@ -121,7 +136,7 @@ case $command in
     fetch
     head=$(up rev-parse main)
     [ "$head" != "$BASE" ] || { echo "Up to date with upstream."; exit 0; }
-    merge "$BASE" "$head" "upstream-$(up rev-parse --short "$head")"
+    merge "$BASE" "$head" "upstream-$AREA-$(up rev-parse --short "$head")"
     echo "$head" > "$BASE_FILE"
     git add "$BASE_FILE"
     ;;

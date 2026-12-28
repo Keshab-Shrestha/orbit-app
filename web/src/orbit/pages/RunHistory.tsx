@@ -85,20 +85,32 @@ function MachineRuns({ environment, label, agentNames }: {
   }) : null);
   const runs = query.data?.runs ?? [];
   const last = runs.at(-1)?.id;
+  const [recovery, setRecovery] = useState(false);
+  const needsRecovery = runs.filter(run => {
+    const details = run.history;
+    return details?.publication?.status === "push_failed" ||
+      ["failed", "interrupted", "cancelled"].includes(details?.status ?? "");
+  });
+  const visible = recovery ? needsRecovery : runs;
 
   return (
     <Card className="space-y-2">
       <section aria-label={label} className="min-w-0 space-y-2">
         <h3 className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
           <span className="[overflow-wrap:anywhere]">{label}</span>
+          {online && <button type="button" className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted aria-pressed:text-foreground"
+            aria-pressed={recovery} onClick={() => setRecovery(value => !value)}>
+            Recovery · {needsRecovery.length}
+          </button>}
           <StatusDot tone={online ? "success" : "warn"} label={connectionStatusTitle(connection)} />
         </h3>
         {!online ? <p role="status" className="text-xs text-muted-foreground">Run history is unavailable while this machine is offline.</p>
           : query.error ? <ErrorLine onRetry={query.refresh}>{query.error}</ErrorLine>
           : !query.data ? <p role="status" className="text-xs text-muted-foreground">Loading runs…</p>
           : runs.length === 0 ? <p className="text-xs text-muted-foreground">No runs on this machine yet. Runs appear when an agent starts a task or a workflow. <Link to="/orbit/automations" search={{tab:"workflows"}} className="underline">View workflows</Link></p>
+          : !visible.length ? <p role="status" className="text-xs">No failed or stopped runs on this page.</p>
           : <ul className="divide-y divide-border/70" aria-label="Agent runs">
-            {runs.map((run) => <HistoryRow key={run.id} run={run} environmentId={environmentId}
+            {visible.map((run) => <HistoryRow key={run.id} run={run} environmentId={environmentId}
               agent={run.agentId === null ? null : agentNames?.get(run.agentId) ?? null} />)}
           </ul>}
         {online && (before || query.data?.more) && (
@@ -136,6 +148,15 @@ function HistoryRow({ run, environmentId, agent }: {
           {agent ? `${agent} · ` : ""}
           <time dateTime={run.startedAt}>{new Date(run.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
         </p>
+        {details?.completedAt && Date.parse(details.completedAt) >= Date.parse(run.startedAt) &&
+          <p className="text-xs text-muted-foreground">
+            {Math.round((Date.parse(details.completedAt) - Date.parse(run.startedAt)) / 1000)}s elapsed
+            {run.skillContext?.route && " · " + run.skillContext.route.model}
+          </p>}
+        {details?.status && ["failed","interrupted","cancelled"].includes(details.status) &&
+          <p className="text-xs text-muted-foreground">
+            {details.available ? "Review the last step and its effects before resuming in Chat." : "Reconnect the original checkout to inspect this run."}
+          </p>}
         {publication && <p className="break-all text-xs text-muted-foreground">
           {publication.status === "pushed" ? "Pushed" : publication.status === "push_failed" ? "Push failed" : "Committed"}{" "}
           <code>{publication.commit.slice(0, 12)}</code> · <code>{publication.destination}</code>

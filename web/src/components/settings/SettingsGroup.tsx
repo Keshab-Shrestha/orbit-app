@@ -23,7 +23,7 @@ export function SettingsGroup({
           : "space-y-1",
         variant === "grouped" &&
           divided &&
-          "[&>*+*]:border-t [&>*+*]:border-(--surface-border) [&>[data-slot=settings-row]]:rounded-none",
+          "[&>*+*]:border-t [&>*+*]:border-border/50 [&>[data-slot=settings-row]]:rounded-none",
         className,
       )}
     />
