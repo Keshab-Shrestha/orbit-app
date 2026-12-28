@@ -2509,8 +2509,6 @@ code {
   --diff-deletion-foreground: light-dark(var(--color-red-700), var(--color-red-400));
 }
 
-/* Chat width setting. Comfortable keeps the default --chat-content-max-width,
-   which sizes the timeline lane, the composer, and ChatCanvas's width probe. */
 :root {
   --chat-default-prompt-size: var(--text-reading);
 }
@@ -2529,6 +2527,17 @@ code {
 
 :root[data-chat-width="full"] {
   --chat-content-max-width: 100%;
+}
+
+/* Resolve once against the pane so nested composer and message wrappers
+   share one length even when the sidebar or inspector changes width. */
+@media (min-width: 640px) {
+  :root[data-chat-width="comfortable"] [data-chat-canvas] {
+    --chat-content-max-width: clamp(28rem, calc(var(--chat-pane-width, 100vw) * 0.72), 46rem);
+  }
+  :root[data-chat-width="wide"] [data-chat-canvas] {
+    --chat-content-max-width: clamp(32rem, calc(var(--chat-pane-width, 100vw) * 0.87), 72rem);
+  }
 }
 
 :root[data-diff-color-scheme="blue-orange"] {

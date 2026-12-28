@@ -107,6 +107,12 @@ export function AppearanceSettingsPanel() {
   const compact = useCompact();
   const ambient = useAmbient(settings.backgroundImage !== null);
   const updateSettings = useUpdateScopedSettings();
+  const resetChatWidth = settings.chatWidth !== DEFAULT_UNIFIED_SETTINGS.chatWidth ? (
+    <SettingResetButton
+      label="chat width"
+      onClick={() => updateSettings({ chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth })}
+    />
+  ) : null;
   useVoiceActions([
     ...UI_DENSITY_MODES.map((uiDensity) => ({
       phrases: ["set density to " + uiDensity, "use " + uiDensity + " spacing"],
@@ -228,7 +234,13 @@ export function AppearanceSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="appearance" title="Colors & themes" variant="plain" hideTitle>
-        {desktopAppearance && <StudioAppearance width={settings.chatWidth} change={chatWidth=>updateSettings({chatWidth})}/>}
+        {desktopAppearance && (
+          <StudioAppearance
+            width={settings.chatWidth}
+            change={(chatWidth) => updateSettings({ chatWidth })}
+            reset={resetChatWidth}
+          />
+        )}
         <div id={searchableSetting("theme").id}>
           <ThemeLibrary
             appearanceMode={appearanceMode}
@@ -341,9 +353,36 @@ export function AppearanceSettingsPanel() {
           }
         />
 
+        {!desktopAppearance && (
+          <SettingsRow
+            {...searchableSetting("chat-width")}
+            description="Choose how much of the chat pane the messages and composer use."
+            resetAction={resetChatWidth}
+            control={
+              <div className="w-full sm:w-44">
+                <Select
+                  value={settings.chatWidth}
+                  onValueChange={(value) => {
+                    if (value === "comfortable" || value === "wide" || value === "full")
+                      updateSettings({ chatWidth: value });
+                  }}
+                >
+                  <SelectTrigger size="sm" className="w-full min-w-0" aria-label="Chat width">
+                    <SelectValue>{CHAT_WIDTH_LABELS[settings.chatWidth]}</SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup align="end" alignItemWithTrigger={false}>
+                    <SelectItem value="comfortable">Comfortable (default)</SelectItem>
+                    <SelectItem value="wide">Wide</SelectItem>
+                    <SelectItem value="full">Full</SelectItem>
+                  </SelectPopup>
+                </Select>
+              </div>
+            }
+          />
+        )}
         <SettingsRow
           {...searchableSetting("ui-density")}
-          description="Adjust row spacing and chat padding without changing text size."
+          description="Adjust row spacing and padding. Use Chat width to resize messages and the composer."
           resetAction={
             settings.uiDensity !== DEFAULT_UNIFIED_SETTINGS.uiDensity ? (
               <SettingResetButton
@@ -438,45 +477,12 @@ export function AppearanceSettingsPanel() {
           targetIds={[
             searchableSetting("panel-animations").id,
             searchableSetting("environment-identification").id,
-            "chat-width",
             "thread-details-items",
             "effort-display",
             "math-rendering",
             searchableSetting("composer-context").id,
           ]}
         >
-          <SettingsRow
-            {...searchableSetting("chat-width")}
-            description="Set how wide messages and the composer can grow on large screens."
-            resetAction={
-              settings.chatWidth !== DEFAULT_UNIFIED_SETTINGS.chatWidth ? (
-                <SettingResetButton
-                  label="chat width"
-                  onClick={() => updateSettings({ chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth })}
-                />
-              ) : null
-            }
-            control={
-              <div className="w-full sm:w-44">
-                <Select
-                  value={settings.chatWidth}
-                  onValueChange={(value) => {
-                    if (value === "comfortable" || value === "wide" || value === "full")
-                      updateSettings({ chatWidth: value });
-                  }}
-                >
-                  <SelectTrigger size="sm" className="w-full min-w-0" aria-label="Chat width">
-                    <SelectValue>{CHAT_WIDTH_LABELS[settings.chatWidth]}</SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup align="end" alignItemWithTrigger={false}>
-                    <SelectItem value="comfortable">Comfortable (default)</SelectItem>
-                    <SelectItem value="wide">Wide</SelectItem>
-                    <SelectItem value="full">Full</SelectItem>
-                  </SelectPopup>
-                </Select>
-              </div>
-            }
-          />
           <ThreadDetailsItemsRow />
           <SettingsRow
             {...searchableSetting("effort-display")}

@@ -71,7 +71,14 @@ const PALETTE = {
   },
 } as const;
 
-type Drag = { readonly nodeId: string | null; x: number; y: number; moved: number };
+type Drag = {
+  readonly pointerId: number;
+  readonly panOnly: boolean;
+  readonly nodeId: string | null;
+  x: number;
+  y: number;
+  moved: number;
+};
 
 /**
  * The flat map of notes and links. Drag a note to pull its group. Drag the background to move.
@@ -475,6 +482,7 @@ export function MemoryMap({
       setHoverId(hit(event.clientX, event.clientY)?.id ?? null);
       return;
     }
+    if (held.pointerId !== event.pointerId) return;
     const dx = event.clientX - held.x;
     const dy = event.clientY - held.y;
     held.x = event.clientX;
@@ -493,6 +501,18 @@ export function MemoryMap({
     redraw();
   };
 
+  const endDrag = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const held = drag.current;
+    if (!held || held.pointerId !== event.pointerId) return;
+    drag.current = null;
+    if (held.nodeId && !still && held.moved > DRAG_THRESHOLD) {
+      heat.current = Math.max(heat.current, DRAG_HEAT);
+      redraw();
+    }
+    if (event.type === "pointerup" && !held.panOnly && held.moved <= DRAG_THRESHOLD)
+      onSelect(held.nodeId);
+  };
+
   const hovered = hoverId ? model.byId.get(hoverId) : undefined;
   return (
     <div
@@ -503,29 +523,28 @@ export function MemoryMap({
         ref={canvasRef}
         aria-label={`Memory map of ${nodes.length} ${nodes.length === 1 ? "note" : "notes"} and ${edges.length} ${edges.length === 1 ? "link" : "links"}`}
         className={`block h-full w-full touch-none text-foreground active:cursor-grabbing ${hoverId ? "cursor-pointer" : "cursor-grab"}`}
+        onContextMenu={(event) => event.preventDefault()}
         onPointerDown={(event) => {
-          if (event.button !== 0) return;
+          if (drag.current || (event.button !== 0 && event.button !== 2)) return;
+          const panOnly = event.button === 2 || (macDesktop && event.ctrlKey);
+          if (panOnly) {
+            event.preventDefault();
+            setHoverId(null);
+          }
           event.currentTarget.setPointerCapture(event.pointerId);
           drag.current = {
-            nodeId: hit(event.clientX, event.clientY)?.id ?? null,
+            pointerId: event.pointerId,
+            panOnly,
+            nodeId: panOnly ? null : (hit(event.clientX, event.clientY)?.id ?? null),
             x: event.clientX,
             y: event.clientY,
             moved: 0,
           };
         }}
         onPointerMove={onPointerMove}
-        onPointerUp={() => {
-          const held = drag.current;
-          drag.current = null;
-          if (held?.nodeId && !still && held.moved > DRAG_THRESHOLD) {
-            heat.current = Math.max(heat.current, DRAG_HEAT);
-            redraw();
-          }
-          if (held && held.moved <= DRAG_THRESHOLD) onSelect(held.nodeId);
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
         onPointerLeave={() => setHoverId(null)}
       />
 
@@ -538,7 +557,7 @@ export function MemoryMap({
         ) : (
           <span>
             {model.nodes.length
-              ? "Drag to move · Scroll to zoom · Select a note"
+              ? "Drag a note · Right-drag to pan · Scroll to zoom"
               : "Add a note or import a file to start your map."}
           </span>
         )}

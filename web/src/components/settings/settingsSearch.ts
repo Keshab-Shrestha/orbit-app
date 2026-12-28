@@ -317,10 +317,9 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "chat-width",
-    tab: "advanced",
     title: "Chat width",
     to: "/settings/appearance",
-    searchTerms: ["wide full width column layout messages composer monitor"],
+    searchTerms: ["comfortable wide full width column layout messages composer monitor spacious"],
   },
   {
     id: "thread-details-items",

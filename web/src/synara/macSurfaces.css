@@ -30,7 +30,7 @@
   background: color-mix(in srgb, var(--sidebar) var(--sidebar-wallpaper-alpha, 96%), transparent);
 }
 #root [data-mac-orbit] :is([data-right-panel-surface-content],
- [data-slot="sidebar-inset"]:has(.monaco-editor,.cm-editor,[data-file-tree])) {
+ [data-slot="sidebar-inset"]:not(:has([data-chat-column])):has(.monaco-editor,.cm-editor,[data-file-tree])) {
   background-color: var(--background);
 }
 #root [data-mac-orbit] :is([data-orbit-page] h1,[data-slot="workspace-header"] h1) {
@@ -113,12 +113,16 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
 @media not (prefers-reduced-transparency: reduce) {
   @media (prefers-contrast: no-preference) and (forced-colors: none) {
     #root:has(.orbit-sky, [data-slot="background-image"]) {
-      --reading-tint-alpha: 44%;
+      --reading-tint-alpha: 24%;
       --sidebar-wallpaper-alpha: 68%;
       --orbit-card-alpha: 82%;
     }
     #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-reading-conversation] {
       background-color: transparent;
+    }
+    #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-slot="sidebar-inset"]:has([data-chat-column]) {
+      background-color: transparent;
+      background-image: none;
     }
     html[data-glass="on"] #root:has(.orbit-sky) [data-chat-composer-stack]:has([data-draft-intro]) [data-slot="composer-shell"] {
       --composer-glass-alpha: max(94%, var(--glass-opacity));

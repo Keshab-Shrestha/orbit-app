@@ -38,9 +38,11 @@ export function StudioPreferences({ children }: { children: ReactNode }) {
 export function StudioAppearance({
   width,
   change,
+  reset,
 }: {
   width: string;
   change: (width: "comfortable" | "wide" | "full") => void;
+  reset?: ReactNode;
 }) {
   const [layout, set] = useStudioLayout();
   return (
@@ -92,9 +94,12 @@ export function StudioAppearance({
           </div>
         </div>
       </div>
-      <div className="bt-options">
-        <span>Chat width</span>
-        <div className="bt-choice">
+      <div className="bt-options" id="chat-width">
+        <div>
+          <div className="flex items-center gap-1 font-medium">Chat width {reset}</div>
+          <div className="text-xs text-muted-foreground">Messages and composer</div>
+        </div>
+        <div className="bt-choice" role="group" aria-label="Chat width">
           {(["comfortable", "wide", "full"] as const).map((k) => (
             <button
               type="button"
