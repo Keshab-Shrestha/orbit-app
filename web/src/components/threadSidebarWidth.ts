@@ -2,6 +2,8 @@ export const THREAD_SIDEBAR_WIDTH_STORAGE_KEY = "chat_thread_sidebar_width";
 const THREAD_SIDEBAR_DEFAULT_WIDTH = 16 * 16;
 const THREAD_SIDEBAR_MIN_WIDTH = 13 * 16;
 export const THREAD_MAIN_CONTENT_MIN_WIDTH = 40 * 16;
+/** The list never takes more than a quarter of the window, unless its minimum needs more. */
+const THREAD_SIDEBAR_MAX_SHARE = 0.25;
 
 export function resolveThreadSidebarMinimumWidth(brandWidth: number): number {
   return Math.max(THREAD_SIDEBAR_MIN_WIDTH, Math.ceil(brandWidth));
@@ -11,7 +13,13 @@ export function resolveThreadSidebarMaximumWidth(
   viewportWidth: number,
   minimumWidth = THREAD_SIDEBAR_MIN_WIDTH,
 ): number {
-  return Math.max(minimumWidth, Math.floor(viewportWidth) - THREAD_MAIN_CONTENT_MIN_WIDTH);
+  return Math.max(
+    minimumWidth,
+    Math.min(
+      Math.floor(viewportWidth * THREAD_SIDEBAR_MAX_SHARE),
+      Math.floor(viewportWidth) - THREAD_MAIN_CONTENT_MIN_WIDTH,
+    ),
+  );
 }
 
 export function clampThreadSidebarWidth(

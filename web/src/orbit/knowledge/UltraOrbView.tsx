@@ -1,4 +1,4 @@
-import { drawMemoryRings } from "./memoryRings";
+import { drawMemoryMoons, drawMemoryTracks } from "./memoryRings";
 import { landmarks } from "./graphLens";
 import { useVoiceActions } from "../voice/voiceActions";
 import { macDesktop } from "../../lib/macDefaults";
@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { RagHit } from "../api";
 import { IconButton } from "../ui";
-import type { GraphKind, GraphModel } from "./brainModel";
+import type { GraphKind, GraphModel, GraphNode } from "./brainModel";
 import { KIND_LABEL } from "./brainModel";
 
 export interface UltraOrbViewProps {
@@ -79,6 +79,21 @@ function createProgram(gl: WebGLRenderingContext, vsSrc: string, fsSrc: string):
   }
   return prog;
 }
+
+/** Name lookups wait for the GPU process in WebKit, so each program resolves its names once. */
+function programLocations(gl: WebGLRenderingContext, program: WebGLProgram, uniforms: readonly string[], attributes: readonly string[]) {
+  return {
+    u: Object.fromEntries(uniforms.map((name) => [name, gl.getUniformLocation(program, name)])),
+    a: Object.fromEntries(attributes.map((name) => [name, gl.getAttribLocation(program, name)])),
+  };
+}
+
+/** Above this count the overlay stops drawing details for every note. */
+const DENSE_NODES = 350;
+/** Seconds for the camera to cover 63% of the way to its target. */
+const CAMERA_EASE = 0.09;
+const CAMERA_REST = 0.0005;
+const PICK_RADIUS = 18;
 
 function perspectiveMatrix(fovRad: number, aspect: number, near: number, far: number): Float32Array {
   const f = 1 / Math.tan(fovRad / 2);
@@ -208,6 +223,7 @@ export function UltraOrbView({
     {phrases:["zoom memory out"],run:()=>{zoom(1.25);return "Zoomed out."}},
   ] : []);
   const overlay = useRef<HTMLCanvasElement>(null);
+  const orbiters = useRef<HTMLCanvasElement>(null);
   const obscured = useRef(panelOpen);
   const hover = useRef<string | null>(null);
   const selectedRef = useRef(selectedId);
@@ -235,7 +251,8 @@ export function UltraOrbView({
     return map;
   }, [visibleNodes,model]);
 
-  const screenNodesRef = useRef<Array<{ id: string; title: string; kind: GraphKind; sx: number; sy: number; depth: number }>>([]);
+  /** Finds the note under a point of the canvas. The render loop does not project notes that nobody points at. */
+  const pickRef = useRef<(x: number, y: number) => GraphNode | null>(() => null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -387,7 +404,9 @@ export function UltraOrbView({
       neighbors.get(from)!.add(to);neighbors.get(to)!.add(from);
     }
     const ink = overlay.current?.getContext("2d");
-    const dense = !!ink && visibleNodes.length > 350 && visibleEdges.length > 1000;
+    const moving = orbiters.current?.getContext("2d");
+    const crowded = visibleNodes.length > DENSE_NODES;
+    const dense = !!ink && crowded && visibleEdges.length > 1000;
     const edgeDataList: number[] = [];
     const [er, eg, eb, ea]: [number, number, number, number] = isDark
       ? [0.45, 0.84, 0.98, 0.45]
@@ -443,6 +462,13 @@ export function UltraOrbView({
     gl.bufferData(gl.ARRAY_BUFFER, pSeeds, gl.STATIC_DRAW);
 
     const nodeBuf = gl.createBuffer();
+    const nodeVerts = new Float32Array(visibleNodes.length * 8);
+    let nodeKey: readonly unknown[] = [];
+
+    const halo = programLocations(gl, haloProg, ["uProj", "uInk", "uDist", "uDark", "uTime", "uView"], ["aQuad"]);
+    const line = programLocations(gl, lineProg, ["uProj", "uView", "uRotY"], ["aPos", "aColor"]);
+    const shell = programLocations(gl, pointProg, ["uProj", "uView", "uTime", "uStrength", "uDpr", "uDark"], ["aSeed"]);
+    const marks = programLocations(gl, nodeProg, ["uProj", "uView", "uRotY", "uDpr", "uDark"], ["aPos", "aColor", "aSize"]);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -453,8 +479,7 @@ export function UltraOrbView({
     let lastFrame = 0;
     let lastTick = 0;
     let slowUntil = 0;
-    let lastKey = "";
-    let lastRanks: typeof ragRankMap | undefined;
+    let lastKey: readonly unknown[] = [];
     let t = 0;
 
     const render = (now: number) => {
@@ -463,9 +488,15 @@ export function UltraOrbView({
       // Back off on slow GPUs instead of queuing more frames behind a click.
       if (lastTick && now-lastTick > 110) slowUntil=now+2000;
       lastTick=now;
-      const interval=macDesktop ? (slowUntil>now ? 250 : obscured.current ? 125 : 1000/32) : 1000/32;
-      if (now - lastFrame < interval && !dragRef.current) return;
-      if (!motion.matches) t += Math.min(now - lastFrame, 80) / 1000;
+      const cam = camRef.current;
+      const dragging = !!dragRef.current;
+      const settled = cam.theta === cam.targetTheta && cam.phi === cam.targetPhi && cam.dist === cam.targetDist;
+      // Follow the pointer at the display rate. Only the ambient motion runs at a lower rate.
+      const interval = dragging || !settled ? 0 : !macDesktop ? 1000/32 : slowUntil>now ? 250 : obscured.current ? 125 : 1000/32;
+      // The margin keeps a frame that arrives slightly early.
+      if (now - lastFrame < interval - 4) return;
+      const elapsed = Math.min(now - lastFrame, 80) / 1000;
+      if (!motion.matches) t += elapsed;
       lastFrame = now;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.max(container.clientWidth, 1);
@@ -477,20 +508,19 @@ export function UltraOrbView({
         canvas.height = ph;
       }
 
-      // Smooth orbit damping
-      const cam = camRef.current;
+      // The orb stays under the pointer during a drag. A zoom or a jump to a note eases, at the same speed on every display.
       const still = macDesktop && motion.matches;
-      const easing = still ? 1 : macDesktop && interval > 50 ? 0.5 : 0.12;
-      cam.theta += (cam.targetTheta - cam.theta) * easing;
-      cam.phi += (cam.targetPhi - cam.phi) * easing;
-      cam.dist += (cam.targetDist - cam.dist) * easing;
-      if (still) {
-        const key = JSON.stringify([pw,ph,cam.theta,cam.phi,cam.dist,selectedRef.current,hover.current]);
-        const ranks=ragRef.current;
-        if(key===lastKey && (lastRanks===ranks || (!ranks.size && !lastRanks?.size)))return;
-        lastKey=key;
-        lastRanks=ranks;
-      } else lastKey="";
+      const easing = dragging || still ? 1 : 1 - Math.exp(-elapsed / CAMERA_EASE);
+      const ease = (from: number, to: number) => Math.abs(to - from) < CAMERA_REST ? to : from + (to - from) * easing;
+      cam.theta = ease(cam.theta, cam.targetTheta);
+      cam.phi = ease(cam.phi, cam.targetPhi);
+      cam.dist = ease(cam.dist, cam.targetDist);
+      const active = selectedRef.current ?? hover.current;
+      const rag = ragRef.current;
+      const key = [pw, ph, cam.theta, cam.phi, cam.dist, selectedRef.current, hover.current, rag.size ? rag : null];
+      const changed = key.some((value, index) => value !== lastKey[index]);
+      if (still && !changed) return;
+      lastKey = key;
 
       gl.viewport(0, 0, pw, ph);
       gl.clearColor(0, 0, 0, 0);
@@ -508,13 +538,13 @@ export function UltraOrbView({
 
       // Liquid core, behind the particle shell and memory markers.
       bindProgram(gl, haloProg);
-      gl.uniformMatrix4fv(gl.getUniformLocation(haloProg, "uProj"), false, proj);
-      gl.uniformMatrix4fv(gl.getUniformLocation(haloProg, "uView"), false, view);
-      gl.uniform1f(gl.getUniformLocation(haloProg, "uInk"), visibleNodes.length ? 0.48 : 0.95);
-      gl.uniform1f(gl.getUniformLocation(haloProg, "uDist"), distance);
-      gl.uniform1f(gl.getUniformLocation(haloProg, "uDark"), uDarkVal);
-      gl.uniform1f(gl.getUniformLocation(haloProg, "uTime"), t);
-      const hQuadLoc = gl.getAttribLocation(haloProg, "aQuad");
+      gl.uniformMatrix4fv(halo.u.uProj!, false, proj);
+      gl.uniformMatrix4fv(halo.u.uView!, false, view);
+      gl.uniform1f(halo.u.uInk!, visibleNodes.length ? 0.48 : 0.95);
+      gl.uniform1f(halo.u.uDist!, distance);
+      gl.uniform1f(halo.u.uDark!, uDarkVal);
+      gl.uniform1f(halo.u.uTime!, t);
+      const hQuadLoc = halo.a.aQuad!;
       if (hQuadLoc >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, haloBuf);
         gl.enableVertexAttribArray(hQuadLoc);
@@ -525,11 +555,11 @@ export function UltraOrbView({
 
       // Prepare graph edges for the foreground pass.
       bindProgram(gl, lineProg);
-      gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uProj"), false, proj);
-      gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uView"), false, view);
-      const aPos = gl.getAttribLocation(lineProg, "aPos");
-      const aCol = gl.getAttribLocation(lineProg, "aColor");
-      const rotLoc = gl.getUniformLocation(lineProg, "uRotY");
+      gl.uniformMatrix4fv(line.u.uProj!, false, proj);
+      gl.uniformMatrix4fv(line.u.uView!, false, view);
+      const aPos = line.a.aPos!;
+      const aCol = line.a.aColor!;
+      const rotLoc = line.u.uRotY!;
 
       const drawLines = (buf: WebGLBuffer | null, count: number, rotY: number) => {
         if (!buf || count === 0 || aPos < 0 || aCol < 0) return;
@@ -547,13 +577,13 @@ export function UltraOrbView({
       // Keep the filaments behind the data, with less contrast in a populated graph.
       if (isDark) gl.blendFunc(gl.ONE, gl.ONE);
       bindProgram(gl, pointProg);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pointProg, "uProj"), false, proj);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pointProg, "uView"), false, view);
-      gl.uniform1f(gl.getUniformLocation(pointProg, "uTime"), t);
-      gl.uniform1f(gl.getUniformLocation(pointProg, "uStrength"), visibleNodes.length ? 0.31 : 0.55);
-      gl.uniform1f(gl.getUniformLocation(pointProg, "uDpr"), dpr);
-      gl.uniform1f(gl.getUniformLocation(pointProg, "uDark"), uDarkVal);
-      const pSeedLoc = gl.getAttribLocation(pointProg, "aSeed");
+      gl.uniformMatrix4fv(shell.u.uProj!, false, proj);
+      gl.uniformMatrix4fv(shell.u.uView!, false, view);
+      gl.uniform1f(shell.u.uTime!, t);
+      gl.uniform1f(shell.u.uStrength!, visibleNodes.length ? 0.31 : 0.55);
+      gl.uniform1f(shell.u.uDpr!, dpr);
+      gl.uniform1f(shell.u.uDark!, uDarkVal);
+      const pSeedLoc = shell.a.aSeed!;
       if (pSeedLoc >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
         gl.enableVertexAttribArray(pSeedLoc);
@@ -564,84 +594,97 @@ export function UltraOrbView({
 
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       bindProgram(gl, lineProg);
-      const active = selectedRef.current ?? hover.current;
       drawLines(edgeBuf, dense && (active || cam.dist < 4) ? baseVertices : edgeData.length / 7, 0);
-      // Keep memory targets stationary while the surface flows.
-      const rotY = 0;
-      const cosR = Math.cos(rotY);
-      const sinR = Math.sin(rotY);
-      const sel = selectedRef.current;
-      const rag = ragRef.current;
-      const palette = isDark ? KIND_RGB_DARK : KIND_RGB_LIGHT;
-
-      const nodeVerts: number[] = [];
-      const projected: Array<{ id: string; title: string; kind: GraphKind; sx: number; sy: number; depth: number }> = [];
-
-      const nodeSize = Math.max(6, Math.min(10, Math.min(w, h) / Math.sqrt(visibleNodes.length || 1) * 0.35));
-      for (const node of visibleNodes) {
+      const project = (node: GraphNode) => {
         const base = nodePositions3D.get(node.id);
-        if (!base) continue;
-        const [bx, by, bz] = base;
-        const [r, g, b] = palette[node.kind];
-        const ragRank = rag.get(node.id);
-        const isSel = node.id === sel;
-        const alpha = macDesktop ? (node.kind === "ghost" ? 0.7 : 1) : sel && !isSel && !neighbors.get(sel)?.has(node.id) && !ragRank ? 0.16 : rag.size > 0 && !ragRank && !isSel ? 0.35 : node.kind === "ghost" ? 0.65 : 0.98;
-        const emphasized = isSel || node.id === hover.current;
-        const size = emphasized ? 20 : ragRank ? 16 : nodeSize + Math.min(2, (neighbors.get(node.id)?.size ?? 0) * 0.5);
-        nodeVerts.push(bx, by, bz, r, g, b, alpha, size);
+        if (!base) return null;
+        const [x, y, z] = base;
+        const depth = -(view[2]! * x + view[6]! * y + view[10]! * z + view[14]!);
+        if (depth <= 0.1) return null;
+        const vx = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
+        const vy = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
+        return { sx: ((proj[0]! * vx) / depth * 0.5 + 0.5) * w, sy: (0.5 - (proj[5]! * vy) / depth * 0.5) * h };
+      };
+      pickRef.current = (x, y) => {
+        let best: GraphNode | null = null;
+        let nearestDistance = PICK_RADIUS;
+        for (const node of visibleNodes) {
+          const point = project(node);
+          const distance = point ? Math.hypot(point.sx - x, point.sy - y) : Infinity;
+          if (distance >= nearestDistance) continue;
+          nearestDistance = distance;
+          best = node;
+        }
+        return best;
+      };
 
-        // Project to 2D for hit testing
-        const rx = bx * cosR - bz * sinR;
-        const rz = bx * sinR + bz * cosR;
-        const vx = view[0]! * rx + view[4]! * by + view[8]! * rz + view[12]!;
-        const vy = view[1]! * rx + view[5]! * by + view[9]! * rz + view[13]!;
-        const vz = view[2]! * rx + view[6]! * by + view[10]! * rz + view[14]!;
-        const pwClip = -vz;
-        if (pwClip > 0.1) {
-          const ndcX = (proj[0]! * vx) / pwClip;
-          const ndcY = (proj[5]! * vy) / pwClip;
-          projected.push({
-            id: node.id,
-            title: node.title,
-            kind: node.kind,
-            sx: (ndcX * 0.5 + 0.5) * w,
-            sy: (1 - (ndcY * 0.5 + 0.5)) * h,
-            depth: vz,
-          });
+      // Upload the markers only when a highlight or the window size changes. The GPU moves them.
+      const sel = selectedRef.current;
+      const nextNodeKey = [w, h, sel, hover.current, rag.size ? rag : null];
+      if (nextNodeKey.some((value, index) => value !== nodeKey[index])) {
+        nodeKey = nextNodeKey;
+        const palette = isDark ? KIND_RGB_DARK : KIND_RGB_LIGHT;
+        const nodeSize = Math.max(6, Math.min(10, Math.min(w, h) / Math.sqrt(visibleNodes.length || 1) * 0.35));
+        visibleNodes.forEach((node, index) => {
+          const base = nodePositions3D.get(node.id);
+          if (!base) return;
+          const ragRank = rag.get(node.id);
+          const isSel = node.id === sel;
+          const alpha = macDesktop ? (node.kind === "ghost" ? 0.7 : 1) : sel && !isSel && !neighbors.get(sel)?.has(node.id) && !ragRank ? 0.16 : rag.size > 0 && !ragRank && !isSel ? 0.35 : node.kind === "ghost" ? 0.65 : 0.98;
+          const size = isSel || node.id === hover.current ? 20 : ragRank ? 16 : nodeSize + Math.min(2, (neighbors.get(node.id)?.size ?? 0) * 0.5);
+          nodeVerts.set([...base, ...palette[node.kind], alpha, size], index * 8);
+        });
+        gl.bindBuffer(gl.ARRAY_BUFFER, nodeBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, nodeVerts, gl.DYNAMIC_DRAW);
+      }
+
+      // Project the two-unit shell at the current camera distance and zoom.
+      const shellRadius = h * proj[5]! / Math.sqrt(distance * distance - 4);
+      const ringsVisible = shellRadius < Math.hypot(w, h) * 2;
+      const begin = (layer: CanvasRenderingContext2D) => {
+        if (layer.canvas.width !== pw || layer.canvas.height !== ph) {
+          layer.canvas.width = pw;
+          layer.canvas.height = ph;
+        }
+        layer.setTransform(dpr, 0, 0, dpr, 0, 0);
+        layer.clearRect(0, 0, w, h);
+        return { ctx: layer, view, radius: shellRadius, dark: isDark, inspecting: !!active || rag.size > 0 };
+      };
+      if (moving) {
+        const rings = begin(moving);
+        if (ringsVisible) {
+          moving.translate(w / 2, h / 2);
+          drawMemoryMoons(rings, t);
         }
       }
-      screenNodesRef.current = projected;
-      if (ink) {
-        if (ink.canvas.width !== pw || ink.canvas.height !== ph) {
-          ink.canvas.width = pw;
-          ink.canvas.height = ph;
-        }
-        ink.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ink.clearRect(0, 0, w, h);
-        const points = new Map(projected.map(p => [p.id, p]));
+      if (ink && changed) {
+        const rings = begin(ink);
         const accent = isDark ? "#c1b5ff" : "#6946b7";
-        // Project the two-unit shell at the current camera distance and zoom.
-        const shellRadius = h * proj[5]! / Math.sqrt(distance * distance - 4);
-        if (shellRadius < Math.hypot(w, h) * 2) {
+        const points = new Map<string, { sx: number; sy: number }>();
+        const drawn = !crowded ? visibleNodes
+          : active ? visibleNodes.filter(({ id }) => id === active || neighbors.get(active)?.has(id)) : [];
+        for (const node of drawn) {
+          const point = project(node);
+          if (point) points.set(node.id, point);
+        }
+        if (ringsVisible) {
           ink.save();
           ink.translate(w / 2, h / 2);
-          drawMemoryRings(ink, view, shellRadius, t, isDark, !!active || rag.size > 0);
+          drawMemoryTracks(rings);
           ink.restore();
-          // Keep the decorative tracks clear of selectable node centers.
-          ink.save();
-          ink.globalCompositeOperation = "destination-out";
-          ink.fillStyle = "#000";
-          ink.beginPath();
-          for (const [index, point] of projected.entries()) {
-            if (index && index % 128 === 0) {
-              ink.fill();
-              ink.beginPath();
+          if (!crowded && points.size) {
+            // Keep the decorative tracks clear of selectable node centers.
+            ink.save();
+            ink.globalCompositeOperation = "destination-out";
+            ink.fillStyle = "#000";
+            ink.beginPath();
+            for (const point of points.values()) {
+              ink.moveTo(point.sx + 5, point.sy);
+              ink.arc(point.sx, point.sy, 5, 0, Math.PI * 2);
             }
-            ink.moveTo(point.sx + 5, point.sy);
-            ink.arc(point.sx, point.sy, 5, 0, Math.PI * 2);
+            ink.fill();
+            ink.restore();
           }
-          ink.fill();
-          ink.restore();
         }
         for (const edge of dense && !active ? [] : visibleEdges) {
           const lit = edge.from === active || edge.to === active;
@@ -649,7 +692,7 @@ export function UltraOrbView({
           const a = points.get(edge.from), b = points.get(edge.to);
           if (!a || !b) continue;
           if (Math.max(a.sx,b.sx)<0 || Math.min(a.sx,b.sx)>w || Math.max(a.sy,b.sy)<0 || Math.min(a.sy,b.sy)>h) continue;
-          if (!lit && visibleNodes.length > 350 && (active || cam.dist < 4)) continue;
+          if (!lit && crowded && (active || cam.dist < 4)) continue;
           ink.beginPath();
           ink.setLineDash(edge.similarity ? [8, 4] : edge.topic ? [3, 4] : []);
           ink.strokeStyle = edge.similarity ? (isDark ? "#71f5dc" : "#007469") : edge.topic ? accent : isDark ? "#8edbff" : "#155db7";
@@ -675,25 +718,23 @@ export function UltraOrbView({
       }
 
       bindProgram(gl, nodeProg);
-      gl.uniformMatrix4fv(gl.getUniformLocation(nodeProg, "uProj"), false, proj);
-      gl.uniformMatrix4fv(gl.getUniformLocation(nodeProg, "uView"), false, view);
-      gl.uniform1f(gl.getUniformLocation(nodeProg, "uRotY"), rotY);
-      gl.uniform1f(gl.getUniformLocation(nodeProg, "uDpr"), dpr);
-      gl.uniform1f(gl.getUniformLocation(nodeProg, "uDark"), uDarkVal);
-      const nPosLoc = gl.getAttribLocation(nodeProg, "aPos");
-      const nColLoc = gl.getAttribLocation(nodeProg, "aColor");
-      const nSizeLoc = gl.getAttribLocation(nodeProg, "aSize");
+      gl.uniformMatrix4fv(marks.u.uProj!, false, proj);
+      gl.uniformMatrix4fv(marks.u.uView!, false, view);
+      gl.uniform1f(marks.u.uRotY!, 0);
+      gl.uniform1f(marks.u.uDpr!, dpr);
+      gl.uniform1f(marks.u.uDark!, uDarkVal);
+      const nPosLoc = marks.a.aPos!;
+      const nColLoc = marks.a.aColor!;
+      const nSizeLoc = marks.a.aSize!;
       if (nPosLoc >= 0 && nColLoc >= 0 && nSizeLoc >= 0) {
-        const f32 = new Float32Array(nodeVerts);
         gl.bindBuffer(gl.ARRAY_BUFFER, nodeBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, f32, gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(nPosLoc);
         gl.vertexAttribPointer(nPosLoc, 3, gl.FLOAT, false, 32, 0);
         gl.enableVertexAttribArray(nColLoc);
         gl.vertexAttribPointer(nColLoc, 4, gl.FLOAT, false, 32, 12);
         gl.enableVertexAttribArray(nSizeLoc);
         gl.vertexAttribPointer(nSizeLoc, 1, gl.FLOAT, false, 32, 28);
-        gl.drawArrays(gl.POINTS, 0, f32.length / 8);
+        gl.drawArrays(gl.POINTS, 0, visibleNodes.length);
         gl.disableVertexAttribArray(nPosLoc);
         gl.disableVertexAttribArray(nColLoc);
         gl.disableVertexAttribArray(nSizeLoc);
@@ -749,19 +790,7 @@ export function UltraOrbView({
 
   const pickAt = (clientX: number, clientY: number) => {
     const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return null;
-    const sx = clientX - rect.left;
-    const sy = clientY - rect.top;
-    let best: (typeof screenNodesRef.current)[number] | null = null;
-    let bestDist = 18;
-    for (const item of screenNodesRef.current) {
-      const d = Math.hypot(item.sx - sx, item.sy - sy);
-      if (d < bestDist) {
-        bestDist = d;
-        best = item;
-      }
-    }
-    return best;
+    return rect ? pickRef.current(clientX - rect.left, clientY - rect.top) : null;
   };
 
   return (
@@ -785,6 +814,7 @@ export function UltraOrbView({
           const ds = dragRef.current;
           if (!ds) {
             const hit = pickAt(e.clientX, e.clientY);
+            if ((hit?.id ?? null) === hover.current) return;
             hover.current = hit?.id ?? null;
             setHoverInfo(hit ? { id: hit.id, title: hit.title, kind: hit.kind } : null);
             return;
@@ -816,6 +846,7 @@ export function UltraOrbView({
         }}
       />
 
+      {macDesktop && <canvas aria-hidden="true" ref={orbiters} className="pointer-events-none absolute inset-0 h-full w-full" />}
       {macDesktop && <canvas aria-hidden="true" ref={overlay} className="pointer-events-none absolute inset-0 h-full w-full" />}
       <div className="orbit-memory-hint pointer-events-none absolute bottom-3 left-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">

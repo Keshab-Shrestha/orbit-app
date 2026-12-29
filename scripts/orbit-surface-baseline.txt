@@ -880,7 +880,6 @@ control.web/src/components/usage/UsagePage.tsx.Connected providers
 control.web/src/components/usage/UsagePage.tsx.Refresh limits
 control.web/src/components/usage/UsagePage.tsx.Refresh usage
 control.web/src/components/usage/UsagePage.tsx.Some environments could not report usage
-control.web/src/components/usage/UsagePage.tsx.System machine
 control.web/src/components/usage/UsagePage.tsx.Unpriced usage details
 control.web/src/components/usage/UsagePage.tsx.Usage breakdown
 control.web/src/components/usage/UsagePage.tsx.Usage breakdown by time
@@ -1006,7 +1005,9 @@ control.web/src/orbit/knowledge/LibraryCatalog.tsx.Assigned agent
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.Collection
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.New collection
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.Sort catalog
+control.web/src/orbit/knowledge/MemoryMap.tsx.Folders on the map
 control.web/src/orbit/knowledge/MemoryMap.tsx.Map spacing
+control.web/src/orbit/knowledge/MemoryMap.tsx.Open folders
 control.web/src/orbit/knowledge/MemoryRailList.tsx.Clear search
 control.web/src/orbit/knowledge/MemoryRailList.tsx.Find a note
 control.web/src/orbit/knowledge/MemoryRailList.tsx.Kinds on the map
@@ -1015,6 +1016,7 @@ control.web/src/orbit/knowledge/MemoryRailList.tsx.Show newest first
 control.web/src/orbit/knowledge/MemoryRailList.tsx.Show oldest first
 control.web/src/orbit/knowledge/MemoryReview.tsx.Fact order
 control.web/src/orbit/knowledge/MemoryReview.tsx.Memory source
+control.web/src/orbit/knowledge/MemoryReview.tsx.Pin
 control.web/src/orbit/knowledge/MemoryReview.tsx.Task to preview
 control.web/src/orbit/knowledge/PluginAccess.tsx.Choose plugin agent
 control.web/src/orbit/knowledge/PluginActivity.tsx.Server activity
@@ -1089,16 +1091,15 @@ control.web/src/orbit/overview/ProcessFinder.tsx.Find process
 control.web/src/orbit/overview/ProcessFinder.tsx.Focused process
 control.web/src/orbit/overview/ProcessFinder.tsx.Process controls
 control.web/src/orbit/overview/ProcessFinder.tsx.Voice operations
+control.web/src/orbit/overview/ProjectActions.tsx.Project options
 control.web/src/orbit/overview/ProjectDetail.tsx.New source folder
 control.web/src/orbit/overview/ProjectDetail.tsx.Project name
-control.web/src/orbit/overview/ProjectHistory.tsx.Git history project
 control.web/src/orbit/overview/ProjectIssues.tsx.Filter issues
 control.web/src/orbit/overview/ProjectIssues.tsx.Issue action
 control.web/src/orbit/overview/ProjectIssues.tsx.Link chat
 control.web/src/orbit/overview/ProjectIssues.tsx.Orbit agent
 control.web/src/orbit/overview/ProjectIssues.tsx.Status
 control.web/src/orbit/overview/ReplyCard.tsx.Tone
-control.web/src/orbit/overview/SourceReview.tsx.Local checkout
 control.web/src/orbit/overview/SourceReview.tsx.Main checkout chat for Git actions
 control.web/src/orbit/overview/StatStrip.tsx.Numbers now
 control.web/src/orbit/overview/WatchPanel.tsx.Personal objective
@@ -1131,6 +1132,7 @@ control.web/src/orbit/pages/Fleet.tsx.Machine nodes
 control.web/src/orbit/pages/LibrarySearch.tsx.Search library
 control.web/src/orbit/pages/Memory.tsx.Filter by kind
 control.web/src/orbit/pages/Memory.tsx.Memory overview
+control.web/src/orbit/pages/Memory.tsx.Memory settings
 control.web/src/orbit/pages/Memory.tsx.New fact
 control.web/src/orbit/pages/Memory.tsx.Search memory
 control.web/src/orbit/pages/MemoryGraph.tsx.AI provider for Q&A
@@ -1849,6 +1851,7 @@ voice.web/src/components/onboarding/WelcomePage.tsx.connect claude
 voice.web/src/components/onboarding/WelcomePage.tsx.connect codex
 voice.web/src/components/onboarding/WelcomePage.tsx.continue to chat
 voice.web/src/components/onboarding/WelcomePage.tsx.show all providers
+voice.web/src/components/pullRequest/PullRequestsColumn.tsx.show git history
 voice.web/src/components/settings/AppearanceSettingsPanel.tsx.read appearance settings
 voice.web/src/components/settings/AppearanceSettingsPanel.tsx.set <value>
 voice.web/src/components/settings/AppearanceSettingsPanel.tsx.set chat width to <value>
@@ -2246,8 +2249,6 @@ voice.web/src/orbit/overview/ProjectFiles.tsx.read file status
 voice.web/src/orbit/overview/ProjectFiles.tsx.read open files
 voice.web/src/orbit/overview/ProjectFiles.tsx.read selected code
 voice.web/src/orbit/overview/ProjectFiles.tsx.stage file text
-voice.web/src/orbit/overview/ProjectHistory.tsx.show git history
-voice.web/src/orbit/overview/ProjectHistory.tsx.show history for <value>
 voice.web/src/orbit/overview/RequestActivity.tsx.hide service requests
 voice.web/src/orbit/overview/RequestActivity.tsx.read the import failures
 voice.web/src/orbit/overview/RequestActivity.tsx.show service requests
@@ -2373,6 +2374,7 @@ voice.web/src/orbit/pages/Skills.tsx.open shared skills
 voice.web/src/orbit/pages/Skills.tsx.search skills
 voice.web/src/orbit/pages/Workspace.tsx.read workspace status
 voice.web/src/orbit/pages/Workspace.tsx.show <value>
+voice.web/src/orbit/pages/Workspace.tsx.show git
 voice.web/src/orbit/pages/Workspace.tsx.switch workspace to <value>
 voice.web/src/orbit/setup/ModelAssignments.tsx.cancel model change
 voice.web/src/orbit/setup/ModelAssignments.tsx.confirm model change

@@ -638,12 +638,7 @@ export function MemoryGraphTab({
           {panel==="sources"?"Chats & folders":panel==="facts"?"Facts and episodes":panel==="filters"?"Graph filters":"Search memory"}
           <button type="button" aria-label="Close memory tools" className="rounded-lg p-1 hover:bg-muted" onClick={()=>showPanel(null)}><X className="size-4"/></button>
         </div>}
-        {macDesktop && panel==="facts" && <>
-          <button className="mb-4 flex w-full items-center justify-between rounded-(--surface-radius) border bg-card p-3 text-sm" onClick={()=>showPanel("filters")}>
-            <strong>Memory map</strong><span>{graphSummary(counts.note,links)} ↗</span>
-          </button>
-          {facts}
-        </>}
+        {macDesktop && panel==="facts" && facts}
         <div className={macDesktop ? "memory-search space-y-3" : "contents"} hidden={macDesktop && panel!=="search" && panel!=="filters"}>
       <div className="relative z-10 flex flex-col gap-2">
         {macDesktop && panel==="search" && memoryList}

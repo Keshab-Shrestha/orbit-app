@@ -2,7 +2,7 @@ import { TimelineButton } from "../automations/ExecutionTimeline";
 import {macDesktop} from "../../lib/macDefaults";
 import { useVoiceActions } from "../voice/voiceActions";
 import { connectionStatusTitle } from "@orbit/client-runtime/connection";
-import type { TaskRun, TaskRunId } from "@orbit/contracts";
+import type { EnvironmentId, TaskRun, TaskRunId } from "@orbit/contracts";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
@@ -26,8 +26,34 @@ export function RunHistoryPage({ tabs, machine, onMachine }: {
   readonly machine?: string | undefined;
   readonly onMachine?: ((machine: string) => void) | undefined;
 }) {
-  const { environments, isReady } = useEnvironments();
+  const { environments } = useEnvironments();
   const machineInputId = useId();
+  const selected = environments.find((environment) => environment.environmentId === machine);
+  const meta = orbitPageMeta("work");
+
+  return (
+    <OrbitPage title={macDesktop ? "Run history" : meta.label} description={meta.description} tabs={tabs} pageId={meta.id} width="wide">
+      <RunHistoryList machine={machine} onMachine={onMachine} picker={<>
+        <label htmlFor={machineInputId}>Machine</label>
+        <select id={machineInputId} value={selected?.environmentId ?? ""} onChange={(event) => onMachine?.(event.target.value)}
+          className="max-w-44 truncate rounded-md border border-border bg-background px-2 py-1.5">
+          <option value="">All machines</option>
+          {environments.map((environment) => <option key={environment.environmentId} value={environment.environmentId}>
+            {settingsScopeEnvironmentLabel(environment, environments)}
+          </option>)}
+        </select>
+      </>} />
+    </OrbitPage>
+  );
+}
+
+/** Past runs without a page frame. Activity > History shows it with its own machine selector. */
+export function RunHistoryList({ machine, onMachine, picker }: {
+  readonly machine?: string | undefined;
+  readonly onMachine?: ((machine: EnvironmentId) => void) | undefined;
+  readonly picker?: ReactNode;
+}) {
+  const { environments, isReady } = useEnvironments();
   const primary = usePrimaryEnvironmentId();
   const agents = useOrbitQuery(["agents"], loadAgents);
   const names = new Map(agents.data?.map((agent) => [agent.id, agent.name]));
@@ -40,21 +66,12 @@ export function RunHistoryPage({ tabs, machine, onMachine }: {
       return settingsScopeEnvironmentLabel(environment, environments);
     },
   })));
-  const meta = orbitPageMeta("work");
 
   return (
-    <OrbitPage title={macDesktop ? "Run history" : meta.label} description={meta.description} tabs={tabs} pageId={meta.id} width="wide">
-      <Section title={macDesktop ? "Task runs by machine" : "Run history"} action={
+      <Section title="Run history" action={
         <div className="flex items-center gap-2 text-xs">
           {macDesktop&&(!machine||machine===primary)&&<TimelineButton/>}
-          <label htmlFor={machineInputId}>Machine</label>
-          <select id={machineInputId} value={selected?.environmentId ?? ""} onChange={(event) => onMachine?.(event.target.value)}
-            className="max-w-44 truncate rounded-md border border-border bg-background px-2 py-1.5">
-            <option value="">All machines</option>
-            {environments.map((environment) => <option key={environment.environmentId} value={environment.environmentId}>
-              {settingsScopeEnvironmentLabel(environment, environments)}
-            </option>)}
-          </select>
+          {picker}
         </div>
       }>
         {machine && !selected && isReady && <ErrorLine>The selected machine is unavailable. Choose another machine to see its runs.</ErrorLine>}
@@ -67,7 +84,6 @@ export function RunHistoryPage({ tabs, machine, onMachine }: {
           {isReady ? "No machines connected." : "Loading machines…"}
         </p></Card>}
       </Section>
-    </OrbitPage>
   );
 }
 

@@ -181,9 +181,8 @@ export function useOrbitCommands() {
     if (
       ["show machine resources", "open system usage", "show system resources"].includes(command)
     ) {
-      const machine = activityState()?.machine;
-      await navigate({ to: "/usage", search: { tab: "system", ...(machine ? { machine } : {}) } });
-      return "System resources.";
+      openActivity("");
+      return "Activity. Say read resources.";
     }
     if (command === "show connected devices") {
       await navigate({ to: "/settings/connections", search: { tab: "access" } });
@@ -521,9 +520,9 @@ export function useOrbitCommands() {
       }
       return "Calendar unavailable.";
     }
-    if (["open source control", "show source control", "show pull requests"].includes(command)) {
+    if (["open source control", "show source control", "pull requests", "open pull requests", "show pull requests"].includes(command)) {
       await navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
-      return "Source control";
+      return "Pull requests";
     }
     const destination = destinationFor(command);
     if (destination) {

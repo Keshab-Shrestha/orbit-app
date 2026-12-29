@@ -1,4 +1,4 @@
-// Paint on the existing non-interactive overlay, before the graph links.
+// Two non-interactive layers. The tracks change only with the camera. The dust and moons move on every frame.
 type Rgb = readonly [number, number, number];
 
 interface Orbit {
@@ -70,14 +70,16 @@ function orbitPoint(view: Float32Array, { size, tilt, roll }: Orbit, angle: numb
   };
 }
 
-export function drawMemoryRings(
-  ctx: CanvasRenderingContext2D,
-  view: Float32Array,
-  radius: number,
-  seconds: number,
-  dark: boolean,
-  inspecting: boolean,
-): void {
+interface RingFrame {
+  readonly ctx: CanvasRenderingContext2D;
+  readonly view: Float32Array;
+  /** The shell radius on screen, in pixels. */
+  readonly radius: number;
+  readonly dark: boolean;
+  readonly inspecting: boolean;
+}
+
+function ringPens({ ctx, radius, dark, inspecting }: RingFrame) {
   const [cool, warm] = dark ? DARK_ENDS : LIGHT_ENDS;
   const opacity = (inspecting ? 0.4 : 1) * (dark ? 1 : 0.85);
   // The hue follows the glow of the orb: cyan on the left, violet on the right.
@@ -97,6 +99,12 @@ export function drawMemoryRings(
     ctx.stroke();
   };
 
+  return { opacity, color, light, segment };
+}
+
+export function drawMemoryTracks(frame: RingFrame): void {
+  const { ctx, view } = frame;
+  const { light, segment } = ringPens(frame);
   ctx.save();
   ctx.lineCap = "butt";
   for (const orbit of [...BELT, OUTER]) {
@@ -108,7 +116,13 @@ export function drawMemoryRings(
       from = to;
     }
   }
+  ctx.restore();
+}
 
+export function drawMemoryMoons(frame: RingFrame, seconds: number): void {
+  const { ctx, view, radius } = frame;
+  const { opacity, color, light, segment } = ringPens(frame);
+  ctx.save();
   // Fine dust fills the belt between its hairlines.
   for (let i = 0; i < DUST_COUNT; i++) {
     const size = mix(1.21, 1.38, noise(i + 1));

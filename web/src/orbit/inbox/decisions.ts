@@ -197,8 +197,11 @@ export function useDecisions(
             !p.execution?.paused &&
             !requested.has(p.startedTaskId ?? ""),
         );
+        const approval = goalDecision(g);
+        // Its row below is the only one: the goal task must not also show as a task report or a failure.
+        if (approval) routed.add(g.goalTaskId);
         const reason =
-          goalDecision(g) ||
+          approval ||
           (pendingGoalStatus(g)?.label === "Review pilot" ? "Review pilot" : "") ||
           (g.status === "approved" && p.length
             ? p[0]?.dispatchError || "Work stopped before it finished. Check it, then retry."
@@ -214,8 +217,8 @@ export function useDecisions(
                 ? p.map((part) => [part.assignmentId, part.lastRunId, part.startedTaskId])
                 : g.updatedAt,
             ]),
-            parent: g.goalTaskId,
-            group: title,
+            parent: approval ? "goal-approvals" : g.goalTaskId,
+            group: approval ? "Goal approvals" : title,
             goal: g,
             title,
             reason,
@@ -240,7 +243,7 @@ export function useDecisions(
         const outcome = own?.inbox && (!thread || !latest.get(thread) || latest.get(thread) === own.inbox.runtimeId)
           ? own.inbox : undefined;
         if (parents.has(t.id) || t.labels.some(l => l.startsWith("wf:")) || own?.id.startsWith("workflow-step:")) {
-          if (!returnedTeams.has(t.id) && t.state === "needs-you" && !t.labels.includes("from-chat")) reports.push(t);
+          if (!returnedTeams.has(t.id) && !routed.has(t.id) && t.state === "needs-you" && !t.labels.includes("from-chat")) reports.push(t);
           continue;
         }
         if (t.state === "done") {

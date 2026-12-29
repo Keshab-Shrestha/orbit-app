@@ -15,10 +15,12 @@ import { orbitPageMeta } from "../orbitPages";
 import { Button } from "../../components/ui/button";
 import { Tabs } from "../../components/ui/tabs";
 import { QueryView, SelectBox } from "../overview/controls";
+import { MissingProjectFolder, ProjectActionsMenu, type ProjectActionsProps } from "../overview/ProjectActions";
 import { WorkspaceBrowser } from "../overview/WorkspaceBrowser";
 import { WorkspaceChanges } from "../overview/WorkspaceChanges";
+import { GitHistory, useGitHistoryVoice } from "../overview/GitHistory";
 import { WorkspaceFiles } from "../overview/WorkspaceFiles";
-import {SourceReview} from "../overview/SourceReview";
+import {SourceReview, type SourceSection} from "../overview/SourceReview";
 import { WorkspaceGit } from "../overview/WorkspaceGit";
 import { WorkspaceTerminal } from "../overview/WorkspaceTerminal";
 import { readWorkspaceChoice, writeWorkspaceChoice } from "../overview/workspaceChoice";
@@ -48,12 +50,13 @@ const TAB = {
   browser: { label: "Browser", icon: Globe },
 } as const;
 
-function ProjectWorkspace({ project, readOnly, history }: { history: boolean; readonly project: Project; readonly readOnly: boolean }) {
+function ProjectWorkspace({ project, readOnly, history, actions }: { actions: Pick<ProjectActionsProps, "onMoved" | "onRemoved">; history: boolean; readonly project: Project; readonly readOnly: boolean }) {
   const api = useOrbitApi();
   const environmentId = usePrimaryEnvironmentId();
   const load = useCallback((a: OrbitApi) => a.workspace.get(project.id), [project.id]);
   const query = useOrbitQuery(["projects"], load);
-  const [tab, setTab] = useState<TabId>(history ? "git" : "files");
+  const [tab, setTab] = useState<TabId>(history ? (macDesktop ? "changes" : "git") : "files");
+  const [section, setSection] = useState<SourceSection>(history ? "History" : "Changes");
   const listOpen = useRailListOpen();
   useLayoutEffect(()=>{
     if(macDesktop && !project.missing && environmentId && query.status==="ready") {
@@ -64,41 +67,29 @@ function ProjectWorkspace({ project, readOnly, history }: { history: boolean; re
 
   const switchTab = (next: TabId) => {
     setTab(next);
+    setSection("Changes");
     if (next === "changes" || next === "git") query.reload();
   };
-  const tabs: TabId[] = readOnly ? ["files", "changes", "git"] : ["files", "changes", "git", "terminal", "browser"];
+  // On the Mac app, Changes holds the Git history, so there is no separate Git tab.
+  const showGit = () => {
+    switchTab(macDesktop ? "changes" : "git");
+    setSection("History");
+    return project.name + ". git";
+  };
+  const tabs: TabId[] = ["files", "changes", ...(macDesktop ? [] : ["git" as const]), ...(readOnly ? [] : ["terminal" as const, "browser" as const])];
+  useGitHistoryVoice(!project.missing && query.status === "ready" ? query.data.log : undefined);
   useVoiceActions(!project.missing && query.status === "ready" ? [
     { phrases: ["read workspace status", "what changed"], run: () =>
       project.name + ". " + (query.data.changeCount===null?"Git status unavailable.":(query.data.changeCount??query.data.changes.length)+" changes.") + (readOnly&&!macDesktop ? " Git is read only." : "") },
-    ...tabs.map(id => ({ phrases: ["show " + id, "open " + id], run: () => {
+    { phrases: ["show git", "open git", "show git history", "open git history"], run: showGit },
+    ...tabs.filter(id => id !== "git").map(id => ({ phrases: ["show " + id, "open " + id], run: () => {
       switchTab(id);
       return project.name + ". " + id;
     } })),
   ] : []);
-  if (project.missing) {
-    return (
-      <div role="alert">
-        <EmptyState
-          title="Workspace folder missing"
-          description={`This project's workspace folder no longer exists or is not a directory: ${project.path}. Restore the folder at this path before retrying.`}
-        />
-      </div>
-    );
-  }
-
-  if (query.status === "error") {
-    const code = "code" in query.error ? (query.error as { code?: unknown }).code : undefined;
-    if (code === "workspace_missing" || query.error.message.includes("longer exists")) {
-      return (
-        <div role="alert">
-          <EmptyState
-            title="Workspace folder missing"
-            description={`This project's workspace folder no longer exists or is not a directory: ${project.path}. Restore the folder at this path before retrying.`}
-          />
-        </div>
-      );
-    }
-  }
+  const lost = query.status === "error" &&
+    (("code" in query.error && query.error.code === "workspace_missing") || query.error.message.includes("longer exists"));
+  if (project.missing || lost) return <MissingProjectFolder project={project} {...actions} />;
 
   return (
     <QueryView query={query} what="the workspace">
@@ -129,11 +120,12 @@ function ProjectWorkspace({ project, readOnly, history }: { history: boolean; re
             {environmentId ? <ProjectFiles environmentId={environmentId} project={project} /> : <WorkspaceFiles tree={ws.tree} />}
           </div>
           <div role="tabpanel" hidden={tab !== "changes"}>
-            {macDesktop&&environmentId&&tab==="changes"?<SourceReview workspace={ws} project={project} environmentId={environmentId} reload={query.reload}/>:<WorkspaceChanges changes={ws.changes} />}
+            {macDesktop&&environmentId&&tab==="changes"?<Card className="bg-card"><SourceReview view={section} onView={setSection} workspace={ws} project={project} environmentId={environmentId} reload={query.reload}/></Card>:<WorkspaceChanges changes={ws.changes} />}
+            {macDesktop&&!environmentId&&<GitHistory log={ws.log} />}
           </div>
-          <div role="tabpanel" hidden={tab !== "git"}>
-            <WorkspaceGit workspace={ws} onChanges={() => switchTab("changes")} onCommit={readOnly ? undefined : (message) => api.workspace.commit(project.id, message)} />
-          </div>
+          {macDesktop ? null : <div role="tabpanel" hidden={tab !== "git"}>
+            <WorkspaceGit workspace={ws} onCommit={readOnly ? undefined : (message) => api.workspace.commit(project.id, message)} />
+          </div>}
           {readOnly ? null : (
             <>
               <div role="tabpanel" hidden={tab !== "terminal"}>
@@ -179,7 +171,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
       tabs={<RailPane fallback={null}>
         <RailGroup label="Projects" shrink>
           {listed.map((p) => (
-            <RailRow key={p.id} active={!manage && p.id === openId} icon={<FolderOpen aria-hidden />} title={p.path} detail={p.branch}
+            <RailRow key={p.id} active={!manage && p.id === openId} icon={<FolderOpen aria-hidden />} title={p.path} detail={p.missing ? "Missing" : p.branch}
               onClick={() => {
                 selectProject(p.id);
                 if (manage) void navigate({ to: "/orbit/workspace" });
@@ -214,6 +206,10 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
               <EmptyState title="No project to open" description="Add a project first. Its files, changes and git show here." action={<ProjectsLink />} />
             );
           }
+          const actions = {
+            onMoved: projects.reload,
+            onRemoved: () => { selectProject(null); projects.reload(); },
+          };
           return (
             <>
               <Card className={macDesktop ? "flex flex-wrap items-center gap-3 px-3 py-2" : "flex flex-wrap items-center justify-between gap-3"}>
@@ -241,8 +237,9 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
                     {usable.map((p) => <option key={p.id} value={p.id} title={p.path.replace(/^\/(?:Users|home)\/[^/]+/, "~")}>{projectLabel(p, usable)}</option>)}
                   </SelectBox>
                 </label>
+                <ProjectActionsMenu key={project.id} project={project} {...actions} />
               </Card>
-              <ProjectWorkspace history={!!git} key={project.id} project={project} readOnly={status.readOnly === true} />
+              <ProjectWorkspace history={!!git} key={project.id + project.path} actions={actions} project={project} readOnly={status.readOnly === true} />
             </>
           );
         }}

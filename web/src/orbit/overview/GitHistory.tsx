@@ -6,11 +6,14 @@ import { formatDateTime } from "./format";
 
 const colors = ["var(--primary)", "#31aa88", "#ba83ed", "#da8b42"];
 const x = (lane: number) => 8 + lane * 14;
+const describe=(commit:Workspace["log"][number])=>commit.subject+". "+commit.author+". "+formatDateTime(commit.at);
+/** Reads commits aloud, also while the history is not on screen. */
+export function useGitHistoryVoice(log: Workspace["log"] | undefined) {
+  useVoiceActions(!log ? [] : [{phrases:["read recent commits"],run:()=>log.slice(0,5).map(describe).join(". ")||"No commits."},
+   {phrases:["read last merge"],run:()=>{const merge=log.find(c=>(c.parents?.length??0)>1);return merge?describe(merge):"No merge in this history."}}]);
+}
 export function GitHistory({ log }: { log: Workspace["log"] }) {
   const rows = commitGraph(log);
-  const describe=(commit:Workspace["log"][number])=>commit.subject+". "+commit.author+". "+formatDateTime(commit.at);
-  useVoiceActions([{phrases:["read recent commits"],run:()=>log.slice(0,5).map(describe).join(". ")||"No commits."},
-   {phrases:["read last merge"],run:()=>{const merge=log.find(c=>(c.parents?.length??0)>1);return merge?describe(merge):"No merge in this history."}}]);
   const width =
     x(Math.max(0, ...rows.flatMap((row) => [row.column, ...row.edges.map((edge) => edge.to)]))) + 8;
   return (

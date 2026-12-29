@@ -1,21 +1,20 @@
-import { lazy, Suspense, useCallback, useState, useMemo } from "react";
+import { lazy, Suspense, useState, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@orbit/client-runtime/environment";
 import { checkRecords } from "@orbit/shared/runEvidence";
 import type { EnvironmentId, ThreadId } from "@orbit/contracts";
 import { useVisibleThreadShells } from "~/state/entities";
-import { usePrimaryEnvironmentId } from "~/state/environments";
 import { environmentThreadDetails } from "~/state/threads";
-import { useOrbitQuery, type OrbitApi, type Workspace, type Project } from "../api";
-import { readWorkspaceChoice } from "./workspaceChoice";
+import type { Workspace, Project } from "../api";
 import { WorkspaceChanges } from "./WorkspaceChanges";
 import { GitHistory } from "./GitHistory";
 import { ReleaseChecklist, useCheckout } from "./checkoutReview";
 import { useFileEvents } from "./FileActivity";
 
 const GitActions = lazy(() => import("~/components/GitActionsControl"));
-const loadProjects = (api: OrbitApi) => api.projects.list();
+const sections = ["Changes", "History", "Commit groups", "Worktrees", "Release review"] as const;
+export type SourceSection = (typeof sections)[number];
 function Checks({
   environmentId,
   threadId,
@@ -71,13 +70,16 @@ export function SourceReview({
   project,
   environmentId,
   reload,
+  view,
+  onView,
 }: {
   workspace: Workspace;
   project: Project;
   environmentId: EnvironmentId;
   reload: () => void;
+  view: SourceSection;
+  onView: (view: SourceSection) => void;
 }) {
-  const [view, set] = useState("Changes");
   const [group, choose] = useState("");
   const [chat, select] = useState("");
   const snapshot = useCheckout(project.id, view === "Release review");
@@ -124,7 +126,6 @@ export function SourceReview({
   const known = changeCount != null && !!review;
   const conflicts = review?.conflicts;
   const total = changeCount ?? ws.changes.length;
-  const sections = ["Changes", "History", "Commit groups", "Worktrees", "Release review"];
   return (
     <div className="space-y-3 text-xs">
       <div className="bt-toolbar">
@@ -138,9 +139,6 @@ export function SourceReview({
         <button className="bt-action" type="button" onClick={reload}>
           Refresh Git
         </button>
-        <Link className="underline" to="/orbit/workspace" search={{ git: project.id }}>
-          Workspace
-        </Link>
       </div>
       {ws.changes.some((c) => c.hunks.some((h) => h.lines.length >= 200)) && (
         <p>Large diff sections are limited to 200 lines. Inspect the complete changes locally.</p>
@@ -158,7 +156,7 @@ export function SourceReview({
       )}
       <div className="bt-choice">
         {sections.map((s) => (
-          <button key={s} type="button" aria-pressed={s === view} onClick={() => set(view)}>
+          <button key={s} type="button" aria-pressed={s === view} onClick={() => onView(s)}>
             {s}
           </button>
         ))}
@@ -301,77 +299,5 @@ export function SourceReview({
         )}
       </div>
     </div>
-  );
-}
-function LocalReview({
-  project,
-  environmentId,
-}: {
-  project: Project;
-  environmentId: EnvironmentId;
-}) {
-  const load = useCallback((api: OrbitApi) => api.workspace.get(project.id), [project.id]);
-  const result = useOrbitQuery(["projects"], load);
-  if (result.error)
-    return (
-      <button type="button" onClick={result.reload}>
-        {result.error.message} · Retry
-      </button>
-    );
-  return result.data ? (
-    <SourceReview
-      key={result.data.review?.head}
-      workspace={result.data}
-      project={project}
-      environmentId={environmentId}
-      reload={result.reload}
-    />
-  ) : (
-    <p>Reading checkout…</p>
-  );
-}
-export function SourceWorkspace() {
-  const env = usePrimaryEnvironmentId();
-  const projects = useOrbitQuery(["projects"], loadProjects);
-  const [choice, set] = useState(readWorkspaceChoice);
-  const [open, show] = useState(false);
-  const choices = projects.data?.filter((p) => !p.archived && !p.missing) ?? [];
-  const selected = choices.find((p) => p.id === choice) ?? choices[0];
-  if (!selected || !env) return null;
-  return (
-    <section className="bt-panel space-y-2">
-      <div className="bt-toolbar">
-        <button
-          className="bt-action"
-          type="button"
-          aria-expanded={open}
-          onClick={() => show(!open)}
-        >
-          {open ? "Hide local review" : "Review local changes"}
-        </button>
-        <select
-          aria-label="Local checkout"
-          className="max-w-full truncate text-xs"
-          value={selected.id}
-          onChange={(e) => {
-            set(e.target.value);
-            show(true);
-          }}
-        >
-          {choices.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      {open && (
-        <LocalReview
-          key={JSON.stringify([selected.id, env])}
-          project={selected}
-          environmentId={env}
-        />
-      )}
-    </section>
   );
 }

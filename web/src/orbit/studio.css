@@ -4,25 +4,12 @@ html {
   --bt-line: color-mix(in srgb, var(--foreground) 13%, transparent);
   --bt-surface: color-mix(in srgb, var(--card) 96%, transparent);
 }
-[data-studio-window="Settings"] {
-  padding: 0;
-}
-[data-studio-window="Settings"] [data-app-modal] {
-  max-width: none;
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  background-color: color-mix(in srgb, var(--background) 90%, transparent);
-}
 @media (min-width: 768px) {
   [data-studio-window="Settings"] nav[role="navigation"] {
     width: clamp(215px, 22vw, 284px);
   }
-  [data-studio-window="Settings"] [data-settings-page-scroll] > .orbit-settings-content {
-    max-width: 960px;
-    padding-block: 26px;
-  }
-  [data-studio-window="Usage"] [data-app-modal] {
+  /* Settings and Usage open at one size. */
+  [data-studio-window] [data-app-modal] {
     max-width: min(1152px, 96vw);
     max-height: min(910px, 90dvh);
   }

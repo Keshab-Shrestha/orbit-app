@@ -12,7 +12,7 @@ import { pluginProgress, type TaskRun } from "@orbit/contracts";
 import { Modal } from "../helpers/Modal";
 import { Button } from "~/components/ui/button";
 import { Bell, AudioLines, GitBranchIcon } from "lucide-react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, linkOptions, useRouterState } from "@tanstack/react-router";
 import { useVoiceRuntime } from "../voice/voiceRuntime";
 import { PlaybackToggle } from "../../speech/PlaybackToggle";
 import { useSpeechOut } from "../../speech/useSpeechOut";
@@ -472,8 +472,9 @@ export function HomeView({
           <div className="flex flex-wrap items-center justify-end gap-3">
             {source}
             <Link
-              to="/orbit/work"
-              search={{ tab: "runs" }}
+              {...(macDesktop
+                ? linkOptions({ to: "/orbit/fleet", hash: "history" })
+                : linkOptions({ to: "/orbit/work", search: { tab: "runs" } }))}
               className="rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
             >
               Run history

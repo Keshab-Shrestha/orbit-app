@@ -21,6 +21,8 @@ export const spokenSettings = {
 
 export const destinations = [
   ...ORBIT_PAGES.map((page) => ({ label: page.label, path: page.path })),
+  { label: "Pull requests", path: "/pull-requests" },
+  // The page had this name before. Keep the spoken name.
   { label: "Source control", path: "/pull-requests" },
   { label: "Team", path: "/orbit/agents" },
   { label: "Settings", path: "/settings" },

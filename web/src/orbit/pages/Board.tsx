@@ -1,4 +1,3 @@
-import { goalDecision } from "../helpers/goalModel";
 import {macDesktop} from "../../lib/macDefaults";
 import { useVoiceActions } from "../voice/voiceActions";
 import type { ReactNode } from "react";
@@ -130,10 +129,9 @@ export function BoardPage({
     () => {
       if (!data) return [];
       if (!macDesktop) return filterTasks(data.tasks, data.agents, { agentId, query });
-      const proposed = new Set<string>(goals.filter(g=>goalDecision(g)||(g.portions[0]?.supervision&&g.status==="approved")).map(goal => goal.goalTaskId));
-      return data.tasks.filter(task => openId ? task.id === openId : proposed.has(task.id));
+      return data.tasks.filter(task => task.id === openId);
     },
-    [data, agentId, query, goals, openId],
+    [data, agentId, query, openId],
   );
   const laneViews = useMemo(
     () => data ? goalLanes(visible, data.tasks, goals) : [],
@@ -209,7 +207,7 @@ export function BoardPage({
     if (board.status === "error") return <ErrorLine onRetry={board.reload}>{board.error.message}</ErrorLine>;
     if (macDesktop) {
       if (!visible.length) return <div className="rounded-(--surface-radius) border bg-card p-6">
-        <h2 className="font-semibold">{openId ? "This task is unavailable." : "No goal splits to approve"}</h2>
+        <h2 className="font-semibold">This task is unavailable.</h2>
         <Link className="mt-2 inline-block text-sm underline" to="/orbit/work" search={{tab:"inbox"}}>Open Inbox ({waiting})</Link>
       </div>;
       return <div className="mx-auto grid max-w-2xl gap-3">{laneViews.flatMap(lane => lane.entries).map(entry =>
@@ -291,8 +289,8 @@ export function BoardPage({
 
   return (
     <OrbitPage
-      title={macDesktop ? (openId ? "Task review" : "Goal approvals") : meta.label}
-      description={macDesktop ? "Review the selected assignment or approve a proposed split." : DESCRIPTION}
+      title={macDesktop ? "Task review" : meta.label}
+      description={macDesktop ? "Review the selected assignment." : DESCRIPTION}
       pageId={meta.id} tabs={tabs}
       width="full"
       toolbar={macDesktop ? null :

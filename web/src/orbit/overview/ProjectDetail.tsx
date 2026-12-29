@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { Project } from "../api";
 import { Card, Chip, IconButton, KeyValue, Mono, Section } from "../ui";
@@ -12,7 +12,8 @@ export interface ProjectDetailProps {
   readonly onBack: () => void;
   readonly onRename: (name: string) => Promise<unknown>;
   readonly onArchive: (archived: boolean) => Promise<unknown>;
-  readonly onRemove: () => void;
+  /** The menu that changes the folder or removes the project. */
+  readonly options?: ReactNode;
   readonly onSources: (sources: ReadonlyArray<string>) => Promise<unknown>;
   readonly onChat?: () => void;
   readonly onGoal?: () => void;
@@ -54,7 +55,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
 
       {project.missing ? (
         <Card className="border-amber-500/40 bg-amber-500/5 text-[length:var(--orbit-text-body)] text-[var(--orbit-fg)]" role="alert">
-          Workspace folder no longer exists on disk: <Mono className="break-all">{project.path}</Mono>. Restore the folder at this path before opening workspace tools.
+          Workspace folder no longer exists on disk: <Mono className="break-all">{project.path}</Mono>. Restore the folder, or open the project options to choose its new location.
         </Card>
       ) : null}
 
@@ -88,6 +89,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
               >
                 Rename
               </Button>
+              {props.options}
             </>
           )}
         </div>
@@ -162,7 +164,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         </Card>
       </Section>
 
-      <details className="rounded-(--surface-radius) border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Manage project · Archive or remove</summary>
+      <details className="rounded-(--surface-radius) border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Archive project</summary>
         <Card className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
             {project.archived
@@ -171,9 +173,6 @@ export function ProjectDetail(props: ProjectDetailProps) {
           </p>
           <Button size="orbit" variant="outline" disabled={action.busy} onClick={() => void action.run(() => props.onArchive(!project.archived))}>
             {project.archived ? "Unarchive" : "Archive"}
-          </Button>
-          <Button size="orbit" variant="destructive-outline" onClick={props.onRemove}>
-            Remove
           </Button>
         </Card>
       </details>

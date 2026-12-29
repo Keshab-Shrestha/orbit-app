@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+import { macDesktop } from "../lib/macDefaults";
 import { WorkPage } from "../orbit/pages/Work";
 import { parseBoardView } from "../orbit/helpers/boardViews";
 import { WORK_TABS, parseTab } from "../orbit/pageTabs";
@@ -12,6 +13,13 @@ export const Route = createFileRoute("/_chat/orbit/work")({
     ...(typeof search.machine === "string" && search.machine ? { machine: search.machine } : {}),
     ...(typeof search.agent === "string" && search.agent !== "" ? { agent: search.agent } : {}),
   }),
+  // On the Mac, Inbox holds the goal approvals and Activity holds the runs. A board link with a hash still opens the task review.
+  beforeLoad: ({ search, location }) => {
+    if (!macDesktop) return;
+    if (search.tab === "runs")
+      throw redirect({ to: "/orbit/fleet", search: search.machine ? { machine: search.machine } : {}, hash: "history", replace: true });
+    if (search.tab === "board" && !location.hash) throw redirect({ to: "/orbit/work", search: { tab: "inbox" }, replace: true });
+  },
   component: WorkRoute,
 });
 

@@ -615,6 +615,18 @@ html.dark[data-theme-id="orbit-void"] {
   background: var(--orbit-card-bg);
 }
 .memory-drawer [hidden] { display: none !important; }
+/* The text of a record leads. Its controls stay quiet until the row has the pointer or the focus. */
+.orbit-memory-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.orbit-memory-actions .bt-action { padding: 4px; border-color: transparent; background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .orbit-memory-record:not(:hover, :focus-within) .orbit-memory-actions { opacity: .55; }
+}
 /* The view tabs belong to the page title. The search keeps the far edge. */
 [data-orbit-page="automations"] [data-slot="route-title"] { flex-grow: 0; margin-inline-end: 0.75rem; }
 

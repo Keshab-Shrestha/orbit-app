@@ -41,6 +41,7 @@ import {
 } from "../../state/environments";
 
 import { Card, StatusDot } from "../ui";
+import { RunHistoryList } from "./RunHistory";
 import "./fleet.css";
 
 function ConnectionStatus({ environment }: { readonly environment: EnvironmentPresentation }) {
@@ -531,7 +532,13 @@ export function FleetPage({
         <span className={issues || snapshot.failed ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}>{statusText}</span>
         <span>Processes ↗</span>
       </button>}
-      {macDesktop && view==="live" && <MacResourcePanel id={liveMachine}/>}
+      {view==="live" && (macDesktop && resourceEnvironment && resourceEnvironment.environmentId===primary ? <>
+        <MacResourcePanel id={liveMachine}/>
+        <details className="rounded-(--surface-radius) border bg-card px-3 py-2 text-xs">
+          <summary className="cursor-pointer text-muted-foreground">Orbit CPU, memory and processes</summary>
+          <div className="pt-2"><Resources environment={resourceEnvironment}/></div>
+        </details>
+      </> : <Resources environment={resourceEnvironment}/>)}
       {macDesktop&&view==="live"&&isReady&&resourceEnvironment&&liveMachine&&<LiveAssignments key={liveMachine} environment={liveMachine} primary={liveMachine===primary} label={resourceEnvironment.label}/>}
       {macDesktop&&view==="live"&&isReady&&environments.length>0&&<FleetMap machines={environments} threads={threads} selected={selectedId} pick={setSelectedId}/>}
       {!isReady ? (
@@ -742,14 +749,15 @@ export function FleetPage({
       {view === "history" && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link
+            {!macDesktop && <Link
               className="text-xs font-medium underline underline-offset-4"
               to="/orbit/work"
               search={{ tab: "runs", ...(selected ? { machine: selected.environmentId } : {}) }}
             >
               Run history
-            </Link>
+            </Link>}
             <Button
+              className="ml-auto"
               size="sm"
               variant="ghost"
               disabled={!isReady || !visibleEnvironments.length}
@@ -759,6 +767,7 @@ export function FleetPage({
               Export timeline
             </Button>
           </div>
+          {macDesktop && <RunHistoryList machine={selectedId ?? undefined} onMachine={setSelectedId} />}
           {primary &&
             resourceEnvironment?.environmentId === primary &&
             resourceEnvironment.connection.phase === "connected" && (

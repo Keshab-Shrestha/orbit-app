@@ -498,7 +498,7 @@ async function smokeShell(page, origin) {
 
   await page.goto(origin + "/pull-requests");
   await applyDesktopLayout();
-  const pullRequests = page.locator('[data-slot="sidebar-inset"]').getByRole("heading", { level: 1, name: "Source control" });
+  const pullRequests = page.locator('[data-slot="sidebar-inset"]').getByRole("heading", { level: 1, name: "Pull requests" });
   await pullRequests.waitFor();
 
   await page.goto(origin + "/orbit/projects");
@@ -545,15 +545,12 @@ async function smokeShell(page, origin) {
   assert.equal(new Set(await weekdays.getByRole("button").evaluateAll(days=>days.map(d=>d.offsetTop))).size, 1);
   await page.keyboard.press("Escape");
   await page.goto(origin + "/pull-requests");
-  await page.getByText("Git history by project", {exact:true}).click();
-  const historyProject = page.getByLabel("Git history project");
-  const option = historyProject.locator("option").filter({hasText:"shell-project"});
-  await option.waitFor({state:"attached"});
-  assert.equal(await page.getByTestId("git-log").count(), 0);
-  await historyProject.selectOption(await option.getAttribute("value"));
-  await page.getByTestId("git-log").getByText("Merge document changes").waitFor();
-  await page.getByRole("link", {name:"Open project in Workspace"}).click();
+  await page.getByRole("link", {name:"Local changes are in Workspace"}).click();
+  await page.waitForURL((url) => url.pathname === "/orbit/workspace");
+  await page.getByLabel("Project", {exact:true}).selectOption({label:"shell-project"});
   await page.getByRole("heading", {name:"shell-project"}).waitFor();
+  await page.getByRole("tab", {name:"Git",exact:true}).click();
+  await page.getByTestId("git-log").getByText("Merge document changes").waitFor();
   await page.getByRole("tab", {name:"Files",exact:true}).click();
   const openFile = name => page.getByRole("treeitem", {name,exact:true}).click();
   await openFile("demo.ts");

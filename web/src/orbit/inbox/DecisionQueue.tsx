@@ -73,6 +73,7 @@ function DecisionRow({
   const [open, set] = useState(!!onBack && !item.task);
   const toggle = () => item.task ? pick(item.task) : open && onBack ? onBack() : set(!open);
   const { thread, goal, operation } = item;
+  const goalTask = goal && inbox.tasks.find((t) => t.id === goal.goalTaskId);
   const env = inbox.environmentId;
   const operate = useEnvironmentScope(env, AuthOrchestrationOperateScope);
   return (
@@ -132,6 +133,11 @@ function DecisionRow({
             </p>
           )}
           <GoalPanel goal={goal} tasks={inbox.tasks} />
+          {goalTask && (
+            <button type="button" className="bt-action" onClick={() => pick(goalTask)}>
+              Open task review
+            </button>
+          )}
           {env &&
             goal.status === "approved" &&
             goal.portions.map(

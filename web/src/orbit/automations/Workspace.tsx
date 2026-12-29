@@ -4,7 +4,7 @@ import { WorkflowStudio } from "./WorkflowStudio";
 import { macDesktop } from "../../lib/macDefaults";
 import { VoiceConfirmation } from "../voice/confirmation";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 import { useOrbitApi, useOrbitQuery, type OrbitApi, type Workflow } from "../api";
@@ -427,7 +427,9 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
             <span>{execution.paused ? "Scheduling paused" : "Claimed steps can finish"}</span>
             <Button size="xs" variant="outline" disabled={changing} onClick={()=>void controlRun().then(message=>setProblem(message.startsWith("Could")?message:null))}>{label}</Button>
           </div>}
-          {environmentId && <Link to="/orbit/work" search={{ tab: "runs", machine: environmentId }} className="bt-action shrink-0">
+          {environmentId && <Link {...(macDesktop
+            ? linkOptions({ to: "/orbit/fleet", search: { machine: environmentId }, hash: "history" })
+            : linkOptions({ to: "/orbit/work", search: { tab: "runs", machine: environmentId } }))} className="bt-action shrink-0">
             <History aria-hidden size={14}/>Machine run history
           </Link>}
         </footer>

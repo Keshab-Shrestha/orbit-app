@@ -11,7 +11,7 @@ import { NewGoalDialog } from "../helpers/NewGoalDialog";
 import { useOrbitApi, useOrbitQuery, type OrbitApi } from "../api";
 
 import { AddProject } from "../overview/AddProject";
-import { ConfirmDialog } from "../overview/ConfirmDialog";
+import { ProjectActionsMenu } from "../overview/ProjectActions";
 import { ProjectCard } from "../overview/ProjectCard";
 import {IssueButton} from "../overview/ProjectIssues";
 import { ProjectDetail } from "../overview/ProjectDetail";
@@ -34,7 +34,6 @@ export function ProjectsPage() {
   const query = useOrbitQuery(["projects"], loadProjects);
   const [openId, setOpenId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const now = new Date();
   const available = (query.data ?? []).filter(project => showArchived || !project.archived);
   useVoiceActions([
@@ -71,7 +70,7 @@ export function ProjectsPage() {
                   onRename={(name) => api.projects.update(current.id, { name })}
                   onArchive={(archived) => api.projects.update(current.id, { archived })}
                   onSources={(sources) => api.projects.update(current.id, { sources })}
-                  onRemove={() => setRemoving(true)}
+                  options={<ProjectActionsMenu project={current} onMoved={query.reload} onRemoved={() => { setOpenId(null); query.reload(); }} />}
                   {...(checkout ? { onChat: () => start(), onGoal: () => setGoalOpen(true) } : {})}
                   onOpenWorkspace={() => {
                     writeWorkspaceChoice(current.id);
@@ -79,17 +78,6 @@ export function ProjectsPage() {
                   }}
                 />
                 <NewGoalDialog open={goalOpen} onClose={() => setGoalOpen(false)} onStart={start} />
-                <ConfirmDialog
-                  open={removing}
-                  onOpenChange={setRemoving}
-                  title={`Remove ${current.name}?`}
-                  confirmLabel="Remove project"
-                  description="Orbit forgets the project and its chat links. The folder on your disk stays as it is."
-                  onConfirm={async () => {
-                    await api.projects.remove(current.id);
-                    setOpenId(null);
-                  }}
-                />
               </>
             );
           }

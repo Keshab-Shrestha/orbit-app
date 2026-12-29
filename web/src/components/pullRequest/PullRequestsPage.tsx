@@ -23,8 +23,7 @@ import type {
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDownUpIcon, LayersIcon, Plug2Icon } from "lucide-react";
-import {usePrimaryEnvironmentId as useHistoryMachine} from "../../state/environments";
-import { ProjectHistory } from "../../orbit/overview/ProjectHistory";
+import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from "react";
 
 import {
@@ -181,9 +180,7 @@ export function PullRequestsPage() {
     expectedHosts,
     projectsKnown,
   } = usePullRequestScope(search, hostReads);
-  const historyMachine=useHistoryMachine();
-  const [unmatchedHistory,setUnmatchedHistory]=useState<string|null>(null);
-  const historyScope=JSON.stringify([historyMachine,scopedProject?.environmentId,scopedProject?.id]);
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const rightPanelRef = capableEnvironments.length === 0 ? null : PULL_REQUESTS_PANEL_REF;
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(rightPanelRef);
   const rightPanelState = useRightPanelStore((state) =>
@@ -1402,12 +1399,9 @@ export function PullRequestsPage() {
       ) : null,
     rightPanelOpen: rightPanelState.isOpen,
     maximizedAway: rightPanelMaximized,
-    listBody: <><ProjectHistory key={historyMachine} preferred={undefined} root={scopedProject?.environmentId===historyMachine?scopedProject?.workspaceRoot:undefined} onProject={path=>{
- const matches=projects.filter(p=>p.environmentId===historyMachine&&p.workspaceRoot===path);
- const matched=matches.length===1?matches[0]:undefined;
- setUnmatchedHistory(path&&!matched?historyScope:null);
- if(matched)updateListScope({projectId:matched.id,environmentId:matched.environmentId});
- }}/>{unmatchedHistory===historyScope?<p role="status" className="p-3 text-sm text-muted-foreground">No unique pull request project matches this folder. Close history to return to the previous list.</p>:listBody}</>,
+    listBody,
+    localProjectId:
+      scopedProject?.environmentId === primaryEnvironmentId ? scopedProject?.id : undefined,
     scrollRef,
   };
 

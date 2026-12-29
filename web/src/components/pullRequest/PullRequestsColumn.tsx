@@ -1,9 +1,10 @@
 import type { PullRequestInvolvement, PullRequestListState } from "@orbit/contracts";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Plug2Icon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import {macDesktop} from "~/lib/macDefaults";
-import {SourceWorkspace} from "~/orbit/overview/SourceReview";
+import { readWorkspaceChoice } from "~/orbit/overview/workspaceChoice";
+import { useVoiceActions } from "~/orbit/voice/voiceActions";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
@@ -70,6 +71,31 @@ function ExpandableSearch({
   );
 }
 
+/** Local Git lives in Workspace. This page holds only pull requests. */
+export function LocalChangesLink({ projectId }: { projectId: string | undefined }) {
+  const navigate = useNavigate();
+  const git = projectId ?? readWorkspaceChoice();
+  const search = git ? { git } : {};
+  useVoiceActions([
+    {
+      phrases: ["show git history", "open git history"],
+      run: async () => {
+        await navigate({ to: "/orbit/workspace", search });
+        return "Workspace";
+      },
+    },
+  ]);
+  return (
+    <Link
+      className="self-start text-xs text-muted-foreground underline"
+      to="/orbit/workspace"
+      search={search}
+    >
+      Local changes are in Workspace
+    </Link>
+  );
+}
+
 export function PullRequestsColumn({
   refreshing,
   onRefresh,
@@ -89,6 +115,7 @@ export function PullRequestsColumn({
   rightPanelOpen,
   maximizedAway,
   listBody,
+  localProjectId,
   scrollRef,
 }: {
   refreshing: boolean;
@@ -109,6 +136,8 @@ export function PullRequestsColumn({
   rightPanelOpen: boolean;
   maximizedAway: boolean;
   listBody: ReactNode;
+  /** The project in scope, when its folder is on this machine. */
+  localProjectId: string | undefined;
   scrollRef: RefObject<HTMLDivElement | null>;
 }) {
   const contentArea = workspaceAreaProps("pull-requests", 1, "Pull requests");
@@ -178,7 +207,7 @@ export function PullRequestsColumn({
         {condensed ? (
           <WorkspaceBreadcrumb ariaLabel="Pull request scope" className="overflow-hidden">
             <WorkspaceBreadcrumbItem current className={cn(searchExpanded && "sr-only")}>
-              <h1 className="orbit-page-title truncate">Source control</h1>
+              <h1 className="orbit-page-title truncate">Pull requests</h1>
             </WorkspaceBreadcrumbItem>
             {searchExpanded ? null : <WorkspaceBreadcrumbSeparator />}
             <WorkspaceBreadcrumbItem className="shrink gap-1.5">
@@ -208,7 +237,7 @@ export function PullRequestsColumn({
         ) : (
           <WorkspaceBreadcrumb ariaLabel="Pull requests breadcrumb">
             <WorkspaceBreadcrumbItem current>
-              <h1 className="orbit-page-title truncate">Source control</h1>
+              <h1 className="orbit-page-title truncate">Pull requests</h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
         )}
@@ -235,7 +264,6 @@ export function PullRequestsColumn({
         className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
         <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
-          {macDesktop&&<SourceWorkspace/>}
           <div className="flex flex-col gap-3">
             <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 basis-full @min-[520px]/pr-list:basis-0 @min-[520px]/pr-list:flex-1">
@@ -259,6 +287,7 @@ export function PullRequestsColumn({
             </div>
             <div ref={markerRef} aria-hidden className="-mt-3 h-px w-full" />
           </div>
+          <LocalChangesLink projectId={localProjectId} />
 
           <div className="min-w-0 rounded-xl border border-border bg-card/90 px-3 py-2">
             {listBody}

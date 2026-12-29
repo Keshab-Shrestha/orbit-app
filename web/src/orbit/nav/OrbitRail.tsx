@@ -272,7 +272,7 @@ export function OrbitRail({
       ? [
           {
             id: PULL_REQUESTS_ID,
-            label: "Source control",
+            label: "Pull requests",
             icon: PullRequestGlyph.pullRequest,
             pr: true,
           } satisfies RailDest,

@@ -17,7 +17,7 @@ export function StudioSidebar() {
       id: page.id as string,
       label: page.label,
     })),
-    ...(source ? [{ id: "pull-requests", label: "Source control" }] : []),
+    ...(source ? [{ id: "pull-requests", label: "Pull requests" }] : []),
     { id: "usage", label: "Usage" },
   ];
   const ids = pages.map((p) => p.id);

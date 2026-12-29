@@ -3,8 +3,6 @@ import { UsageDay } from "@orbit/contracts";
 import { CalendarRange } from "lucide-react";
 import {macDesktop} from "../../lib/macDefaults";
 import {costLabel} from "./costLabel";
-import {useEnvironments as useSystemMachines,usePrimaryEnvironmentId as useSystemPrimary} from "../../state/environments";
-import {Resources as OrbitResources} from "../../orbit/pages/Fleet";
 import { shortcutAction } from "../../orbit/voice/shortcutActions";
 import { useVoiceActions } from "../../orbit/voice/voiceActions";
 import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
@@ -192,13 +190,11 @@ function UsageModelDialogHost({
 }
 
 export function UsagePage({
-  systemOpen=false,systemMachine,onSystemOpen,
   sourcesOpen = false,
   onSourcesOpenChange,
 }: {
   /** True for `/usage?tab=sources`. */
   readonly sourcesOpen?: boolean;
-  readonly systemOpen?:boolean;readonly systemMachine?:string|undefined;readonly onSystemOpen?:()=>void;
   readonly onSourcesOpenChange?: (open: boolean) => void;
 } = {}) {
   const [preferences, setPreferences] = useState(readUsagePagePreferences);
@@ -228,7 +224,7 @@ export function UsagePage({
   const span = 1 + (Date.parse(toDay) - Date.parse(fromDay)) / 86400000;
   const valid = span >= 1 && span <= 366 && toDay <= today;
   const metric = preferences.metric;
-  const showingSources = sourcesOpen||systemOpen;
+  const showingSources = sourcesOpen;
   const showingLimits = metric === "limits" && !showingSources;
   // The period, the status and the usage dialogs belong to Cost and Tokens only.
   const showingNumbers = !showingLimits && !showingSources;
@@ -292,7 +288,6 @@ export function UsagePage({
   };
   const selectTab = (next: readonly string[]) => {
     const value = next[0];
-    if(value==="system"){onSystemOpen?.();return}
     if (value === USAGE_SOURCES_TAB.value) onSourcesOpenChange?.(true);
     else if (isUsageMetric(value)) selectMetric(value);
   };
@@ -539,7 +534,7 @@ export function UsagePage({
         <ToggleGroup
           aria-label="Usage metric"
           variant="segmented"
-          value={[systemOpen?"system":showingSources ? USAGE_SOURCES_TAB.value : metric]}
+          value={[showingSources ? USAGE_SOURCES_TAB.value : metric]}
           onValueChange={selectTab}
         >
           {METRIC_OPTIONS.map((option) => (
@@ -547,7 +542,6 @@ export function UsagePage({
               {option.label}
             </Toggle>
           ))}
-          <Toggle value="system">System</Toggle>
           <Toggle value={USAGE_SOURCES_TAB.value}>{USAGE_SOURCES_TAB.label}</Toggle>
         </ToggleGroup>
         <Button
@@ -593,7 +587,7 @@ export function UsagePage({
           </Select>
         ) : null}
         <Select
-          value={systemOpen?"system":showingSources ? USAGE_SOURCES_TAB.value : metric}
+          value={showingSources ? USAGE_SOURCES_TAB.value : metric}
           onValueChange={(value) => selectTab(value === null ? [] : [value])}
         >
           <SelectTrigger
@@ -603,7 +597,7 @@ export function UsagePage({
             className="w-auto min-w-0"
           >
             <SelectValue>
-              {systemOpen?"System":showingSources
+              {showingSources
                 ? USAGE_SOURCES_TAB.label
                 : METRIC_OPTIONS.find((option) => option.value === metric)?.label}
             </SelectValue>
@@ -614,7 +608,6 @@ export function UsagePage({
                 {option.label}
               </SelectItem>
             ))}
-            <SelectItem value="system">System</SelectItem>
             <SelectItem value={USAGE_SOURCES_TAB.value}>{USAGE_SOURCES_TAB.label}</SelectItem>
           </SelectPopup>
         </Select>
@@ -642,7 +635,7 @@ export function UsagePage({
 
         <ScrollArea className="min-h-0 flex-1">
           <WorkspacePageContainer className="@container/usage-body tabular-nums">
-            {systemOpen ? <SystemResources machine={systemMachine}/> : showingSources ? (
+            {showingSources ? (
               <UsageSources />
             ) : selectedEnvironments.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -1609,18 +1602,4 @@ function MetricSkeletons({ labels }: { readonly labels: readonly string[] }) {
       ))}
     </div>
   );
-}
-
-function SystemResources({machine}:{machine:string|undefined}){
- const {environments}=useSystemMachines();
- const primary=useSystemPrimary();
- const [chosen,pick]=useState(machine??"");
- const selected=environments.find(m=>m.environmentId===(chosen||primary));
- return <div className="grid gap-3">
- <select aria-label="System machine" className="rounded-lg border bg-background p-2" value={chosen} onChange={e=>pick(e.target.value)}>
- <option value="">Primary machine</option>
- {chosen&&!selected&&<option value={chosen}>Unavailable machine</option>}
- {environments.map(m=><option key={m.environmentId} value={m.environmentId}>{m.label}</option>)}</select>
- {selected?<OrbitResources environment={selected}/>:<p>Connect the selected machine to inspect resources.</p>}
- </div>
 }

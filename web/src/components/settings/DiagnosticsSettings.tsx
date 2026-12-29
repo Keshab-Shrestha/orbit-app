@@ -25,6 +25,7 @@ import {
   squashAtomCommandFailure,
 } from "@orbit/client-runtime/state/runtime";
 import { useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import type {
   ServerProcessDiagnosticsEntry,
   ServerProcessResourceHistorySummary,
@@ -1014,6 +1015,12 @@ function DiagnosticsSettingsBody() {
           </div>
         }
       >
+        <p className="px-4 py-3 text-xs text-muted-foreground sm:px-5">
+          Child processes of the Orbit server. For workers, tasks and chats,{" "}
+          <Link to="/orbit/fleet" search={environmentId ? { machine: environmentId } : {}} hash="processes" className="underline underline-offset-4">
+            open Activity processes
+          </Link>.
+        </p>
         <StatsGrid>
           <StatBlock
             label="Child Processes"

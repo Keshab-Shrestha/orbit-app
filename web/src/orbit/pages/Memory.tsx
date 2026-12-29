@@ -13,7 +13,7 @@ import { Button } from "../../components/ui/button";
 import { EpisodeTimeline } from "../knowledge/EpisodeTimeline";
 import { FactRow } from "../knowledge/FactRow";
 import { MemoryRecallToggle } from "../knowledge/MemoryRecallToggle";
-import {useMemoryReview} from "../knowledge/MemoryReview";
+import {RecallPreview, useMemoryReview} from "../knowledge/MemoryReview";
 import {
   MEMORY_FILTERS,
   type MemoryFilter,
@@ -111,18 +111,21 @@ function MemoryFactsTab() {
   const showKept = filter !== "episode";
   const showEpisodes = filter === "all" || filter === "episode";
 
+  const strip = (
+    <SuggestionStrip
+      saved={rows}
+      suggestions={suggestions}
+      busy={busy !== null}
+      onAccept={(suggestion) => decide(suggestion, true)}
+      onDeny={(suggestion) => decide(suggestion, false)}
+    />
+  );
+
   return (
     <>
       <div className={macDesktop ? "grid min-w-0 grid-cols-1 gap-3" : "mx-auto grid w-full max-w-[1180px] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,28%)]"}>
-        <div data-liquid-panel="" className="flex min-w-0 flex-col gap-4 rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding)">
-          {macDesktop&&<><SharedMemory query={review.term}/><PlanningMemory/></>}
-          <SuggestionStrip
-            saved={rows}
-            suggestions={suggestions}
-            busy={busy !== null}
-            onAccept={(suggestion) => decide(suggestion, true)}
-            onDeny={(suggestion) => decide(suggestion, false)}
-          />
+        <div data-liquid-panel={macDesktop ? undefined : ""} className={macDesktop ? "flex min-w-0 flex-col gap-4" : "flex min-w-0 flex-col gap-4 rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding)"}>
+          {!macDesktop && strip}
 
           <div className="flex flex-col gap-3">
             <div className="relative">
@@ -153,6 +156,7 @@ function MemoryFactsTab() {
           </div>
 
           {review.tools}
+          {macDesktop && strip}
           {rows.length === 0 && !adding ? (
             <EmptyState
               title={macDesktop ? "No saved facts yet" : "Orbit remembers nothing yet"}
@@ -167,7 +171,7 @@ function MemoryFactsTab() {
 
           {showKept && (rows.length > 0 || adding) ? (
             <Section
-              title="Kept facts"
+              title={filter === "note" ? "Manual notes" : "Facts"}
               action={
                 <Button size="orbit" variant="outline" onClick={() => setAdding(!adding)} aria-expanded={adding}>
                   <Plus aria-hidden="true" />
@@ -175,6 +179,7 @@ function MemoryFactsTab() {
                 </Button>
               }
             >
+              {macDesktop && <p className="-mt-2 text-xs text-muted-foreground">{filter === "note" ? "Notes that you wrote by hand." : "What Orbit knows about you and your work."}</p>}
               {adding ? (
                 <form
                   className="orbit-page-enter flex flex-col gap-3 rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border-hover)] bg-[var(--orbit-card-bg)] p-3.5 shadow-[var(--orbit-shadow-card)] sm:p-4"
@@ -209,7 +214,7 @@ function MemoryFactsTab() {
                   {search.trim() === "" ? "No facts or notes of this kind." : `Nothing matches "${search.trim()}".`}
                 </p>
               ) : (
-                <ul className="divide-y divide-border overflow-hidden rounded-(--surface-radius) border border-(--surface-border) bg-foreground/2 px-3">
+                <ul className="divide-y divide-border">
                   {kept.map((fact) => (
                     <FactRow
                       key={fact.id}
@@ -226,8 +231,9 @@ function MemoryFactsTab() {
             </Section>
           ) : null}
 
-          {showEpisodes && rows.length > 0 ? (
+          {showEpisodes && rows.length > 0 && (!macDesktop || filter === "episode" || episodes.length > 0) ? (
             <Section title="Episodes">
+              {macDesktop && <p className="-mt-2 text-xs text-muted-foreground">What happened, by day. Keep a chat to add one.</p>}
               {episodes.length === 0 ? (
                 <p className="text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
                   {search.trim() === "" ? "No episodes yet." : `Nothing matches "${search.trim()}".`}
@@ -246,16 +252,16 @@ function MemoryFactsTab() {
             </Section>
           ) : null}
         </div>
-        <aside data-liquid-panel="" aria-label="Memory overview" className="overflow-hidden rounded-(--surface-radius) border border-(--surface-border) bg-card">
-          <div className="flex items-center gap-2 px-4 pt-4 font-semibold"><BookOpen className="size-4" aria-hidden="true" />{macDesktop ? "Kept records" : "Memory overview"}</div>
-          <dl className="grid grid-cols-3 gap-2 px-4 py-4">
+        <aside data-liquid-panel="" aria-label={macDesktop ? "Memory settings" : "Memory overview"} className="overflow-hidden rounded-(--surface-radius) border border-(--surface-border) bg-card">
+          <div className="flex items-center gap-2 px-4 pt-4 font-semibold"><BookOpen className="size-4" aria-hidden="true" />{macDesktop ? "Memory settings" : "Memory overview"}</div>
+          {macDesktop ? <div className="grid gap-2 px-4 py-3"><SharedMemory query={review.term}/><PlanningMemory/><RecallPreview rows={rows}/></div> : <dl className="grid grid-cols-3 gap-2 px-4 py-4">
             {(["fact", "note", "episode"] as const).map((kind) => (
               <div key={kind} className="flex flex-col-reverse">
-                <dt className="text-[12px] capitalize text-muted-foreground">{macDesktop ? <button className="underline" onClick={()=>{review.reset();setSearch(""); setFilter(kind)}}>{kind==="note"?"Manual notes":kind+"s"}</button> : kind+"s"}</dt>
+                <dt className="text-[12px] capitalize text-muted-foreground">{kind+"s"}</dt>
                 <dd className="text-xl font-semibold tabular-nums">{counts[kind]}</dd>
               </div>
             ))}
-          </dl>
+          </dl>}
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3 text-[12px] text-muted-foreground">
 

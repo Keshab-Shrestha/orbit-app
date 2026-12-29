@@ -379,7 +379,7 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
             Primary machine · {inbox.decisions.later.length} snoozed
           </span>
           <TimelineButton inbox />
-          <Link className="bt-action shrink-0" to="/orbit/work" search={{ tab: "runs" }}>
+          <Link className="bt-action shrink-0" to="/orbit/fleet" hash="history">
             <History aria-hidden size={14} />
             Run history
           </Link>

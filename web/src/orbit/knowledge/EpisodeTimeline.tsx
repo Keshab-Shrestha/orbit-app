@@ -22,7 +22,7 @@ function Episode({
   const [open, setOpen] = useState(false);
   const long = episode.text.length > LONG_TEXT;
   return (
-    <li className="flex gap-3 py-3.5">
+    <li className="orbit-memory-record flex gap-3 py-2.5">
       <Mono className="w-11 shrink-0 pt-0.5">{formatTime(episode.createdAt)}</Mono>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {long ? (
@@ -47,16 +47,17 @@ function Episode({
             {episode.text}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 truncate text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
+        <div className="flex min-w-0 items-center gap-2">
+          <span title={episode.source} className="min-w-0 truncate text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
             {episode.source}
           </span>
-          {tools}
-          <span className="ml-auto">
+          <span className="orbit-memory-actions">
+            {tools}
             <Inspect area="memory" id={episode.id} compact />
             <ConfirmButton
               label="Forget"
               confirmLabel="Forget it"
+              variant="ghost"
               disabled={busy}
               onConfirm={() => onForget(episode.id)}
             />

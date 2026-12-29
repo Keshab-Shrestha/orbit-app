@@ -1,4 +1,3 @@
-import {macDesktop} from "../../lib/macDefaults";
 import { useState } from "react";
 
 import type { Workspace } from "../api";
@@ -10,10 +9,8 @@ import { GitHistory } from "./GitHistory";
 export function WorkspaceGit({
   workspace,
   onCommit,
-  onChanges,
 }: {
   readonly workspace: Workspace;
-  readonly onChanges?: () => void;
   /** Absent for a read-only workspace (ADR-089): then the commit box is not shown. */
   readonly onCommit?: ((message: string) => Promise<unknown>) | undefined;
 }) {
@@ -24,14 +21,9 @@ export function WorkspaceGit({
     if (onCommit && (await action.run(() => onCommit(message)))) setMessage("");
   };
   return (
-    <div className={macDesktop ? "grid min-w-0 grid-cols-1 gap-3" : "grid grid-cols-1 gap-4 md:grid-cols-2"}>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Card className="flex flex-col gap-3">
-        {macDesktop ? <div className="flex min-w-0 flex-wrap items-center gap-4 text-sm">
-          <strong className="break-all">{workspace.branch || "No active branch"}</strong>
-          <StatusDot tone={dirty||workspace.changeCount===null?"warn":"success"} label={workspace.changeCount===null?"Status unavailable":dirty?dirty+" changed":"Clean"}/>
-          <span className="text-muted-foreground">{workspace.review&&workspace.review.behind===null?"Upstream unknown":workspace.ahead+" ahead"+(workspace.review?" · "+workspace.review.behind+" behind":"")}</span>
-          {dirty > 0 && onChanges && <Button size="orbit" variant="outline" onClick={onChanges}>View diff</Button>}
-        </div> : <KeyValue
+        <KeyValue
           items={[
             { key: "Branch", value: <Mono className="break-all">{workspace.branch}</Mono> },
             {
@@ -40,8 +32,8 @@ export function WorkspaceGit({
             },
             { key: "Ahead", value: <span className="tabular-nums">{workspace.ahead} commits</span> },
           ]}
-        />}
-        {onCommit && (!macDesktop || dirty>0) ? (
+        />
+        {onCommit ? (
           <>
         <label className="flex flex-col gap-1 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-3)]">
           Commit message
@@ -65,7 +57,7 @@ export function WorkspaceGit({
           </>
         ) : (
           <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-3)]">
-            {macDesktop?"Open Changes and select a project chat for Git actions.":"Orbit shows this repository and does not change it. Commit from your terminal."}
+            Orbit shows this repository and does not change it. Commit from your terminal.
           </p>
         )}
       </Card>

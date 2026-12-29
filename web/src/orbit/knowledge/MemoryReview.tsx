@@ -1,7 +1,9 @@
+import { PinIcon, PinOffIcon } from "lucide-react";
 import { useState, useMemo, useDeferredValue } from "react";
 import { pickRecall, words, overlap } from "@orbit/shared/workflowMemoryRecall";
 import { useClientSettings } from "../../hooks/useSettings";
 import { macDesktop } from "../../lib/macDefaults";
+import { Button } from "../../components/ui/button";
 import type { MemoryFact } from "../api";
 import { dayKey as date } from "./time";
 import { Inspect } from "../ui/ReviewPanel";
@@ -10,7 +12,7 @@ import { countByKind, filterMemory, type MemoryFilter } from "./memoryModel";
 
 const blank: readonly MemoryFact[] = [];
 const source = (r: MemoryFact) => r.sourceRef?.title || r.source;
-function RecallPreview({ rows }: { rows: readonly MemoryFact[] }) {
+export function RecallPreview({ rows }: { rows: readonly MemoryFact[] }) {
   const [text, type] = useState("");
   const query = useDeferredValue(text.trim());
   const enabled = useClientSettings((s) => s.useMemoryInRuns);
@@ -67,7 +69,7 @@ export function useMemoryReview(
   const [origin, select] = useState("");
   const [since, from] = useState("");
   const [until, to] = useState("");
-  const [order, sort] = useState("Default");
+  const [order, sort] = useState("Newest");
   const [more, setMore] = useState({ key: "", count: 60 });
   const deferred = useDeferredValue(search);
   const term = macDesktop ? deferred : search;
@@ -108,11 +110,12 @@ export function useMemoryReview(
           (view === "90+ days" && stats.old.has(r.id)) ||
           (view === "From chat" && r.sourceRef?.threadId)),
     );
-    if (order !== "Default")
-      out.sort(
-        (a, b) =>
-          (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * (order === "Oldest" ? 1 : -1),
-      );
+    // Pinned records come first. Inside each group the date decides.
+    out.sort(
+      (a, b) =>
+        Number(pins.ids.has(b.id)) - Number(pins.ids.has(a.id)) ||
+        (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * (order === "Oldest" ? 1 : -1),
+    );
     return out;
   }, [filter, term, origin, since, until, view, pins.ids, rows, order, stats]);
   const key = JSON.stringify([term, filter, view, origin, since, until, order]);
@@ -124,10 +127,20 @@ export function useMemoryReview(
     select("");
     from("");
     to("");
-    sort("Default");
+    sort("Newest");
   };
+  const applied = [
+    view !== "All" && view,
+    origin,
+    (since || until) && `${since || "Start"} – ${until || "Today"}`,
+    order !== "Newest" && "Oldest first",
+  ].filter(Boolean);
   const tools = macDesktop && (
-    <div className="space-y-2 text-xs">
+    <details className="text-xs">
+      <summary className="cursor-pointer text-muted-foreground">
+        Sort and filter{applied.length ? " · " + applied.join(" · ") : ""}
+      </summary>
+      <div className="mt-2 space-y-2">
       <div className="bt-choice">
         {["All", "Pinned", "Duplicate text", "90+ days", "From chat"].map((v) => (
           <button type="button" aria-pressed={view === v} key={v} onClick={() => choose(v)}>
@@ -149,7 +162,7 @@ export function useMemoryReview(
           ))}
         </select>
         <select value={order} onChange={(e) => sort(e.target.value)} aria-label="Fact order">
-          {["Default", "Newest", "Oldest"].map((o) => (
+          {["Newest", "Oldest"].map((o) => (
             <option key={o}>{o}</option>
           ))}
         </select>
@@ -176,28 +189,30 @@ export function useMemoryReview(
       </details>
       {view === "Duplicate text" && (
         <p>
-          Same wording after normalizing spaces. Compare sources before using Manage to forget a
+          Same wording after normalizing spaces. Compare sources before you forget a
           copy.
         </p>
       )}
       {pins.session && <p>Pins are temporary on this device.</p>}
-      <RecallPreview rows={rows} />
-    </div>
+      </div>
+    </details>
   );
   function actions(row: MemoryFact) {
     const other = stats.duplicates.get(row.id);
     return macDesktop ? (
-      <div className="flex flex-wrap items-center gap-1 text-xs">
-        <button
-          type="button"
-          className="bt-action"
+      <>
+        {other && <Inspect area="memory" id={row.id} second={other} />}
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label="Pin"
+          title={pins.ids.has(row.id) ? "Unpin" : "Pin"}
           aria-pressed={pins.ids.has(row.id)}
           onClick={() => pins.toggle(row.id)}
         >
-          {pins.ids.has(row.id) ? "Unpin" : "Pin"}
-        </button>
-        {other && <Inspect area="memory" id={row.id} second={other} />}
-      </div>
+          {pins.ids.has(row.id) ? <PinOffIcon aria-hidden /> : <PinIcon aria-hidden />}
+        </Button>
+      </>
     ) : null;
   }
   const next = (length: number) =>

@@ -90,7 +90,7 @@ export function useDecisionNavigation() {
     kind === "improvements"
       ? navigate({ to: "/orbit/work", search: { tab: "inbox" }, hash: "improvement-review" })
       : kind === "goals"
-      ? navigate({ to: "/orbit/work", search: { tab: "board", view: "goals" } })
+      ? navigate({ to: "/orbit/work", search: macDesktop ? { tab: "inbox" } : { tab: "board", view: "goals" } })
       : kind === "memory"
       ? navigate({ to: "/orbit/memory", search: { tab: "facts" } })
       : kind === "skills"

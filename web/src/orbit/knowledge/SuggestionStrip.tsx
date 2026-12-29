@@ -10,6 +10,9 @@ import { SuggestionOrigin } from "./SuggestionOrigin";
 import type { MemorySuggestion } from "../api";
 import { Button } from "../../components/ui/button";
 
+/** A long queue must not push the saved facts out of sight. */
+const SHORT_QUEUE = 3;
+
 /** Facts Orbit would like to keep. Accept or deny. Each answer can be undone from the toast. */
 export function SuggestionStrip({
   suggestions,
@@ -25,6 +28,8 @@ export function SuggestionStrip({
   readonly onDeny: (suggestion: MemorySuggestion) => Promise<boolean | undefined>;
 }) {
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? suggestions : suggestions.slice(0, SHORT_QUEUE);
   const review = suggestions.find((suggestion) => suggestion.id === reviewId);
   useVoiceActions(
     !macDesktop || review
@@ -52,7 +57,7 @@ export function SuggestionStrip({
         {suggestions.length === 1 ? "this fact" : `these ${suggestions.length} facts`}
       </p>
       <ul className="divide-y divide-[var(--orbit-border-subtle)]">
-        {suggestions.map((suggestion) => (
+        {shown.map((suggestion) => (
           <li
             key={suggestion.id}
             className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5"
@@ -77,6 +82,16 @@ export function SuggestionStrip({
           </li>
         ))}
       </ul>
+      {suggestions.length > SHORT_QUEUE && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          className="w-full cursor-pointer border-t border-[var(--orbit-border-subtle)] px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground"
+          onClick={() => setShowAll(!showAll)}
+        >
+          {showAll ? "Show fewer" : `Show ${suggestions.length - SHORT_QUEUE} more`}
+        </button>
+      )}
       {review && (
         <Modal title="Review memory suggestion" variant="drawer" onClose={() => setReviewId(null)}>
           <div className="space-y-4">
