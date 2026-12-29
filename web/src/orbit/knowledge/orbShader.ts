@@ -31,7 +31,7 @@ export const originalOrbShader = `precision highp float;
          float r = length(plane) / 2.08;
          float hue = smoothstep(-0.65, 0.65, vUv.x - vUv.y * 0.38);
          vec3 glow = mix(vec3(0.025,0.69,0.99),vec3(0.44,0.32,1.0),hue);
-         float haze = 0.27 * exp(-abs(r - 0.92) * 6.0) * (1.0 - smoothstep(1.07, 1.31, r));
+         float haze = 0.27 * smoothstep(0.0, 0.4, uInk) * exp(-abs(r - 0.92) * 6.0) * (1.0 - smoothstep(1.07, 1.31, r));
          gl_FragColor = vec4(glow * haze, haze);
 
          // Intersect the perspective ray with a smaller sphere inside the particle shell.

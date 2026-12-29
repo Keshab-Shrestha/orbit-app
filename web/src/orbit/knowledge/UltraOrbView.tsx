@@ -12,6 +12,7 @@ import type { GraphKind, GraphModel, GraphNode } from "./brainModel";
 import { KIND_LABEL } from "./brainModel";
 import type { FolderDot } from "./folderGroups";
 import { placeLabels } from "./mapForces";
+import { clusterPlaces, clusterRadius, drawClusterLines, drawStarClusters, FRONT, restLines, starClusters } from "./starClusters";
 
 export interface UltraOrbViewProps {
   readonly studioVariant?: "original"|"quiet";
@@ -27,6 +28,8 @@ export interface UltraOrbViewProps {
   readonly ragHits?: ReadonlyArray<RagHit>;
   /** Dots that stand for a folder. */
   readonly folders?: ReadonlyMap<string, FolderDot>;
+  /** The open note, when the orb shows only this note and its links. */
+  readonly center?: string | null;
 }
 
 const KIND_RGB_DARK: Record<GraphKind, [number, number, number]> = {
@@ -94,7 +97,7 @@ function programLocations(gl: WebGLRenderingContext, program: WebGLProgram, unif
 
 /** An orb with more lines draws only the lines of the note under the pointer or the open note. */
 const QUIET_LINES = 60;
-/** An orb with this many dots or fewer shows the names on its near side. */
+/** An orb with this many dots or fewer shows named star clusters. */
 const NAMED_DOTS = 200;
 /** Above this count the overlay stops drawing details for every note. */
 const DENSE_NODES = 350;
@@ -102,6 +105,8 @@ const DENSE_NODES = 350;
 const CAMERA_EASE = 0.09;
 const CAMERA_REST = 0.0005;
 const PICK_RADIUS = 18;
+/** The strength of the core and the shell behind the notes. A calm background keeps the notes easy to read. */
+const CALM = { core: 0.13, shell: 0.1 };
 
 function perspectiveMatrix(fovRad: number, aspect: number, near: number, far: number): Float32Array {
   const f = 1 / Math.tan(fovRad / 2);
@@ -166,6 +171,7 @@ export function UltraOrbView({
   panelOpen = false,
   ragHits = [],
   folders,
+  center = null,
 }: UltraOrbViewProps) {
   const orbShader=studioVariant==="quiet"?quietOrbShader:originalOrbShader;
   const ready=useRef(onFirstFrame);
@@ -246,8 +252,13 @@ export function UltraOrbView({
     onSelectRef.current = onSelect;
   });
 
+  const clusters = useMemo(
+    () => macDesktop && model.nodes.length <= NAMED_DOTS
+      ? new Map(starClusters(model, folders, center).map((cluster) => [cluster.id, cluster])) : null,
+    [model, folders, center],
+  );
   const nodePositions3D = useMemo(() => {
-    if(macDesktop)return landmarks(model);
+    if(macDesktop)return model.nodes.length <= NAMED_DOTS ? clusterPlaces(model, center) : landmarks(model);
     const map = new Map<string, [number, number, number]>();
     const count = Math.max(1, visibleNodes.length);
     visibleNodes.forEach((node, idx) => {
@@ -258,7 +269,10 @@ export function UltraOrbView({
       map.set(node.id, [Math.cos(golden) * radY * r, y * r, Math.sin(golden) * radY * r]);
     });
     return map;
-  }, [visibleNodes,model]);
+  }, [visibleNodes,model,center]);
+  useEffect(() => {
+    if (center !== null) Object.assign(camRef.current, { targetTheta: FRONT.theta, targetPhi: FRONT.phi });
+  }, [center]);
 
   /** Finds the note under a point of the canvas. The render loop does not project notes that nobody points at. */
   const pickRef = useRef<(x: number, y: number) => GraphNode | null>(() => null);
@@ -416,12 +430,13 @@ export function UltraOrbView({
     const moving = orbiters.current?.getContext("2d");
     const crowded = visibleNodes.length > DENSE_NODES;
     const quiet = !!ink && visibleEdges.length > QUIET_LINES;
+    const rest = clusters ? restLines(visibleEdges, nodePositions3D) : [];
     const edgeDataList: number[] = [];
     const [er, eg, eb, ea]: [number, number, number, number] = isDark
       ? [0.45, 0.84, 0.98, 0.45]
       : [0.04, 0.4, 0.58, 0.52];
     for (const edge of visibleEdges) {
-      if (quiet || (edge.topic && ink)) continue;
+      if (clusters || quiet || (edge.topic && ink)) continue;
       const a = nodePositions3D.get(edge.from);
       const b = nodePositions3D.get(edge.to);
       if (a && b) {
@@ -533,7 +548,7 @@ export function UltraOrbView({
       bindProgram(gl, haloProg);
       gl.uniformMatrix4fv(halo.u.uProj!, false, proj);
       gl.uniformMatrix4fv(halo.u.uView!, false, view);
-      gl.uniform1f(halo.u.uInk!, visibleNodes.length ? 0.48 : 0.95);
+      gl.uniform1f(halo.u.uInk!, !visibleNodes.length ? 0.95 : macDesktop ? CALM.core : 0.48);
       gl.uniform1f(halo.u.uDist!, distance);
       gl.uniform1f(halo.u.uDark!, uDarkVal);
       gl.uniform1f(halo.u.uTime!, t);
@@ -573,7 +588,7 @@ export function UltraOrbView({
       gl.uniformMatrix4fv(shell.u.uProj!, false, proj);
       gl.uniformMatrix4fv(shell.u.uView!, false, view);
       gl.uniform1f(shell.u.uTime!, t);
-      gl.uniform1f(shell.u.uStrength!, visibleNodes.length ? 0.31 : 0.55);
+      gl.uniform1f(shell.u.uStrength!, !visibleNodes.length ? 0.55 : macDesktop ? CALM.shell : 0.31);
       gl.uniform1f(shell.u.uDpr!, dpr);
       gl.uniform1f(shell.u.uDark!, uDarkVal);
       const pSeedLoc = shell.a.aSeed!;
@@ -596,14 +611,20 @@ export function UltraOrbView({
         if (depth <= 0.1) return null;
         const vx = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
         const vy = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
-        return { near: view[2]! * x + view[6]! * y + view[10]! * z > 0, sx: ((proj[0]! * vx) / depth * 0.5 + 0.5) * w, sy: (0.5 - (proj[5]! * vy) / depth * 0.5) * h };
+        return { front: (view[2]! * x + view[6]! * y + view[10]! * z) / (Math.hypot(x, y, z) || 1), near: view[2]! * x + view[6]! * y + view[10]! * z > 0, sx: ((proj[0]! * vx) / depth * 0.5 + 0.5) * w, sy: (0.5 - (proj[5]! * vy) / depth * 0.5) * h };
       };
       pickRef.current = (x, y) => {
         let best: GraphNode | null = null;
-        let nearestDistance = PICK_RADIUS;
+        let nearestDistance = clusters ? Infinity : PICK_RADIUS;
         for (const node of visibleNodes) {
           const point = project(node);
-          const distance = point ? Math.hypot(point.sx - x, point.sy - y) : Infinity;
+          let distance = point ? Math.hypot(point.sx - x, point.sy - y) : Infinity;
+          const cluster = point && clusters?.get(node.id);
+          if (cluster) {
+            if (distance > Math.max(PICK_RADIUS, clusterRadius(cluster, point))) continue;
+            // A cluster at the back never takes a click from one in front of it.
+            if (!point.near) distance += w + h;
+          }
           if (distance >= nearestDistance) continue;
           nearestDistance = distance;
           best = node;
@@ -653,7 +674,7 @@ export function UltraOrbView({
       if (ink && changed) {
         const rings = begin(ink);
         const accent = isDark ? "#c1b5ff" : "#6946b7";
-        const points = new Map<string, { sx: number; sy: number; near: boolean }>();
+        const points = new Map<string, { sx: number; sy: number; near: boolean; front: number }>();
         const drawn = !crowded ? visibleNodes
           : active ? visibleNodes.filter(({ id }) => id === active || neighbors.get(active)?.has(id)) : [];
         for (const node of drawn) {
@@ -679,7 +700,8 @@ export function UltraOrbView({
             ink.restore();
           }
         }
-        for (const edge of quiet && !active ? [] : visibleEdges) {
+        if (clusters) drawClusterLines(ink, { rest, all: visibleEdges }, points, { dark: isDark, active });
+        else for (const edge of quiet && !active ? [] : visibleEdges) {
           const lit = edge.from === active || edge.to === active;
           if (!lit && !edge.topic) continue;
           const a = points.get(edge.from), b = points.get(edge.to);
@@ -697,7 +719,7 @@ export function UltraOrbView({
         }
         ink.globalAlpha = 1;
         ink.setLineDash([]);
-        if (active) {
+        if (active && !clusters) {
           for (const id of [active, ...(neighbors.get(active) ?? [])]) {
             const point = points.get(id);
             if (!point) continue;
@@ -708,7 +730,10 @@ export function UltraOrbView({
             ink.stroke();
           }
         }
-        if (macDesktop && (visibleNodes.length <= NAMED_DOTS || active)) {
+        if (clusters) {
+          const lit = new Set([...(active ? neighbors.get(active) ?? [] : []), ...rag.keys()]);
+          drawStarClusters(ink, [...clusters.values()], points, { dark: isDark, active, lit });
+        } else if (macDesktop && active) {
           ink.font = "500 11px -apple-system, BlinkMacSystemFont, sans-serif";
           ink.textAlign = "center";
           ink.textBaseline = "top";
@@ -742,7 +767,7 @@ export function UltraOrbView({
       const nPosLoc = marks.a.aPos!;
       const nColLoc = marks.a.aColor!;
       const nSizeLoc = marks.a.aSize!;
-      if (nPosLoc >= 0 && nColLoc >= 0 && nSizeLoc >= 0) {
+      if (!clusters && nPosLoc >= 0 && nColLoc >= 0 && nSizeLoc >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, nodeBuf);
         gl.enableVertexAttribArray(nPosLoc);
         gl.vertexAttribPointer(nPosLoc, 3, gl.FLOAT, false, 32, 0);
@@ -791,7 +816,7 @@ export function UltraOrbView({
       gl.deleteProgram(pointProg);
       gl.deleteProgram(nodeProg);
     };
-  }, [visibleNodes, visibleEdges, nodePositions3D, isDark, orbShader, folders]);
+  }, [visibleNodes, visibleEdges, nodePositions3D, isDark, orbShader, folders, clusters]);
 
   useEffect(() => {
     if (!focus) return;
@@ -868,8 +893,8 @@ export function UltraOrbView({
         <span className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
           {model.nodes.length ? `Drag to rotate · Scroll to zoom · ${folders?.size ? "Click a folder to open it" : "Click a note to read it"}` : "Add a note or import a file to start your map."}
         </span>
-        {visibleEdges.some(e=>e.topic && !e.similarity) && <span className="flex items-center gap-1 text-xs text-violet-700 dark:text-violet-300"><span className="w-5 border-t-2 border-dashed"/>Shared topic</span>}
-        {visibleEdges.some(e=>e.similarity) && <span className="flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300"><span className="w-5 border-t-2 border-dashed"/>Similar meaning</span>}
+        {visibleEdges.some(e=>e.topic && !e.similarity) && <span className="flex items-center gap-1 text-xs text-violet-700 dark:text-violet-300"><span className={`w-5 border-t-2 ${clusters ? "" : "border-dashed"}`}/>Shared topic</span>}
+        {visibleEdges.some(e=>e.similarity) && <span className="flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300"><span className={`w-5 border-t-2 ${clusters ? "" : "border-dashed"}`}/>Similar meaning</span>}
         {ragHits.length > 0 ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[length:var(--orbit-text-caption)] font-medium text-sky-700 backdrop-blur-md dark:text-sky-300">
             <Sparkles className="size-3" />
@@ -881,7 +906,7 @@ export function UltraOrbView({
       {hoverInfo ? (
         <div className="pointer-events-none absolute bottom-14 left-3 rounded-[var(--orbit-radius-sm)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] px-2.5 py-1 text-[length:var(--orbit-text-caption)] backdrop-blur-md">
           <span className="font-medium text-[var(--orbit-fg)]">{folders?.get(hoverInfo.id)?.name ?? hoverInfo.title}</span>
-          <span className="ml-2 text-[var(--orbit-fg-3)]">{folders?.has(hoverInfo.id) ? "Folder" : KIND_LABEL[hoverInfo.kind]}</span>
+          <span className="ml-2 text-[var(--orbit-fg-3)]">{folders?.has(hoverInfo.id) ? `Folder · ${folders.get(hoverInfo.id)!.count} notes` : KIND_LABEL[hoverInfo.kind]}</span>
         </div>
       ) : null}
 
@@ -909,8 +934,8 @@ export function UltraOrbView({
         <IconButton
           label="Reset orb view"
           onClick={() => {
-            camRef.current.targetTheta = 0.4;
-            camRef.current.targetPhi = 0.14;
+            camRef.current.targetTheta = FRONT.theta;
+            camRef.current.targetPhi = FRONT.phi;
             naturalSize();
           }}
         >

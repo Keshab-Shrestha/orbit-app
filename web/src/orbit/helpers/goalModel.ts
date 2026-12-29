@@ -1,4 +1,4 @@
-import { supervisionHold } from "@orbit/shared/goalProgress";
+import { botRetrying, supervisionHold } from "@orbit/shared/goalProgress";
 import type { Goal, GoalPortion, GoalStatus } from "@orbit/contracts";
 
 import type { Task } from "../api";
@@ -38,7 +38,7 @@ export function pendingGoalStatus(goal?: Goal | null) {
       return {label:"Review pilot",tone:"warn" as const};
     if(supervisionHold(goal,Date.now()))return {label:"Review limits",tone:"warn" as const};
   }
-  const unfinished = goal.portions.filter(part => part.dispatchState === "needs_attention");
+  const unfinished = goal.portions.filter(part => part.dispatchState === "needs_attention" && !botRetrying(part));
   if (unfinished.length) return { label: stopSummary(unfinished), tone: "warn" as const };
   return goal.portions.some(part => part.dispatchState !== undefined && part.dispatchState !== "completed")
     ? { label: "Team in progress", tone: "live" as const }
@@ -73,7 +73,7 @@ export function portionState(portion: GoalPortion, tasks: ReadonlyArray<Task>): 
     case "queued": return { tone: "idle", label: "Queued" };
     case "running": return { tone: "live", label: "Running" };
     case "completed": return { tone: "success", label: "Result returned" };
-    case "needs_attention": return { tone: "warn", label: stopLabel(portion.dispatchError) };
+    case "needs_attention": return botRetrying(portion) ? { tone: "live", label: "Retrying" } : { tone: "warn", label: stopLabel(portion.dispatchError) };
   }
   if (portion.startedTaskId === null) return { tone: "idle", label: "Not started" };
   if (portion.startedTaskId === RESERVED_PORTION) return { tone: "live", label: "Starting" };

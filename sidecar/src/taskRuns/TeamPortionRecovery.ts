@@ -1,7 +1,7 @@
 import { desktopRouting } from "../agents/SpecialistRouting.ts";
 import * as Clock from "effect/Clock";
 import { ProviderRegistry } from "../provider/ProviderRegistry.ts";
-import { ProviderInstanceId, MessageId, type TaskRun } from "@orbit/contracts";
+import { ProviderInstanceId, MessageId, type RunId, type TaskRun } from "@orbit/contracts";
 import { randomUuidV4 } from "@orbit/provider-core/server/randomUuid";
 import { derive } from "@orbit/provider-core/server/IdAllocator";
 import * as Effect from "effect/Effect";
@@ -49,22 +49,8 @@ const needsAttention = (reason: string, lastStep?: string | null): RecoveryOutco
   reason: lastStep ? `${reason} Last completed step: ${lastStep.replace(/\s+/g, " ").trim().slice(0, 160)}` : reason,
 });
 
-/** Called for an assignment in an active goal. The task's turn history, never the age of the last update, drives recovery. */
-export const recoverTeamPortion = Effect.fn("TeamPortionRecovery.recover")(function* (input: {
-  readonly run: TaskRun;
-  readonly agentId: string;
-  readonly title: string;
-  readonly instructions?: string | undefined;
-  readonly stillEligible?: Effect.Effect<boolean>;
-}) {
-  const { run } = input;
-  const history = run.history;
-  if (!history) return { status: "unchanged" } as const;
-  if (!history.available) return needsAttention("The assignment chat is unavailable. Choose how to continue.");
-  const source = history.runtimeId;
-  if (!source || !history.status || !["interrupted", "cancelled", "failed"].includes(history.status)) {
-    return { status: "unchanged" } as const;
-  }
+/** What the saved timeline proves about a run that ended early. */
+export const readRunEnd = Effect.fn("TeamPortionRecovery.readRunEnd")(function* (run: TaskRun, source: RunId) {
   const sql = yield* SqlClient.SqlClient;
   const restartSignal = derive.runSignalTurnItem({ runId: source, signal: "server-recovery" });
   const [evidence] = yield* sql<{
@@ -108,6 +94,27 @@ export const recoverTeamPortion = Effect.fn("TeamPortionRecovery.recover")(funct
             AND coalesce(json_extract(payload_json, '$.outputIndicatesFailure'), 0) = 0))))
         ORDER BY updated_at DESC, ordinal DESC LIMIT 1) AS last_step
   `;
+  return evidence;
+});
+
+/** Called for an assignment in an active goal. The task's turn history, never the age of the last update, drives recovery. */
+export const recoverTeamPortion = Effect.fn("TeamPortionRecovery.recover")(function* (input: {
+  readonly run: TaskRun;
+  readonly agentId: string;
+  readonly title: string;
+  readonly instructions?: string | undefined;
+  readonly stillEligible?: Effect.Effect<boolean>;
+}) {
+  const { run } = input;
+  const history = run.history;
+  if (!history) return { status: "unchanged" } as const;
+  if (!history.available) return needsAttention("The assignment chat is unavailable. Choose how to continue.");
+  const source = history.runtimeId;
+  if (!source || !history.status || !["interrupted", "cancelled", "failed"].includes(history.status)) {
+    return { status: "unchanged" } as const;
+  }
+  const sql = yield* SqlClient.SqlClient;
+  const evidence = yield* readRunEnd(run, source);
   if (!evidence) return needsAttention("Orbit could not verify how this assignment ended.");
   if (evidence.stopped) return { status: "stopped" } as const;
   if (evidence.restart_status === "pending" || evidence.restart_status === "running") {

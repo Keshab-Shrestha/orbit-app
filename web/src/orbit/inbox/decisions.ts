@@ -1,3 +1,4 @@
+import { botRetrying } from "@orbit/shared/goalProgress";
 import { useMemo, useSyncExternalStore } from "react";
 import type { Goal, ThreadId, TaskRun, EnvironmentId } from "@orbit/contracts";
 import type { OperationSummary } from "@orbit/shared/operation";
@@ -194,6 +195,7 @@ export function useDecisions(
         const p = g.portions.filter(
           (p) =>
             p.dispatchState === "needs_attention" &&
+            !botRetrying(p) &&
             !p.execution?.paused &&
             !requested.has(p.startedTaskId ?? ""),
         );
@@ -318,13 +320,14 @@ export function useDecisions(
 }
 export function isRecovering(p: Goal["portions"][number]) {
   return (
-    !p.execution?.paused &&
+    botRetrying(p) ||
+    (!p.execution?.paused &&
     (p.dispatchState === "queued" || p.dispatchState === "running") &&
     !!(
       p.previousAssignments?.length ||
       p.execution?.resumed ||
       p.execution?.correction ||
       (p.checkAfter && p.dispatchError)
-    )
+    ))
   );
 }

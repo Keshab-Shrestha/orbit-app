@@ -1,4 +1,4 @@
-import { decisionTextFor, goalProgress } from "@orbit/shared/goalProgress";
+import { botRetrying, decisionTextFor, goalProgress } from "@orbit/shared/goalProgress";
 import { processPriority } from "./processPriority";
 import type { Goal, OrchestrationV2Subagent, TaskRun, ThreadId } from "@orbit/contracts";
 import * as DateTime from "effect/DateTime";
@@ -93,7 +93,9 @@ export function teamAssignments(
     const offline = state === "running" && part.dispatchError?.startsWith("Waiting for the original provider");
     if (offline) status = "Waiting for provider";
     if (state === "completed") status = "Result returned";
-    if (state === "needs_attention" || (state === "running" && view.label === "Needs you")) status = "Needs you";
+    const retrying = botRetrying(part);
+    if (retrying) status = "Retrying";
+    else if (state === "needs_attention" || (state === "running" && view.label === "Needs you")) status = "Needs you";
     if ((part.execution?.paused || goal?.status === "stopped") && state !== "completed") status = "Stopped";
     const native = child?.origin === "provider_native" || Boolean(shell && isProviderNativeSubagentThread(shell.source));
     const source = part.sourceAgentId && part.sourceAgentId !== part.agentId
@@ -119,7 +121,7 @@ export function teamAssignments(
       resolution: part.execution && state==="needs_attention" ? decisionTextFor(part) : undefined,
       description: part.dispatchError ?? part.instructions, status, color: colors[index]!,
       decision: shell?.hasPendingApprovals ? "approval" : shell?.hasPendingUserInput ? "answer"
-        : state === "needs_attention" && !part.execution?.paused ? "recovery" : undefined,
+        : state === "needs_attention" && !retrying && !part.execution?.paused ? "recovery" : undefined,
       stop: state === "needs_attention" && status === "Needs you" && !shell?.hasPendingApprovals && !shell?.hasPendingUserInput
         ? stopLabel(part.dispatchError) : undefined,
       runtimeId: run?.history?.runtimeId ?? shell?.latestRun?.runId,

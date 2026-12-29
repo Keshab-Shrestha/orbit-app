@@ -2,11 +2,17 @@ import { admission, reserveEstimate } from "./spending.ts";
 import * as DateTime from "effect/DateTime";
 import type { Goal, GoalPortion } from "@orbit/contracts";
 
+/** Starts the reason of a stopped part while its project bot waits to try again. */
+export const PROJECT_BOT_RETRY = "Project bot will try again.";
+export const botRetrying = (p: GoalPortion) =>
+  p.dispatchState === "needs_attention" && !p.execution?.paused && !!p.dispatchError?.startsWith(PROJECT_BOT_RETRY);
+
 export function recoveryGroup(p: GoalPortion) {
   const reason = p.dispatchError ?? "";
   if (
     p.dispatchState !== "needs_attention" ||
     p.execution?.paused ||
+    botRetrying(p) ||
     /uncertain|may have taken effect|prior action|receipt|permission|approval|stopped|external action|interrupt|quota|limit reached|denied|refused access|sign in|requested access/i.test(
       reason,
     )

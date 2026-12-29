@@ -51,6 +51,7 @@ import { recoverTeamPortion } from "../taskRuns/TeamPortionRecovery.ts";
 import * as TaskRuns from "../taskRuns/TaskRunService.ts";
 import * as Goals from "./GoalService.ts";
 import {reviewBlock,reviewPassed} from "./GoalPortions.ts";
+import { projectBot } from "./ProjectBot.ts";
 
 const MAX_RESULT_LENGTH = 4000;
 
@@ -92,6 +93,11 @@ const deliver = Effect.fn("GoalScheduler.deliver")(function* (goal: Goal, assign
   const pending = current?.portions.find((part) => part.assignmentId === assignment.assignmentId);
   if (!current || current.status !== "approved" || !pending || pending.notified ||
       pending.dispatchState !== assignment.dispatchState || pending.lastRunId !== assignment.lastRunId) return;
+  if (desktopRouting && assignment.dispatchState === "needs_attention") {
+    const bot = yield* projectBot(current, pending);
+    if (bot === "working") return;
+    if (bot !== null) assignment = { ...assignment, dispatchError: bot };
+  }
   const complete = current.portions.every((part) => part.dispatchState === "completed");
   if (complete && current.portions.some(p=>p.execution?.audit && p.outputs?.length)) {
     const changed = yield* recheck(current,yield* TaskRuns.TaskRunService);
@@ -646,11 +652,15 @@ export const sweep = Effect.fn("GoalScheduler.sweep")(function* (sendCommand?: t
         // manager must not freeze a recovered assignment or get stale requests.
         if (current.dispatchState === "needs_attention") {
           yield* checkRun(fresh, current);
-          if (current.notified) return;
           const latest = yield* goals.get(goal.goalTaskId);
           const pending = latest?.portions.find((part) => part.assignmentId === current.assignmentId);
-          if (latest?.status === "approved" && pending?.dispatchState === "needs_attention" &&
-              !pending.notified && pending.lastRunId === current.lastRunId) yield* deliver(latest, pending);
+          if (latest?.status !== "approved" || pending?.dispatchState !== "needs_attention" ||
+              pending.lastRunId !== current.lastRunId) return;
+          if (!pending.notified) return yield* deliver(latest, pending);
+          // The manager already knows. A project bot that starts later still helps.
+          const bot = desktopRouting ? yield* projectBot(latest, pending) : null;
+          if (bot !== null && bot !== "working" && bot !== pending.dispatchError)
+            yield* goals.updateAssignment(goal.goalTaskId, { ...pending, dispatchError: bot });
         } else if (current.dispatchState === "completed") {
           if (!current.notified) yield* deliver(fresh, current);
         } else if (current.dispatchState === "running") {

@@ -1,4 +1,4 @@
-import { decisionTextFor, recoveryGroup, incidentTitle } from "@orbit/shared/goalProgress";
+import { botRetrying, decisionTextFor, recoveryGroup, incidentTitle } from "@orbit/shared/goalProgress";
 import type { EnvironmentId, Goal, TaskRun } from "@orbit/contracts";
 import type { HomeAttentionItem } from "./homeAttention";
 import { managedFailures, type ExtraAttention } from "../inbox/inboxModel";
@@ -25,7 +25,7 @@ export function includeRecovery(
     if (goal.status !== "approved") continue;
     const related = new Map<string, HomeAttentionItem[]>();
     for (const [index, part] of goal.portions.entries()) {
-      if (part.dispatchState !== "needs_attention" || part.execution?.paused) continue;
+      if (part.dispatchState !== "needs_attention" || part.execution?.paused || botRetrying(part)) continue;
       const run = part.startedTaskId ? byTask.get(part.startedTaskId) : undefined;
       const id = part.startedTaskId ?? part.assignmentId ?? goal.goalTaskId + "-" + index;
       const existing = rest.findIndex(

@@ -35,6 +35,8 @@ export interface MemoryScope {
   /** The dots and lines to draw. */
   readonly model: GraphModel;
   readonly folders: ReadonlyMap<string, FolderDot>;
+  /** The open note, when the views show only this note and its links. */
+  readonly center: string | null;
   readonly hits: ReadonlyArray<RagHit>;
   /** Null when the library is small or the owner turned folders off. */
   readonly groups: FolderGroups | null;
@@ -160,6 +162,7 @@ export function useMemoryScope({
       key: isAlone ? `note:${selectedId}` : (inner ?? "all"),
       model: { nodes: dots, edges: mergeLines(model.edges, dotOf), byId },
       folders: folders.size ? folders : NO_FOLDERS,
+      center: isAlone ? selectedId : null,
       dotOf,
     };
   }, [model, nodes, groups, selectedId]);
@@ -173,6 +176,7 @@ export function useMemoryScope({
     key: shown.key,
     model: shown.model,
     folders: shown.folders,
+    center: shown.center,
     hits,
     groups,
     trail: groups ? [...groups.opened.keys()].map((id) => groups.folders.get(id)!) : [],

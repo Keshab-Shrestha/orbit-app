@@ -1,6 +1,7 @@
 import { companionRoute } from "../assistance/Companion.ts";
 import {workflowPilotRoute} from "../workflows/WorkflowPilotRoute.ts";
 import { botRoute } from "../workflows/BotRoute.ts";
+import { projectBotRoute } from "../goals/ProjectBot.ts";
 import {operationRoute} from "../workflows/OperationRoute.ts";
 import { workflowInsightsRoute } from "../workflows/WorkflowInsights.ts";
 import { githubCalendarRoute } from "../background/GitHubCalendar.ts";
@@ -482,5 +483,5 @@ export const layer = Layer.mergeAll(
   askRoute,
   researchRoute,
   localEmbeddingsRoute,
-  companionRoute, botRoute, operationRoute, workflowInsightsRoute, workflowPilotRoute, githubCalendarRoute, watchRoute, personalBriefingRoute, learningRoute, intelligenceRoute, projectIssuesRoute, macResourcesRoute, journalRoute, routingRoute, evaluationRoute, continuityRoute, recallRoute, checkpointRoute, historyRoute, styleRoute, lessonRoute,
+  companionRoute, botRoute, projectBotRoute, operationRoute, workflowInsightsRoute, workflowPilotRoute, githubCalendarRoute, watchRoute, personalBriefingRoute, learningRoute, intelligenceRoute, projectIssuesRoute, macResourcesRoute, journalRoute, routingRoute, evaluationRoute, continuityRoute, recallRoute, checkpointRoute, historyRoute, styleRoute, lessonRoute,
 ).pipe(Layer.provide(FetchHttpClient.layer));

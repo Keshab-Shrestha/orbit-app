@@ -961,6 +961,7 @@ export function MemoryGraphTab({
       >
         {scope && <MemoryFolders model={model} scope={scope} selectedId={selectedId} onSelect={(id) => select(id, true)}>
           {orb ? <UltraOrbView panelOpen={macDesktop && !!panel} model={scope.model} folders={scope.folders}
+            center={scope.center}
             hiddenKinds={NO_KINDS} selectedId={selectedId} onSelect={selectDot} focus={focus}
             ragHits={scope.hits} onUnavailable={() => chooseView(false)} /> : <MemoryMap
             model={scope.model}
