@@ -1,3 +1,4 @@
+import { sourceChunks } from "../knowledge/importChunks";
 import {Inspect} from "../ui/ReviewPanel";
 import {trackImport} from "../setup/operations";
 import {VoiceConfirmation} from "../voice/confirmation";
@@ -175,7 +176,8 @@ export function MemoryGraphTab({
 
   useEffect(() => {
     const q = search.trim();
-    if(macDesktop){setRagResult(null);setQaAnswer(null);setPreview(false);}
+    setRagResult(null);
+    if(macDesktop){setQaAnswer(null);setPreview(false);}
     if (q.length < 2) {
       setRagResult(null);
       setQaAnswer(null);
@@ -272,36 +274,32 @@ export function MemoryGraphTab({
     const job = macDesktop ? trackImport("Import files", files.length, vision ? "Vision · "+vision : cloudEmbeddings ? "Cloud embeddings" : "Local · this Mac") : null;
     currentImport.current = job;
     setImportBusy(true);
-    let imported = 0;
-    try {
-      for (const [index,file] of Array.from(files).entries()) {
-        if(job?.stopping) break;
-        job?.progress(index+1);
+    let imported = 0, failed = 0, unindexed = 0;
+    for (const [index,file] of Array.from(files).entries()) {
+      if (job?.stopping) break;
+      job?.progress(index+1);
+      try {
         const extracted = await extractStudyFileContent(file,macDesktop,vision);
-        if(job?.stopping) break;
-        const saved = await api.brain.saveNote({ title: extracted.title, body: extracted.body, origin:file.name });
-        imported++;
-        if(job?.stopping) break;
-        const emb = await embedTexts([`${extracted.title}\n${extracted.body.slice(0, 3200)}`], {
-          cloud: cloudEmbeddings,
-        });
-        if(job?.stopping) break;
-        if (emb.available && emb.vectors[0]?.length) {
-          await api.brain.ragEmbed([
-            {
-              nodeId: saved.id,
-              model: emb.model,
-              vector: emb.vectors[0],
-              tokenCount: emb.totalTokens,
-            },
-          ]);
+        const chunks = extracted.body.length > 40000 || extracted.title.length > 180
+          ? sourceChunks(file.name, extracted.title, extracted.body)
+          : [{ title: extracted.title, body: extracted.body, origin: file.name }];
+        for (const chunk of chunks) {
+          if (job?.stopping) break;
+          const saved = await api.brain.saveNote(chunk);
+          imported++;
+          if (job?.stopping) break;
+          try {
+            const emb = await embedTexts([`${chunk.title}\n${chunk.body.slice(0, 3200)}`], {cloud: cloudEmbeddings});
+            if (job?.stopping) break;
+            if (emb.available && emb.vectors[0]?.length) {
+              await api.brain.ragEmbed([{nodeId: saved.id, model: emb.model, vector: emb.vectors[0], tokenCount: emb.totalTokens}]);
+            } else unindexed++;
+          } catch { unindexed++; }
         }
-      }
-      show({ text: job?.finish(imported,0) ?? `Imported & indexed ${imported} study ${imported === 1 ? "file" : "files"}.` });
-    } catch (err) {
-      job?.finish(imported,1);
-      show({ text: err instanceof Error ? err.message : "File import failed.", tone: "error" });
+      } catch { failed++; }
     }
+    const summary = job?.finish(imported,failed) ?? `${imported} notes saved. ${failed} files incomplete.`;
+    show({ text: summary + (unindexed ? ` ${unindexed} saved without an index.` : ""), ...(failed ? {tone: "error" as const} : {}) });
     // No `finally` in this component: React Compiler cannot compile try/finally.
     currentImport.current=null;
     setImportBusy(false);

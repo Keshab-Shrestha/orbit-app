@@ -289,30 +289,46 @@ export const layer = Layer.effect(
           } };
         }) };
       }
-      const rows = yield* readRuns(input.taskId);
-      let runs=withRoutingLabels(rows.map(toRun));
-      if (desktopRouting && runs.length) {
-        const [exists] = yield* sql`SELECT 1 FROM sqlite_master WHERE name='mac_inbox_outcomes'`
-          .pipe(Effect.orElseSucceed(() => []));
-        if (exists) {
-          const outcomes = yield* sql<{
-            task_run: string; runtime: string; kind: NonNullable<TaskRun["inbox"]>["kind"]; reason: string;
-          }>`SELECT task_run,runtime,kind,reason FROM mac_inbox_outcomes
-             WHERE kind IN ('verified','review','recovering','failed')
-             AND ${sql.in("task_run", runs.map(r => r.id))}`.pipe(Effect.orElseSucceed(() => []));
-          const byRun = new Map(outcomes.map(o => [o.task_run, o]));
-          runs = runs.map(run => {
-            const o = byRun.get(run.id);
-            return o ? { ...run, inbox: { runtimeId: RunId.make(o.runtime), kind: o.kind, reason: o.reason } } : run;
-          });
-        }
-      }
+      const [ready] = desktopRouting ? yield* sql`SELECT 1 FROM sqlite_master WHERE name='mac_inbox_outcomes'`
+        .pipe(Effect.mapError(cause => new TaskRunError({reason:"failed",message:"Inbox state unavailable.",cause}))) : [];
+      type WithOutcome = TaskRunRow & {
+        runtime?: string | null;
+        kind?: NonNullable<TaskRun["inbox"]>["kind"] | null;
+        reason?: string;
+      };
+      // A chat may have moved on to another task. Preserve both newest rows so
+      // that the old task cannot inherit the newer conversation's active status.
+      const selection = input.latestByTaskAndThread && !input.taskId
+        ? sql`t.rowid IN (
+            SELECT position FROM (
+              SELECT rowid AS position,
+                row_number() OVER (PARTITION BY task_id ORDER BY started_at DESC, rowid DESC) AS by_task,
+                row_number() OVER (PARTITION BY thread_id ORDER BY started_at DESC, rowid DESC) AS by_thread
+              FROM task_runs
+            ) WHERE by_task = 1 OR by_thread = 1
+          )`
+        : input.taskId ? sql`t.task_id = ${input.taskId}` : sql`1 = 1`;
+      const rows: readonly WithOutcome[] = ready
+        ? yield* sql<WithOutcome>`SELECT t.*,o.runtime,o.kind,o.reason FROM task_runs t
+            LEFT JOIN mac_inbox_outcomes o ON o.task_run=t.id AND o.kind IN ('verified','review','recovering','failed')
+            WHERE ${selection}
+            ORDER BY t.started_at DESC,t.rowid DESC`
+            .pipe(Effect.mapError(cause => new TaskRunError({reason:"failed",message:"Inbox history unavailable.",cause})))
+        : yield* sql<TaskRunRow>`SELECT t.* FROM task_runs t WHERE ${selection} ORDER BY t.started_at DESC,t.rowid DESC`
+            .pipe(Effect.mapError(cause => new TaskRunError({reason:"failed",message:"Task history unavailable.",cause})));
+      const runs = withRoutingLabels(rows.map(row => {
+        const run = toRun(row);
+        return row.runtime && row.kind
+          ? { ...run, inbox: { runtimeId: RunId.make(row.runtime), kind: row.kind, reason: row.reason ?? "" } }
+          : run;
+      }));
       if(!desktopRouting || !runs.some(r=>r.routing))return {runs};
       const reasons=yield* Effect.gen(function*(){
         const [available]=yield* sql`SELECT 1 FROM sqlite_master WHERE name='mac_agent_routing'`;
         if(!available)return new Map<string,string>();
         const labels=yield* sql<{task:string;agent:string;reason:string}>`SELECT task,agent,reason FROM mac_agent_routing
-          WHERE ${sql.in("task",runs.filter(r=>r.routing).map(r=>r.taskId))}`;
+          WHERE EXISTS (SELECT 1 FROM task_runs t WHERE t.task_id=mac_agent_routing.task)
+            AND (${input.taskId ?? null} IS NULL OR task=${input.taskId ?? null})`;
         return new Map(labels.map(r=>[r.task+"|"+r.agent,r.reason]));
       }).pipe(Effect.orElseSucceed(()=>new Map<string,string>()));
       return {runs:runs.map(run=>{

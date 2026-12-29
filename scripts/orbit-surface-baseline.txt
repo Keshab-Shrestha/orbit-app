@@ -302,7 +302,6 @@ control.web/src/components/RightPanelTabs.tsx.Open browser in a profile
 control.web/src/components/RightPanelTabs.tsx.Scroll panel tabs
 control.web/src/components/RightPanelTabs.tsx.Scroll tabs left
 control.web/src/components/RightPanelTabs.tsx.Scroll tabs right
-control.web/src/components/Sidebar.tsx.Choose project groups
 control.web/src/components/Sidebar.tsx.New Quick Chat
 control.web/src/components/Sidebar.tsx.Thread search results
 control.web/src/components/WindowTopBar.tsx.New chat
@@ -315,6 +314,7 @@ control.web/src/components/chat/AssistantCitationChip.tsx.Edit citation comment
 control.web/src/components/chat/AssistantCitationCommentEditor.tsx.Comment on selected text
 control.web/src/components/chat/AssistantSelectionToolbar.tsx.Cite selection in composer
 control.web/src/components/chat/AssistantSelectionToolbar.tsx.Selection is too long to cite
+control.web/src/components/chat/BackgroundWorkDetails.tsx.Background work
 control.web/src/components/chat/BriefingSchedule.tsx.Daily briefing time
 control.web/src/components/chat/ChangedFilesTree.tsx.Collapse all folders
 control.web/src/components/chat/ChangedFilesTree.tsx.Expand all folders
@@ -354,6 +354,7 @@ control.web/src/components/chat/MacChatTabs.tsx.Running
 control.web/src/components/chat/MacChatTabs.tsx.Switch chat
 control.web/src/components/chat/MacChatTabs.tsx.Unread
 control.web/src/components/chat/MacTimeline.tsx.Chat timeline
+control.web/src/components/chat/MacTimeline.tsx.Search chat milestones
 control.web/src/components/chat/MacTimeline.tsx.Show chat timeline
 control.web/src/components/chat/MarkdownCodeBlock.tsx.Code block actions
 control.web/src/components/chat/MarkdownCodeBlock.tsx.Run in terminal
@@ -420,7 +421,6 @@ control.web/src/components/chat/ThreadFindBar.tsx.Close find
 control.web/src/components/chat/ThreadFindBar.tsx.Find in thread
 control.web/src/components/chat/ThreadFindBar.tsx.Next match
 control.web/src/components/chat/ThreadFindBar.tsx.Previous match
-control.web/src/components/chat/ThreadProcessPanel.tsx.Thinking and process steps
 control.web/src/components/chat/ThreadRelationshipsControl.tsx.More thread actions
 control.web/src/components/chat/ThreadRelationshipsControl.tsx.Related threads
 control.web/src/components/chat/ThreadRoomPanel.tsx.Agent run status
@@ -897,6 +897,8 @@ control.web/src/orbit/apps/ProposalCard.tsx.Page code
 control.web/src/orbit/automations/Agenda.tsx.Calendar range
 control.web/src/orbit/automations/Agenda.tsx.Next period
 control.web/src/orbit/automations/Agenda.tsx.Previous period
+control.web/src/orbit/automations/BugBots.tsx.Current bot
+control.web/src/orbit/automations/BugBots.tsx.Refresh bots
 control.web/src/orbit/automations/EditDrawer.tsx.Edit workflow
 control.web/src/orbit/automations/EditDrawer.tsx.Steps
 control.web/src/orbit/automations/EditDrawer.tsx.Trigger kind
@@ -951,7 +953,6 @@ control.web/src/orbit/helpers/AgentDetail.tsx.Reports to
 control.web/src/orbit/helpers/AgentEvaluation.tsx.Model used
 control.web/src/orbit/helpers/AgentEvaluation.tsx.Task category
 control.web/src/orbit/helpers/AgentSettingsForm.tsx.Folders
-control.web/src/orbit/helpers/AgentWorkload.tsx.Agent workload
 control.web/src/orbit/helpers/CeoActivitySection.tsx.Made by the CEO
 control.web/src/orbit/helpers/ContinuousLearning.tsx.Learning review
 control.web/src/orbit/helpers/GoalPanel.tsx.Chats that did not stop
@@ -971,6 +972,8 @@ control.web/src/orbit/helpers/Modal.tsx.Restore the panel width
 control.web/src/orbit/helpers/ProposedAgents.tsx.Proposed agents
 control.web/src/orbit/helpers/SoulEditor.tsx.Edit soul
 control.web/src/orbit/helpers/SoulEditor.tsx.Soul versions
+control.web/src/orbit/helpers/SpecialistRail.tsx.Group specialists by
+control.web/src/orbit/helpers/SpecialistRail.tsx.New specialist
 control.web/src/orbit/helpers/TaskDrawer.tsx.Checkpoints
 control.web/src/orbit/helpers/TaskDrawer.tsx.Log lines
 control.web/src/orbit/helpers/TaskDrawer.tsx.Note for the agent
@@ -1004,8 +1007,12 @@ control.web/src/orbit/knowledge/LibraryCatalog.tsx.Collection
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.New collection
 control.web/src/orbit/knowledge/LibraryCatalog.tsx.Sort catalog
 control.web/src/orbit/knowledge/MemoryMap.tsx.Map spacing
+control.web/src/orbit/knowledge/MemoryRailList.tsx.Clear search
 control.web/src/orbit/knowledge/MemoryRailList.tsx.Find a note
 control.web/src/orbit/knowledge/MemoryRailList.tsx.Kinds on the map
+control.web/src/orbit/knowledge/MemoryRailList.tsx.Search memory by title or content
+control.web/src/orbit/knowledge/MemoryRailList.tsx.Show newest first
+control.web/src/orbit/knowledge/MemoryRailList.tsx.Show oldest first
 control.web/src/orbit/knowledge/MemoryReview.tsx.Fact order
 control.web/src/orbit/knowledge/MemoryReview.tsx.Memory source
 control.web/src/orbit/knowledge/MemoryReview.tsx.Task to preview
@@ -1046,10 +1053,11 @@ control.web/src/orbit/mini/PanelView.tsx.Orbit
 control.web/src/orbit/mini/PanelView.tsx.Send
 control.web/src/orbit/mini/PanelView.tsx.Settings
 control.web/src/orbit/nav/MoreMenu.tsx.More destinations
-control.web/src/orbit/nav/OrbitRail.tsx.Orbit home
-control.web/src/orbit/nav/OrbitRail.tsx.Page names
 control.web/src/orbit/nav/PhoneNav.tsx.Orbit
 control.web/src/orbit/nav/PhoneNav.tsx.Pending items
+control.web/src/orbit/nav/SidebarShortcuts.tsx.Find a page
+control.web/src/orbit/nav/SidebarShortcuts.tsx.Orbit home
+control.web/src/orbit/nav/SidebarShortcuts.tsx.Switch page
 control.web/src/orbit/onboarding/GetStartedCard.tsx.Hide the Get started checklist
 control.web/src/orbit/overview/ActiveRunsCard.tsx.Assignment graph
 control.web/src/orbit/overview/ActiveRunsCard.tsx.Assignment trace
@@ -1143,6 +1151,9 @@ control.web/src/orbit/pages/MemoryGraph.tsx.Scope RAG to study folder
 control.web/src/orbit/pages/MemoryGraph.tsx.Search memory
 control.web/src/orbit/pages/MemoryGraph.tsx.Search memory by title or content
 control.web/src/orbit/pages/MemoryGraph.tsx.Show kinds
+control.web/src/orbit/pages/MemoryGraph.tsx.Show map
+control.web/src/orbit/pages/MemoryGraph.tsx.Show orb
+control.web/src/orbit/pages/MemoryGraph.tsx.Stop file import
 control.web/src/orbit/pages/RunHistory.tsx.Agent runs
 control.web/src/orbit/pages/RunHistory.tsx.Run checkout
 control.web/src/orbit/pages/Scheduled.tsx.Schedule view
@@ -1549,6 +1560,7 @@ scheduledWorker.db-reclaim
 scheduledWorker.goal-assignments
 scheduledWorker.idle-tabs
 scheduledWorker.improver-review
+scheduledWorker.inbox-review
 scheduledWorker.outbox-pruning
 scheduledWorker.pr-cache
 scheduledWorker.pr-links
@@ -1966,8 +1978,6 @@ voice.web/src/orbit/helpers/AgentDetail.tsx.give a task
 voice.web/src/orbit/helpers/AgentDetail.tsx.keep agent
 voice.web/src/orbit/helpers/AgentDetail.tsx.read agent details
 voice.web/src/orbit/helpers/AgentSettingsForm.tsx.read automatic skills
-voice.web/src/orbit/helpers/AgentWorkload.tsx.read workload
-voice.web/src/orbit/helpers/AgentWorkload.tsx.show runs for <value>
 voice.web/src/orbit/helpers/ContinuousLearning.tsx.read learning review
 voice.web/src/orbit/helpers/ContinuousLearning.tsx.read matched results
 voice.web/src/orbit/helpers/ContinuousLearning.tsx.refresh learning evidence
@@ -2083,6 +2093,10 @@ voice.web/src/orbit/knowledge/SkillEditor.tsx.preview this skill
 voice.web/src/orbit/knowledge/SkillEditor.tsx.review merged skill <value>
 voice.web/src/orbit/knowledge/SuggestionStrip.tsx.compare saved facts
 voice.web/src/orbit/knowledge/SuggestionStrip.tsx.review memory suggestion <value>
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.expand memory orb
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.fit memory orb
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.zoom memory in
+voice.web/src/orbit/knowledge/UltraOrbView.tsx.zoom memory out
 voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugin details
 voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugins
 voice.web/src/orbit/knowledge/usePluginVoice.ts.read plugins page
@@ -2126,6 +2140,7 @@ voice.web/src/orbit/overview/HomeStudio.tsx.dismiss suggestion <value>
 voice.web/src/orbit/overview/HomeStudio.tsx.enable local counters
 voice.web/src/orbit/overview/HomeStudio.tsx.explain suggestion <value>
 voice.web/src/orbit/overview/HomeStudio.tsx.export layout
+voice.web/src/orbit/overview/HomeStudio.tsx.improve the memory orb
 voice.web/src/orbit/overview/HomeStudio.tsx.move <value>
 voice.web/src/orbit/overview/HomeStudio.tsx.never suggest this again
 voice.web/src/orbit/overview/HomeStudio.tsx.open studio
@@ -2179,6 +2194,15 @@ voice.web/src/orbit/overview/MachineActivity.tsx.read all machines
 voice.web/src/orbit/overview/MachineActivity.tsx.show all machines
 voice.web/src/orbit/overview/MachineActivity.tsx.show machine <value>
 voice.web/src/orbit/overview/MachineActivity.tsx.show primary graph
+voice.web/src/orbit/overview/OrbStudio.tsx.activate orb preview
+voice.web/src/orbit/overview/OrbStudio.tsx.build orb preview
+voice.web/src/orbit/overview/OrbStudio.tsx.cancel this preview
+voice.web/src/orbit/overview/OrbStudio.tsx.export preview request
+voice.web/src/orbit/overview/OrbStudio.tsx.pause orb preview
+voice.web/src/orbit/overview/OrbStudio.tsx.review orb proposal
+voice.web/src/orbit/overview/OrbStudio.tsx.select sample <value>
+voice.web/src/orbit/overview/OrbStudio.tsx.show what changed
+voice.web/src/orbit/overview/OrbStudio.tsx.which stage is running
 voice.web/src/orbit/overview/PersonalBriefing.tsx.read my day review
 voice.web/src/orbit/overview/PersonalBriefing.tsx.read tomorrow's plan
 voice.web/src/orbit/overview/ProcessChanges.tsx.clear process changes

@@ -23,7 +23,6 @@ import {
 import { scopeThreadRef, scopedThreadKey } from "@orbit/client-runtime/environment";
 import {
   AuthOrchestrationOperateScope,
-  type EnvironmentId,
   type EnvironmentMachineKind,
   type ScopedThreadRef,
 } from "@orbit/contracts";
@@ -105,7 +104,6 @@ import {
   useLinkedThreadPullRequest,
   ThreadSearchPullRequestNumber,
 } from "../ThreadStatusIndicators";
-import type { SnoozePreset } from "../Sidebar.snooze";
 import { useThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
@@ -532,7 +530,6 @@ type SidebarThreadRowProps = {
     event: PointerEvent,
   ) => void;
   onUnsettle: (threadRef: ScopedThreadRef) => void;
-  onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   /** Deletes the thread after the confirmation of the owner (ADR-141). */
   onDelete: (threadRef: ScopedThreadRef, title: string) => void;
   onUnsnooze: (threadRef: ScopedThreadRef) => void;
@@ -594,7 +591,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     onRenameTitleChange,
     onSettle,
     onActionSweepStart,
-    onSnooze,
     onStartRename,
     onThreadActivate,
     onThreadClick,

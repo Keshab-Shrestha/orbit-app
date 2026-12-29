@@ -14,7 +14,7 @@ fail=0
 # excluded paths from the allowlist
 GLOBS=""
 for p in $(awk -F'\t' '$1=="path"{print $2}' "$ALLOW"); do GLOBS="$GLOBS -g !$p -g !$p/**"; done
-COMMON="--no-ignore --hidden -g !pnpm-lock.yaml -g !.git -g !node_modules -g !target -g !.build -g !dist $GLOBS"
+COMMON="--no-ignore --hidden -g !pnpm-lock.yaml -g !.git -g !.claude/worktrees -g !node_modules -g !target -g !.build -g !dist $GLOBS"
 
 # 1. name as a word or identifier part (text files)
 WORD="(?:(?<![A-Za-z0-9])|(?<=\\\\\\\\))(?i:$N)(?![0-9])|(?<=[a-z])$U(?![0-9])"
@@ -35,10 +35,10 @@ bhits=$(rg -P -a -l $COMMON "$STRICT" . 2>/dev/null)
 if [ -n "$bhits" ]; then echo "$bhits" | head -30; echo "FAIL: strict name forms in $(echo "$bhits" | wc -l | tr -d ' ') file(s)"; fail=1; fi
 
 # 3. file and directory names
-nhits=$(find . -path ./.git -prune -o -path '*/node_modules' -prune -o -path '*/dist' -prune -o -path '*/target' -prune -o -path '*/.build' -prune -o -iname "*$N*" -print 2>/dev/null | grep -viE '(u?int|float)32' | grep -vE "^\./($(awk -F'\t' '$1=="path"{printf "%s%s",sep,$2; sep="|"}' "$ALLOW"))(/|$)" )
+nhits=$(find . -path ./.git -prune -o -path ./.claude/worktrees -prune -o -path '*/node_modules' -prune -o -path '*/dist' -prune -o -path '*/target' -prune -o -path '*/.build' -prune -o -iname "*$N*" -print 2>/dev/null | grep -viE '(u?int|float)32' | grep -vE "^\./($(awk -F'\t' '$1=="path"{printf "%s%s",sep,$2; sep="|"}' "$ALLOW"))(/|$)" )
 if [ -n "$nhits" ]; then echo "$nhits" | head -30; echo "FAIL: path names"; fail=1; fi
 
-masked=$(rg -P -o -a --no-ignore --hidden -g '!.git' -g '!node_modules' -g '!target' -g '!.build' -g '!dist' -i "$N" . 2>/dev/null | wc -l | tr -d ' ')
+masked=$(rg -P -o -a --no-ignore --hidden -g '!.git' -g '!.claude/worktrees' -g '!node_modules' -g '!target' -g '!.build' -g '!dist' -i "$N" . 2>/dev/null | wc -l | tr -d ' ')
 echo "info: raw case-insensitive occurrences (all allowed classes, binaries included): $masked"
 if [ "$fail" -eq 0 ]; then echo "check-names: 0 hits"; fi
 exit "$fail"

@@ -1,3 +1,4 @@
+import { sourceChunks, type SourceChunk } from "./importChunks";
 import {trackImport} from "../setup/operations";
 import {useVoiceActions} from "../voice/voiceActions";
 import { useRef, useState } from "react";
@@ -27,10 +28,38 @@ export function FolderImport() {
     const job=trackImport("Import folder",files.length,"Local · this Mac");
     batch.current=job;
     setBusy(true);
-    setStatus("Checking existing notes…");
-    let added = 0, skipped = 0;
+    setStatus("Reading files…");
+    let added = 0, skipped = 0, issues = 0;
     try {
-      const known = new Set((await api.brain.graph()).nodes.map(node=>node.body));
+      const saveBatch = api.brain.importChunks;
+      const known = saveBatch ? null : new Set((await api.brain.graph()).nodes.map(node => node.body));
+      const encoder = new TextEncoder();
+      let pending: SourceChunk[] = [];
+      let bytes = 0;
+      async function save(chunks: SourceChunk[]): Promise<void> {
+        if (!chunks.length || job.stopping) return;
+        try {
+          if (saveBatch) added += (await saveBatch(chunks)).saved;
+          else {
+            const chunk = chunks[0]!;
+            if (known?.has(chunk.body)) return;
+            await api.brain.saveNote(chunk);
+            known?.add(chunk.body);
+            added += 1;
+          }
+        } catch {
+          if (chunks.length === 1) { issues += 1; return; }
+          const mid = Math.floor(chunks.length / 2);
+          await save(chunks.slice(0, mid));
+          await save(chunks.slice(mid));
+        }
+      }
+      async function flush() {
+        const group = pending;
+        pending = [];
+        bytes = 0;
+        await save(group);
+      }
       let nextYield = performance.now() + 12;
       for (let index=0; index<files.length; index++) {
         if (performance.now() >= nextYield) {
@@ -49,19 +78,20 @@ export function FolderImport() {
           const extracted=await extractStudyFileContent(file,true);
           const text=extracted.body.trim();
           if (!text) {skipped++;continue;}
-          const parts=Math.ceil(text.length/40000);
-          for(let n=0;n<parts && !job.stopping;n++) {
-            const body="Source · "+path.slice(-400)+"\n\n"+text.slice(n*40000,(n+1)*40000);
-            if (known.has(body)) continue;
-            const title=extracted.title.slice(0,165)+(parts>1?" · "+(n+1)+"/"+parts:"");
-            await api.brain.saveNote({title,body,origin:path.slice(-400)+" · "+(n+1)+"/"+parts});
-            known.add(body);
-            added++;
+          for (const chunk of sourceChunks(path, extracted.title, text)) {
+            if (job.stopping) break;
+            const size = encoder.encode(JSON.stringify(chunk)).length + 1;
+            if (bytes + size > 384 * 1024) await flush();
+            if (job.stopping) break;
+            pending.push(chunk);
+            bytes += size;
+            if (!saveBatch || pending.length === 64) await flush();
           }
-        } catch { skipped++; }
+        } catch { issues += 1; }
       }
-    } catch { skipped++; }
-    setStatus(job.finish(added,skipped));
+      await flush();
+    } catch { issues += 1; }
+    setStatus(job.finish(added, issues, skipped));
     batch.current=null;
     setBusy(false);
     if (picker.current) picker.current.value="";

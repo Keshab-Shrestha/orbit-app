@@ -17,7 +17,6 @@ import type {
 } from "./types";
 
 const DAY_MS = 86_400_000;
-const WEEK_MS = 7 * DAY_MS;
 
 /** Seed rows with the extra fields filled in. */
 export const seedProjects = (): ReadonlyArray<Project> => [

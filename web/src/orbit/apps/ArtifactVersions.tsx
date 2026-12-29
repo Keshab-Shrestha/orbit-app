@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { AppVersion, AppVersionPage, AppsApi, OrbitAppPage } from "../api";
 import { Chip, ErrorLine } from "../ui";
@@ -35,6 +35,7 @@ export function VersionsView({ versions, selected, app, api, busy, error, onSele
             <button
               type="button"
               aria-pressed={item.version === selected?.version}
+              disabled={busy}
               onClick={() => onSelect(item.version)}
               className="flex w-full flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-left text-sm aria-pressed:bg-muted"
             >
@@ -87,30 +88,49 @@ export function ArtifactVersions({ app, api, onRestored }: { readonly app: Orbit
   const [error, setError] = useState<string | null>(null);
   const fail = (cause: unknown) => setError(cause instanceof Error ? cause.message : "Something went wrong.");
 
-  const reload = useCallback(() => api.versions(app.id).then(setVersions), [api, app.id]);
-  // The current version changes after a restore: the list loads again.
+  const generation = useRef(0);
+  const restoring = useRef(false);
   useEffect(() => {
-    reload().catch(fail);
-  }, [reload, app.version]);
+    let live = true;
+    setSelected(null);
+    setVersions([]);
+    setError(null);
+    setBusy(false);
+    restoring.current = false;
+    api.versions(app.id).then(rows => {
+      if (live) setVersions(rows);
+    }).catch(cause => { if (live) fail(cause); });
+    return () => { live = false; generation.current++; };
+  }, [api, app.id, app.version]);
 
   const select = (n: number) => {
+    if (restoring.current) return;
+    const ticket = ++generation.current;
     setError(null);
-    api.version(app.id, n).then(setSelected).catch(fail);
+    setSelected(null);
+    api.version(app.id, n).then(page => {
+      if (generation.current === ticket) setSelected(page);
+    }).catch(cause => { if (generation.current === ticket) fail(cause); });
   };
   const restore = async (n: number) => {
+    if (restoring.current || selected?.version !== n) return;
+    const ticket = ++generation.current;
+    restoring.current = true;
     setBusy(true);
     setError(null);
-    await (async () => {
+    try {
       await api.restore(app.id, n);
-      const page = await api.page(app.id);
+      if (generation.current !== ticket) return;
       setSelected(null);
-      onRestored(page);
-      await reload();
-    })().catch((cause: unknown) => {
-      fail(cause);
-    }).finally(() => {
+      const page = await api.page(app.id);
+      if (generation.current === ticket) onRestored(page);
+    } catch (cause) {
+      if (generation.current === ticket) fail(cause);
+    }
+    if (generation.current === ticket) {
+      restoring.current = false;
       setBusy(false);
-    });
+    }
   };
   return <VersionsView versions={versions} selected={selected} app={app} api={api} busy={busy} error={error} onSelect={select} onRestore={(n) => void restore(n)} />;
 }

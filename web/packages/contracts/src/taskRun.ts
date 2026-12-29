@@ -144,6 +144,7 @@ export const RequestTaskRunChangesInput = Schema.Struct({
 export type RequestTaskRunChangesInput = typeof RequestTaskRunChangesInput.Type;
 
 export const ListTaskRunsInput = Schema.Struct({
+  latestByTaskAndThread: Schema.optional(Schema.Boolean),
   taskId: Schema.optional(TrimmedNonEmptyString),
   history: Schema.optional(Schema.Struct({
     limit: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(50)),

@@ -1,6 +1,7 @@
 import type { ScopedThreadRef } from "@orbit/contracts";
 import { useEffect } from "react";
 
+import { isPreviewFocused } from "../../lib/previewFocus";
 import { restoreFocusOnThreadEnter } from "../../lib/terminalFocus";
 
 /** Restores thread focus, landing the caret a frame after composer entry. */
@@ -20,7 +21,7 @@ export function useFocusComposerOnThreadOpen(
       focusComposer: () => {
         frame = window.requestAnimationFrame(() => {
           // Double-clicking a sidebar row opens its thread and its rename field in one gesture.
-          if (document.activeElement?.matches("[data-sidebar-row] input")) return;
+          if (isPreviewFocused() || document.activeElement?.matches("[data-sidebar-row] input")) return;
           focusComposer();
         });
       },

@@ -121,6 +121,7 @@ export function ArtifactPanel({
       />
       {view === "versions" ? (
         <ArtifactVersions
+          key={app.id}
           app={app}
           api={api.apps}
           onRestored={(page) => {

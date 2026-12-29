@@ -16,6 +16,7 @@ use serde::Deserialize;
 pub fn routes() -> Router<ProxyState> {
     Router::new()
         .route("/brain/graph", get(graph))
+        .route("/brain/import", post(import_chunks))
         .route("/brain/journal", post(write_memory).get(memory_links))
         .route("/brain/journal/{id}", get(memory_history))
         .route("/brain/notes", post(create_note))
@@ -47,6 +48,12 @@ struct SearchBody {
 #[serde(deny_unknown_fields)]
 struct PathBody {
     path: String,
+}
+
+async fn import_chunks(State(state): State<ProxyState>, headers: HeaderMap, body: Body) -> Result<Response, ApiError> {
+    let chunks: Vec<orbit_store::SourceChunk> = read_json(&headers, body).await?;
+    let saved = blocking(&state, move |s| s.import_chunks(chunks)).await?;
+    Ok(json(StatusCode::OK, &serde_json::json!({"saved":saved})))
 }
 
 async fn graph(State(state): State<ProxyState>) -> Result<Response, ApiError> {

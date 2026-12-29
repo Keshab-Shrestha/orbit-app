@@ -147,7 +147,6 @@ export async function github(bot: BugBot) {
     return (await response.json()) as T;
   };
 }
-type Client = Awaited<ReturnType<typeof github>>;
 type Issue = {
   number: number;
   title: string;

@@ -39,6 +39,7 @@ export const reserveProviderProbe = Effect.fn("Recovery.reserveProviderProbe")(f
   return row?.next_check??now+1000;
 });
 type RecoveryOutcome =
+  | { readonly status: "waiting_slot"; readonly reason: string }
   | { readonly status: "waiting_provider"; readonly nextCheck?:number }
   | { readonly status: "unchanged" | "resuming" | "stopped" }
   | { readonly status: "needs_attention"; readonly reason: string };
@@ -214,6 +215,10 @@ export const recoverTeamPortion = Effect.fn("TeamPortionRecovery.recover")(funct
   const result = yield* Effect.result(resume);
   if (result._tag === "Failure") {
     if (result.failure.reason === "concurrency_limit" || result.failure.reason === "workspace_busy") {
+      if (input.stillEligible) return {
+        status: "waiting_slot",
+        reason: result.failure.reason === "workspace_busy" ? "Waiting for the workspace to become available" : "Waiting for an agent slot",
+      } as const;
       // Admission never dispatched a message. Keep the same reservation and retry when a slot opens.
       return { status: "resuming" } as const;
     }

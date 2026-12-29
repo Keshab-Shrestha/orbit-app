@@ -2,7 +2,6 @@ import { isAtomCommandInterrupted, squashAtomCommandFailure } from "@orbit/clien
 import { TrimmedNonEmptyString, type EnvironmentId, type ProjectId, type OrchestrationV2ThreadLaunchWorkspaceStrategy } from "@orbit/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { MessageSquareIcon, PlayIcon } from "lucide-react";
-import { scopeThreadRef } from "@orbit/client-runtime/environment";
 import { useCallback, useState } from "react";
 
 import { Button } from "../../components/ui/button";

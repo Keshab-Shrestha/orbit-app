@@ -76,6 +76,19 @@ export function deferOrbitApi(mock: OrbitApi, choice: Promise<LiveSlice | null>)
   };
   const brain: OrbitApi["brain"] = {
     graph: async () => (await pick()).brain.graph(),
+    importChunks: async chunks => {
+      const brain = (await pick()).brain;
+      if (brain.importChunks) return brain.importChunks(chunks);
+      const known = new Set((await brain.graph()).nodes.map(node => node.body));
+      let saved = 0;
+      for (const chunk of chunks) {
+        if (known.has(chunk.body)) continue;
+        await brain.saveNote(chunk);
+        known.add(chunk.body);
+        saved++;
+      }
+      return { saved };
+    },
     saveNote: async (note) => (await pick()).brain.saveNote(note),
     deleteNote: async (id) => (await pick()).brain.deleteNote(id),
     search: async (query) => (await pick()).brain.search(query),

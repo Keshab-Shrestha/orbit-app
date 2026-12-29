@@ -1508,7 +1508,7 @@ type ComposerThreadLookupState = Pick<
 >;
 
 function normalizeComposerTarget(
-  state: ComposerThreadLookupState,
+  _state: ComposerThreadLookupState,
   target: ComposerThreadTarget,
 ): ComposerThreadTarget | null {
   if (typeof target === "string") {

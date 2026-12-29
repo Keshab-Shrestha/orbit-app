@@ -1,3 +1,4 @@
+import { readOnlyInspection } from "../orchestration-v2/ExecutionControls.ts";
 import type { OrchestrationV2TurnItem, TaskRun } from "@orbit/contracts";
 import { isCheckCommand, requiredChecks } from "@orbit/shared/runEvidence";
 import * as DateTime from "effect/DateTime";
@@ -12,12 +13,12 @@ import { TaskRunService } from "./TaskRunService.ts";
 import { recoverTeamPortion } from "./TeamPortionRecovery.ts";
 
 type Outcome = NonNullable<TaskRun["inbox"]>;
-type Candidate = { id: string; task_id: string; runtime: string; status: string };
+type Candidate = { id: string; task_id: string; runtime: string; status: string; first_wait: number | null };
 const review = "Review the result. Orbit could not verify it against the current files.";
 
 export function requiresOwner(description: string) {
-  return /\b(approve|approval|review by|manual review|ask me|permission|publish|deploy|send|push|merge|purchase|payment|delete|remove|overwrite|destroy|transfer|release|credentials?|secrets?|passwords?|production)\b/i.test(
-    description,
+  return /\b(approve|approval|review by|manual review|ask me|permission|publish|deploy|send|push|merge|purchase|payment|delete|remove\s+(?:the\s+)?(?:files?|folders?|directories|accounts?|users?|records?|databases?|credentials?)|overwrite|destroy|transfer|release|credentials?|secrets?|passwords?|production)\b/i.test(
+    description.replace(/\b(?:do not|don't|never)\s+(?:deploy|publish|push|merge|send)\b/gi, ""),
   );
 }
 
@@ -29,12 +30,7 @@ export function verifiedLocally(
   let bound = false;
   for (const item of items) {
     if (item.type === "command_execution") {
-      if (
-        item.input === "Preparing workspace" &&
-        item.status === "completed" &&
-        /^turn-item:provider:.*:native-item:workspace-preparation%3A/.test(item.id)
-      )
-        continue;
+      if (!item.parentItemId && !item.monitor && readOnlyInspection(item)) continue;
       if (!isCheckCommand(item.input) || item.monitor || item.parentItemId) return false;
       if (
         item.input.trim() === check.verifiedCommand.trim() &&
@@ -76,21 +72,24 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
   yield* sql`CREATE TABLE IF NOT EXISTS mac_inbox_outcomes(
     task_run TEXT PRIMARY KEY, runtime TEXT NOT NULL, kind TEXT NOT NULL,
     reason TEXT NOT NULL, next_check INTEGER NOT NULL DEFAULT 0)`;
+  yield* sql`CREATE TABLE IF NOT EXISTS mac_inbox_waits(
+    task_run TEXT PRIMARY KEY, runtime TEXT NOT NULL, first_wait INTEGER NOT NULL)`;
   // Never replay old failures on the first launch after an upgrade.
   yield* sql`INSERT OR IGNORE INTO mac_inbox_outcomes VALUES('',${DateTime.formatIso(DateTime.makeUnsafe(now))},'start','',0)`;
   const candidates = yield* sql<Candidate>`
-    SELECT t.id,t.task_id,r.run_id AS runtime,r.status FROM task_runs t
+    SELECT t.id,t.task_id,r.run_id AS runtime,r.status,w.first_wait FROM task_runs t
     JOIN orchestration_v2_projection_runs r ON r.run_id = (
       SELECT run_id FROM orchestration_v2_projection_runs WHERE thread_id=t.thread_id
       ORDER BY ordinal DESC LIMIT 1)
     LEFT JOIN mac_inbox_outcomes o ON o.task_run=t.id AND o.runtime=r.run_id
+    LEFT JOIN mac_inbox_waits w ON w.task_run=t.id AND w.runtime=r.run_id
     WHERE t.id NOT LIKE 'workflow-step:%' AND t.id NOT LIKE 'goal-assignment:%'
       AND r.completed_at >= (SELECT runtime FROM mac_inbox_outcomes WHERE task_run='')
       AND r.status IN ('completed','failed') AND r.requested_at >= t.started_at
-      AND (o.task_run IS NULL OR (o.kind='recovering' AND o.next_check<=${now}))
+      AND (o.task_run IS NULL OR (o.kind IN ('recovering','waiting') AND o.next_check<=${now}))
       AND NOT EXISTS (SELECT 1 FROM task_runs n WHERE (n.task_id=t.task_id OR n.thread_id=t.thread_id)
         AND (n.started_at,n.rowid)>(t.started_at,t.rowid))
-    ORDER BY COALESCE(o.next_check,0),r.completed_at LIMIT 8`;
+    ORDER BY COALESCE(o.next_check,CAST(strftime('%s',r.completed_at) AS INTEGER)*1000),r.completed_at LIMIT 8`;
   if (!candidates.length) return;
   const tasks = yield* TaskRunService;
   const threads = yield* ThreadManagementService;
@@ -105,8 +104,18 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
     ]),
   );
   for (const row of candidates) {
-    const save = (kind: Outcome["kind"] | "skip", reason = "", next = 0) =>
-      sql`INSERT OR REPLACE INTO mac_inbox_outcomes VALUES(${row.id},${row.runtime},${kind},${reason},${next})`;
+    const save = (kind: Outcome["kind"] | "skip" | "waiting", reason = "", next = 0) =>
+      sql.withTransaction(Effect.gen(function* () {
+        if (kind === "waiting" || kind === "recovering") {
+          yield* sql`INSERT OR REPLACE INTO mac_inbox_waits VALUES(${row.id},${row.runtime},${row.first_wait ?? now})`;
+        } else if (row.first_wait != null) {
+          yield* sql`DELETE FROM mac_inbox_waits WHERE task_run=${row.id}`;
+        }
+        yield* sql`INSERT OR REPLACE INTO mac_inbox_outcomes VALUES(${row.id},${row.runtime},${kind},${reason},${next})`;
+      }));
+    const wait = () => row.first_wait != null && now - row.first_wait >= 120_000
+      ? save(row.status === "failed" ? "failed" : "review", "Orbit could not confirm the result. Inspect the latest run.")
+      : save("waiting", "", now + 10_000);
     const inspect = Effect.gen(function* () {
       if (managed.has(row.task_id)) return yield* save("skip");
       const {
@@ -145,7 +154,7 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
         row.status === "failed"
           ? save("failed", "Check the failed run before resuming.")
           : save("review", review);
-      if (!(yield* current)) return yield* fallback();
+      if (!(yield* current)) return yield* wait();
       const result = yield* Effect.promise(() =>
         send({
           cmd: "workflow",
@@ -153,8 +162,9 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
           task_id: run.taskId,
         }),
       );
-      if (result.kind !== "reply" || !result.reply.ok) return yield* fallback();
+      if (result.kind !== "reply" || !result.reply.ok) return yield* wait();
       const task = result.reply;
+      if (task.state === "queued" && !task.managed) return yield* wait();
       if (task.managed || !["running", "needs-you", "failed"].includes(String(task.state)))
         return yield* save("skip");
       if (task.agentId !== run.agentId || typeof task.at !== "number") return yield* fallback();
@@ -162,7 +172,7 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
       if (requiresOwner(description))
         return yield* save(
           row.status === "failed" ? "failed" : "review",
-          "Check the requested action and its result before continuing. Approval stays in the original chat.",
+          "Review the requested action and confirm its result. Check the chat for any outstanding request.",
         );
       if (row.status === "failed") {
         if (!run.agentId || task.state === "needs-you" || !(yield* current))
@@ -186,6 +196,11 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
           title: String(task.title),
           stillEligible,
         });
+        if (retry.status === "waiting_slot") {
+          if (row.first_wait != null && now - row.first_wait >= 900_000)
+            return yield* save("failed", "Still waiting for capacity after 15 minutes. Check the workspace or retry manually.");
+          return yield* save("recovering", retry.reason, now + 15_000);
+        }
         if (retry.status === "waiting_provider" || retry.status === "resuming")
           return yield* save(
             "recovering",
@@ -215,6 +230,9 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
         ...new Set([...(run.skillContext?.requiredChecks ?? []), ...requiredChecks(description)]),
       ];
       const proof = yield* Effect.promise(() => verify(h.checkout, items, checks));
+      if (items.some(item => item.type === "command_execution" && isCheckCommand(item.input) &&
+        item.verification && (!item.verification.input || !item.verification.result)) && proof.label !== "Check failed")
+        return yield* save("review", "Orbit could not record the checked revision. Large workspaces or links can prevent this. Review the changes and check results.");
       if (proof.blocked)
         return yield* save(
           "review",
@@ -224,7 +242,8 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
               ? "A check failed. Inspect the results and request a correction."
               : "Required checks are missing or incomplete. Inspect the run before marking it done.",
         );
-      if (!verifiedLocally(items, proof) || !(yield* current)) return yield* fallback();
+      if (!verifiedLocally(items, proof)) return yield* fallback();
+      if (!(yield* current)) return yield* wait();
       const finished = yield* Effect.promise(() =>
         send({
           cmd: "workflow",
@@ -236,13 +255,6 @@ export const inboxSweep = Effect.fn("InboxReview.sweep")(function* (
       if (finished.kind !== "reply" || finished.reply.state !== "done") return yield* fallback();
       return yield* save("verified", "Checks passed on the current revision.");
     });
-    yield* inspect.pipe(
-      Effect.catch(() =>
-        save(
-          row.status === "failed" ? "failed" : "review",
-          "Orbit could not confirm the result. Inspect the run before continuing.",
-        ),
-      ),
-    );
+    yield* inspect.pipe(Effect.catch(() => wait()));
   }
 });

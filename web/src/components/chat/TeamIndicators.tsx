@@ -187,7 +187,7 @@ function RunSummary({
           {stamp && (
             <time
               dateTime={stamp}
-              title={new Date(updated).toLocaleString()}
+              title={new Date(stamp).toLocaleString()}
               ref={tickTextContent((now) => "Updated " + formatAgo(stamp, new Date(now)), true)}
             />
           )}

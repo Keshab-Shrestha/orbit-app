@@ -53,6 +53,25 @@ export function ChatPlugins({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const version = useRef(0);
+  const scope = useRef(0);
+  const deciding = useRef(new Set<string>());
+  const settled = useRef(new Set<string>());
+  const [saving, setSaving] = useState<string | null>(null);
+  const [decision, setDecision] = useState<{ state: "expired" | "denied" | "rechecking" | "error"; message: string } | null>(null);
+  useEffect(() => {
+    setDecision(null);
+    setSaving(null);
+    setPending([]);
+    setLive([]);
+    settled.current.clear();
+    deciding.current.clear();
+    return () => { scope.current++; };
+  }, [thread, project]);
+  useEffect(() => {
+    if (!decision) return;
+    const timer = setTimeout(() => setDecision(null), 8000);
+    return () => clearTimeout(timer);
+  }, [decision]);
   const selected = servers.filter((p) => p.selected);
   const manage = useCallback(
     async (action = "list", id = "") => {
@@ -94,7 +113,7 @@ export function ChatPlugins({
         const snapshot = JSON.parse(await request("activity", "all")) as { calls: Approval[] };
         if (stopped) return;
         const calls = snapshot.calls.filter(row => row.thread === thread && row.project === project && row.agent === "chat");
-        setPending(calls.filter(row => row.state === "Needs approval"));
+        setPending(calls.filter(row => row.state === "Needs approval" && !settled.current.has(row.id)));
         setLive(calls.sort((a,b) => b.at - a.at).slice(0, 5));
         setActivityError(false);
       } catch {
@@ -114,11 +133,30 @@ export function ChatPlugins({
   }, [selected.length, thread, project]);
 
   const answer = async (id: string, action: "approve" | "deny") => {
+    if (deciding.current.has(id) || settled.current.has(id)) return;
+    const current = scope.current;
+    deciding.current.add(id);
+    setSaving(id);
+    setDecision(null);
     try {
-      await request(action, id);
-      setPending((rows) => rows.filter((row) => row.id !== id));
+      const message = await request(action, id);
+      if (current !== scope.current) return;
+      const state = message === "Request expired or already answered." ? "expired"
+        : message === "Request denied." ? "denied"
+        : message === "Approved once. Checking access again." ? "rechecking" : null;
+      if (state) {
+        settled.current.add(id);
+        setPending(rows => rows.filter(row => row.id !== id));
+        setDecision({state, message});
+      } else {
+        setDecision({state:"error", message:"Could not confirm the decision. Check plugin activity."});
+      }
     } catch {
-      setError("Could not confirm the decision. Check plugin activity.");
+      if (current === scope.current) setDecision({state:"error", message:"Could not confirm the decision. Check plugin activity."});
+    }
+    if (current === scope.current) {
+      deciding.current.delete(id);
+      setSaving(null);
     }
   };
 
@@ -209,6 +247,11 @@ export function ChatPlugins({
           />
         </div>
       </Dialog>
+      {decision && (
+        <div role={decision.state === "error" ? "alert" : "status"} className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+          {decision.message}
+        </div>
+      )}
       {pending.slice(0, 1).map((row) => (
         <div
           key={row.id}
@@ -222,6 +265,7 @@ export function ChatPlugins({
           <button
             type="button"
             className="rounded-lg border px-2 py-1"
+            disabled={saving === row.id}
             onClick={() => void answer(row.id, "deny")}
           >
             Deny
@@ -229,6 +273,7 @@ export function ChatPlugins({
           <button
             type="button"
             className="rounded-lg border px-2 py-1 text-[var(--orbit-chat-gold)]"
+            disabled={saving === row.id}
             onClick={() => void answer(row.id, "approve")}
           >
             Allow once

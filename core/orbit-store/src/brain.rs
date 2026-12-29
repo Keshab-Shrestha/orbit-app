@@ -271,7 +271,53 @@ fn brain_change(id: &str, kind: ChangeKind) -> Vec<Change> {
     vec![Change::new(Collection::Brain, id, kind)]
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceChunk {
+    title: String,
+    body: String,
+    origin: String,
+}
+
 impl Store {
+    pub fn import_chunks(&self, chunks: Vec<SourceChunk>) -> Result<usize> {
+        if chunks.is_empty() || chunks.len() > 64 {
+            return Err(Error::invalid("chunks", "expected 1 to 64 chunks"));
+        }
+        let mut values = Vec::with_capacity(chunks.len());
+        for chunk in chunks {
+            if !chunk.body.starts_with("Source · ") {
+                return Err(Error::invalid("body", "missing source header"));
+            }
+            values.push((
+                validate::line("title", &chunk.title, NOTE_TITLE_MAX)?,
+                validate::text("body", &chunk.body, NOTE_BODY_MAX)?,
+                validate::line("origin", &chunk.origin, 2048)?,
+            ));
+        }
+        let mut conn = self.lock();
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let placeholders = vec!["?"; values.len()].join(",");
+        let mut existing = tx.prepare(&format!("SELECT body FROM brain_notes WHERE body IN ({placeholders})"))?;
+        let mut known = existing.query_map(rusqlite::params_from_iter(values.iter().map(|v| &v.1)), |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<std::collections::HashSet<_>>>()?;
+        drop(existing);
+        let mut changes = Vec::new();
+        for (title, body, origin) in values {
+            if !known.insert(body.clone()) { continue; }
+            let id = new_id();
+            tx.execute("INSERT INTO brain_notes(id,title,body,created_at,updated_at) VALUES(?1,?2,?3,?4,?4)",
+                params![id,title,body,now_ms()])?;
+            tx.execute("UPDATE note_revisions SET reason='Saved',origin=?1 WHERE note_id=?2", params![origin,id])?;
+            changes.extend(brain_change(&id, ChangeKind::Created));
+        }
+        tx.commit()?;
+        drop(conn);
+        let saved = changes.len();
+        if saved > 0 { self.emit(changes); }
+        Ok(saved)
+    }
+
     /// Notes, kept facts and documents (as nodes), the links between them, and the source folders.
     /// A document node has an excerpt as its body. Search or the store holds the full text.
     pub fn brain_graph(&self) -> Result<BrainGraph> {
@@ -281,7 +327,10 @@ impl Store {
         nodes.extend(index::document_nodes(&conn)?);
         let mut stmt = conn.prepare(&format!("SELECT {SOURCE_COLS} FROM brain_sources ORDER BY created_at, rowid"))?;
         let sources = stmt.query_map([], read_source)?.map(|r| r?).collect::<Result<Vec<_>>>()?;
-        Ok(BrainGraph { edges: edges_of(&nodes, &index::document_links(&conn)?), nodes, sources })
+        drop(stmt);
+        let links = index::document_links(&conn)?;
+        drop(conn);
+        Ok(BrainGraph { edges: edges_of(&nodes, &links), nodes, sources })
     }
 
     pub fn create_note(&self, input: NewNote) -> Result<BrainNode> {

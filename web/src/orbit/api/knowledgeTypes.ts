@@ -87,6 +87,7 @@ export interface MemoryApi {
 }
 
 export interface BrainApi {
+  importChunks?(chunks: readonly {title: string; body: string; origin: string}[]): Promise<{saved:number}>;
   graph(): Promise<BrainGraph>;
   saveNote(note: Pick<BrainNode, "title" | "body"> & { readonly id?: Id; readonly mergeFrom?: BrainNode;readonly base?:[string,string]; readonly event?: string; readonly origin?: string }): Promise<BrainNode>;
   deleteNote(id: Id): Promise<void>;

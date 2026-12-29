@@ -42,8 +42,7 @@ function subscribe(id: EnvironmentId, listener: Listener) {
           previous = next;
           check(true);
           // The desktop scheduler checks terminal runs every five seconds.
-          window.clearTimeout(outcomes);
-          outcomes = window.setTimeout(resume, 6500);
+          if (!outcomes) outcomes = window.setTimeout(() => { outcomes = 0; resume(); }, 6500);
         }
       }, 650);
     });
@@ -80,7 +79,7 @@ export function useWorkSync(id: EnvironmentId | null, busy: boolean) {
     env ? serverEnvironment.goals({ environmentId: env, input: {} }) : null,
   );
   const runs = useEnvironmentQueryRefresh(
-    env ? serverEnvironment.taskRuns({ environmentId: env, input: {} }) : null,
+    env ? serverEnvironment.taskRuns({ environmentId: env, input: { latestByTaskAndThread: true } }) : null,
   );
   const ref = useRef<Listener>({ busy, refresh: () => {} });
   useEffect(() => {
@@ -102,7 +101,7 @@ export function WorkSyncStatus({
   rows: readonly TeamAssignment[];
 }) {
   const goals = useEnvironmentQuery(serverEnvironment.goals({ environmentId, input: {} }));
-  const runs = useEnvironmentQuery(serverEnvironment.taskRuns({ environmentId, input: {} }));
+  const runs = useEnvironmentQuery(serverEnvironment.taskRuns({ environmentId, input: { latestByTaskAndThread: true } }));
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const tick = () => {

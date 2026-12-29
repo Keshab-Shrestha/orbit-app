@@ -118,7 +118,7 @@ export function useRunThreadFallback(
 export function useTaskRunViews(): TaskRunViews {
   const environmentId = usePrimaryEnvironmentId();
   const runs = useEnvironmentQuery(
-    environmentId === null ? null : serverEnvironment.taskRuns({ environmentId, input: {} }),
+    environmentId === null ? null : serverEnvironment.taskRuns({ environmentId, input: { latestByTaskAndThread: true } }),
   );
   const shells = useThreadShells(environmentId !== null);
   const bootstrapped = useAllEnvironmentShellsBootstrapped();

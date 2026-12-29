@@ -40,7 +40,7 @@ import {
   usePrimaryEnvironmentId,
 } from "../../state/environments";
 
-import { Card, Section, StatusDot } from "../ui";
+import { Card, StatusDot } from "../ui";
 import "./fleet.css";
 
 function ConnectionStatus({ environment }: { readonly environment: EnvironmentPresentation }) {

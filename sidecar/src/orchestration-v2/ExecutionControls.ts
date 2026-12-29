@@ -23,22 +23,19 @@ export function exceedsGrant(
 
 const preparation = (i: OrchestrationV2TurnItem) =>
   i.type === "command_execution" &&
-  i.id.includes("native-item:workspace-preparation%3A") &&
+  i.id?.includes("native-item:workspace-preparation%3A") &&
   i.input === "Preparing workspace" &&
   i.title === "Workspace ready" &&
   i.status === "completed";
 
+export function readOnlyInspection(i: OrchestrationV2TurnItem) {
+  return preparation(i) || (i.type === "command_execution" && i.status === "completed" &&
+    /^(?:pwd|whoami|git (?:status|diff --stat|rev-parse HEAD)|ls(?: -[al]+)?)$/.test(i.input.trim()));
+}
+
 export function needsReceipt(items: readonly OrchestrationV2TurnItem[]) {
   return items.some((i) => {
-    if (preparation(i)) return false;
-    if (
-      i.type === "command_execution" &&
-      i.status === "completed" &&
-      /^(?:pwd|whoami|git (?:status|diff --stat|rev-parse HEAD)|ls(?: -[al]+)?)$/.test(
-        i.input.trim(),
-      )
-    )
-      return false;
+    if (readOnlyInspection(i)) return false;
     return [
       "file_change",
       "command_execution",

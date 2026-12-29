@@ -23,7 +23,7 @@ export function useTeamSync(
     enabled ? serverEnvironment.goals({ environmentId, input: {} }) : null,
   );
   const runs = useEnvironmentQueryRefresh(
-    enabled ? serverEnvironment.taskRuns({ environmentId, input: {} }) : null,
+    enabled ? serverEnvironment.taskRuns({ environmentId, input: { latestByTaskAndThread: true } }) : null,
   );
   const refresh = useEffectEvent(() => {
     if (!runs.isPending()) runs.refresh();

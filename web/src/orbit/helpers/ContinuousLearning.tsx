@@ -112,7 +112,7 @@ export function LearningInsights({
   });
   const review = async (pattern: LearningPattern, kind: "soul" | "skill", skillId?: string) => {
     try {
-      const created = await prepareLearning(api, pattern.id, kind, skillId);
+      await prepareLearning(api, pattern.id, kind, skillId);
       const text = "Draft ready for review. No instructions changed.";
       setMessage(text);
       onChange();

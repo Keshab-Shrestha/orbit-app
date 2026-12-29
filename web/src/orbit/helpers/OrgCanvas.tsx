@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import type { Agent, Id } from "../api";
 import { cn } from "../../lib/utils";
 import { CanvasSurface } from "../automations/CanvasSurface";
-import { arrowPoints, boundsOf, type Rect } from "../automations/geometry";
+import { arrowPoints, boundsOf } from "../automations/geometry";
 import { useCanvasSize, useSizedViewport } from "../automations/useViewport";
 import { StatusDot } from "../ui";
 import type { AgentLoad } from "./agentLoad";

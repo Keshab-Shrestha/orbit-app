@@ -26,19 +26,23 @@ export function reportedProgress(text: string): Measure | undefined {
 type Entries = readonly OrchestrationV2ProjectedTurnItem[];
 
 function workMeasure(row: Pick<TeamAssignment, "runtimeId" | "reported" | "result">, entries: Entries) {
-  let plan: Measure | undefined;
+  let newest: Measure | undefined;
+  let timestamp = -Infinity;
   for (let i = entries.length - 1; i >= 0; i--) {
     const { item, visibility } = entries[i]!;
     if (!row.runtimeId || visibility !== "local" || item.runId !== row.runtimeId) continue;
-    if (item.type === "todo_list" && item.steps.length && !plan) {
-      plan = { done: item.steps.filter(s => s.status === "completed").length, total: item.steps.length, unit: "plan steps" };
+    const stamp = item.updatedAt ? DateTime.toEpochMillis(item.updatedAt) : 0;
+    if (stamp <= timestamp) continue;
+    let candidate: Measure | undefined;
+    if (item.type === "todo_list" && item.steps.length) {
+      candidate = { done: item.steps.filter(s => s.status === "completed").length, total: item.steps.length, unit: "plan steps" };
     }
     if (item.type === "assistant_message" && !item.streaming && item.status === "completed") {
-      const measure = reportedProgress(item.text);
-      if (measure) return measure;
+      candidate = reportedProgress(item.text);
     }
+    if (candidate) { newest = candidate; timestamp = stamp; }
   }
-  return reportedProgress(row.reported ?? "") ?? reportedProgress(row.result ?? "") ?? plan;
+  return newest ?? reportedProgress(row.reported ?? "") ?? reportedProgress(row.result ?? "");
 }
 
 export function teamMetrics(rows: readonly TeamAssignment[], byThread: ReadonlyMap<ThreadId, Entries>, managerId?: ThreadId) {

@@ -111,8 +111,8 @@ export function trackImport(title:string, total:number, boundary:string) {
   return {
     stop, progress,
     get stopping() {return stopped || session!==generation;},
-    finish(saved:number,issues:number) {
-      const detail=(stopped?"Stopped. ":"")+saved+(saved===1?" note saved. ":" notes saved. ")+(issues?issues+" skipped or incomplete.":"");
+    finish(saved:number,issues:number,skipped=0) {
+      const detail=(stopped?"Stopped. ":"")+saved+(saved===1?" note saved. ":" notes saved. ")+(skipped?skipped+" skipped. ":"")+(issues?issues+" failed or incomplete.":"");
       if (!done && session===generation) {
         done=true;
         imports.delete(id);

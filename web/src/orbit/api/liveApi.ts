@@ -217,6 +217,7 @@ function brain(http: LiveHttp): BrainApi {
   return {
     graph,
     saveNote,
+    importChunks: chunks => http.request<{saved:number}>("POST", "/brain/import", chunks),
     deleteNote: async (id) => {
       await http.request<undefined>("DELETE", `/brain/notes/${seg(id)}`);
     },

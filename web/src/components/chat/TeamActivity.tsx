@@ -1,3 +1,4 @@
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { visibleGoalProgress } from "@orbit/shared/goalProgress";
 import { spokenWork, useTeamSync } from "./teamSync";
 import type { TeamView } from "./AssignmentTrace";
@@ -148,16 +149,17 @@ export function TeamActivityProvider({ thread, desktop, children }: {
       return [summary, activity.schedulerNotice ?? "", ...activity.rows.map(row => [row.name, row.title, row.queueNote ?? row.status].join(", "))].join(". ");
     },
   }]);
+  const wide = useMediaQuery("(min-width: 1100px)");
   const automatic = useVoiceFeature("panel");
   const hasLiveWork = automatic && activity.rows.some(row => row.active || row.needsHelp || row.status === "Queued");
   useEffect(() => {
-    if (!desktop || !hasLiveWork || (macDesktop && window.innerWidth<1100)) return;
+    if (!desktop || !hasLiveWork || (macDesktop && !wide)) return;
     const store = useRightPanelStore.getState();
     // An explicit close or an already selected panel wins over a live handoff.
     if (store.getUserActionRevision(thread) === 0) {
       store.openProactive(thread, { id: "room", kind: "room" }, 0);
     }
-  }, [desktop, hasLiveWork, thread.environmentId, thread.threadId]);
+  }, [desktop, wide, hasLiveWork, thread.environmentId, thread.threadId]);
   return <TeamContext.Provider value={activity}><TeamNarrator project={activity.project} key={threadKey(thread)} rows={activity.rows} /><ReplyProvider desktop={desktop}>{children}</ReplyProvider></TeamContext.Provider>;
 }
 

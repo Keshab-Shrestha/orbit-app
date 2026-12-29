@@ -282,6 +282,7 @@ mod tests_preferences;
 #[cfg(test)]
 mod tests_agent_assignments;
 pub use brain::journal::WriteMemory;
+pub use brain::SourceChunk;
 
 #[cfg(target_os = "macos")]
 pub use hub_files::review_hub_change;

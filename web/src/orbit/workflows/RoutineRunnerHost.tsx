@@ -14,7 +14,7 @@ import { taskRunPrompt } from "../helpers/taskRun";
 import { useTaskRunViews } from "../helpers/useTaskRunViews";
 import { concurrentPairs, effectiveDependencies, parallelWriterPair } from "./workflowGraph";
 import { dueReviewSlot, isWeeklyReview } from "./weeklyReview";
-import { groupRuns, isDue, joinedStepDetail, nextRunActions, stepDetail, stepLabels, stepStates } from "./workflowRun";
+import { groupRuns, isDue, joinedStepDetail, nextRunActions, stepLabels, stepStates } from "./workflowRun";
 
 // Legacy single-step routines keep their existing window lifecycle. Workflow graphs use the sidecar.
 

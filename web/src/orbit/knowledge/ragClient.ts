@@ -54,7 +54,7 @@ export async function extractStudyFileContent(file: File, wholeDocument = false,
   const title = name.replace(/\.[^/.]+$/, "").trim() || name;
 
   if (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")) {
-    return { title, body: await file.text(), method: "text" };
+    return { title, body: (await file.text()).replace(/\r\n?/g, "\n"), method: "text" };
   }
 
   if (lower.endsWith(".pdf")) {
@@ -62,24 +62,26 @@ export async function extractStudyFileContent(file: File, wholeDocument = false,
     pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
     const buf = new Uint8Array(await file.arrayBuffer());
     const loadingTask = pdfjs.getDocument({ data: buf });
-    const doc = await loadingTask.promise;
+    let pageCount = 0;
     const pages: string[] = [];
-    const maxPages = wholeDocument ? doc.numPages : Math.min(doc.numPages, 40);
     try {
-    for (let p = 1; p <= maxPages; p++) {
-      const page = await doc.getPage(p);
-      const content = await page.getTextContent();
-      const line = content.items
-        .map((item) => ("str" in item ? item.str : ""))
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (line) pages.push(`## Page ${p}\n${line}`);
-    }
+      const doc = await loadingTask.promise;
+      pageCount = doc.numPages;
+      const maxPages = wholeDocument ? doc.numPages : Math.min(doc.numPages, 40);
+      for (let p = 1; p <= maxPages; p++) {
+        const page = await doc.getPage(p);
+        const content = await page.getTextContent();
+        const line = content.items
+          .map((item) => ("str" in item ? item.str : ""))
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (line) pages.push(`## Page ${p}\n${line}`);
+      }
     } finally { await loadingTask.destroy(); }
     const extracted = pages.join("\n\n").trim();
     if (extracted.length >= (wholeDocument ? 1 : 40)) {
-      return { title, body: extracted, method: `pdfjs (${doc.numPages} pages)` };
+      return { title, body: extracted, method: `pdfjs (${pageCount} pages)` };
     }
     throw new Error(`"${name}" appears to be a scanned PDF with no selectable text layer.`);
   }

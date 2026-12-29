@@ -52,7 +52,6 @@ interface GoalRow {
 /** The manager thread of a goal before its thread started. */
 export const PENDING_THREAD = ThreadId.make("pending");
 
-const COLUMNS = "goal_task_id, manager_agent_id, manager_thread_id, starter_thread_id, status, portions, created_at, updated_at";
 
 const PortionsJson = Schema.fromJsonString(Schema.Array(GoalPortion));
 const parsePortions = (text: string): ReadonlyArray<GoalPortion> =>

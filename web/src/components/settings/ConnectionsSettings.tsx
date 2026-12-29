@@ -1,7 +1,7 @@
 import { AdvancedContent } from "./CategoryLayout";
 import { ConnectIPhone } from "./ConnectIPhone";
 import { SessionPermissions } from "./SessionPermissions";
-import { Link, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { type ReactNode, useState } from "react";

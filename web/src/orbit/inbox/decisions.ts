@@ -91,7 +91,7 @@ export function useDecisions(
     (e) => e.environmentId === environmentId && e.connection.phase === "connected",
   );
   const runs = useEnvironmentQuery(
-    macDesktop && environmentId ? serverEnvironment.taskRuns({ environmentId, input: {} }) : null,
+    macDesktop && environmentId ? serverEnvironment.taskRuns({ environmentId, input: { latestByTaskAndThread: true } }) : null,
   );
   const list = runs.data?.runs ?? noRuns;
   const snoozes = useSyncExternalStore(subscribe, current, () => "[]");

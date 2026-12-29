@@ -101,6 +101,7 @@ Every error has this shape:
 | `POST /memory/suggestions/{id}/deny` | - | `204`. |
 | `POST /memory/suggestions/{id}/undo` | - | `204`. Forgets the fact that an accept made. |
 | `GET /brain/graph` | - | `200` graph: `nodes`, `edges`, `sources`. |
+| `POST /brain/import` | Array of 1–64 objects with `title`, `body` starting with `Source · ` and `origin` | `200` with `saved` count. Atomic. Identical note bodies are skipped. |
 | `POST /brain/notes` | `NoteInput` | `201` node. |
 | `PATCH /brain/notes/{id}` | `NoteInput` | `200` node. |
 | `DELETE /brain/notes/{id}` | - | `204`. A real delete (see Forget). |

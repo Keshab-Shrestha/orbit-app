@@ -77,3 +77,21 @@ fn recall_exclusion_is_durable_and_blocks_research_updates() {
     assert!(s.write_memory(request(json!({"id":note.id,"title":"RAG","body":"Embedding follow-up","expected":"Embedding","event":"new-turn"}))).is_err());
     assert_eq!(s.memory_history(&note.id).unwrap().len(), 1);
 }
+
+#[test]
+fn source_batches_are_atomic_idempotent_and_versioned() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path(), Arc::new(|_| {})).unwrap();
+    let part = json!({"title":"A","body":"Source · a.md\n\nA","origin":"a.md · 1/1"});
+    let mut invalid = part.clone();
+    invalid["title"] = json!("");
+    let import = |parts| store.import_chunks(serde_json::from_value(parts).unwrap());
+    assert!(import(json!([part, invalid])).is_err());
+    assert!(store.brain_graph().unwrap().nodes.is_empty());
+    assert_eq!(import(json!([part, part])).unwrap(), 1);
+    assert_eq!(import(json!([part])).unwrap(), 0);
+    let graph = store.brain_graph().unwrap();
+    assert_eq!(graph.nodes.len(), 1);
+    let history = store.memory_history(&graph.nodes[0].id).unwrap();
+    assert_eq!(serde_json::to_value(history).unwrap()[0]["origin"], part["origin"]);
+}

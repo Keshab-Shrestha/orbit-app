@@ -3232,7 +3232,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             onSettle={attemptSettle}
                             onActionSweepStart={startActionSweep}
                             onUnsettle={attemptUnsettle}
-                            onSnooze={attemptSnooze}
                             onDelete={deleteThreadWithConfirm}
                             onUnsnooze={attemptUnsnooze}
                             onPin={attemptPin}

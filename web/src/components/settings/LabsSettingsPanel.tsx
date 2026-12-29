@@ -5,7 +5,6 @@ import { managedCapabilityDenial } from "@orbit/contracts";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { useOrbitConnectAuthPrompt } from "../clerk/useOrbitConnectAuthPrompt";
 import { Button } from "../ui/button";
-import { Switch } from "../ui/switch";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { searchableSetting } from "./settingsSearch";

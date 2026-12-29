@@ -123,7 +123,7 @@ export function teamAssignments(
       stop: state === "needs_attention" && status === "Needs you" && !shell?.hasPendingApprovals && !shell?.hasPendingUserInput
         ? stopLabel(part.dispatchError) : undefined,
       runtimeId: run?.history?.runtimeId ?? shell?.latestRun?.runId,
-      active: !offline && goal?.status !== "stopped" && (state === "running" || (state === undefined && view.active)),
+      active: !offline && !part.execution?.paused && goal?.status !== "stopped" && (state === "running" || (state === undefined && view.active)),
       approval: Boolean(shell && shell.hasPendingApprovals),
       needsHelp: status === "Needs you", threadId,
       replySupported: threadId !== null && !native && !shell?.archivedAt && !shell?.deletedAt,

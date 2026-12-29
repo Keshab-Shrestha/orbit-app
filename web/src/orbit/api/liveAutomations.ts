@@ -2,7 +2,7 @@
 // Workflow execution lives in the sidecar.
 
 import type { LiveHttp } from "./liveHttp";
-import type { OrbitApi, RoutinesApi, WorkflowRun, WorkflowsApi } from "./orbitApi";
+import type { RoutinesApi, WorkflowRun, WorkflowsApi } from "./orbitApi";
 import type { Id, RunnerStatus, Workflow, WorkflowRunRecord } from "./types";
 
 const seg = (id: Id) => encodeURIComponent(id);
