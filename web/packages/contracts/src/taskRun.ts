@@ -82,6 +82,11 @@ export const TaskRun = Schema.Struct({
   })),
   revisesRunId: Schema.optional(TaskRunId),
   recovered: Schema.optional(Schema.Boolean),
+  inbox: Schema.optional(Schema.Struct({
+    runtimeId: RunId,
+    kind: Schema.Literals(["verified", "review", "recovering", "failed"]),
+    reason: Schema.String,
+  })),
   /** The Orbit skill text that was included at launch. Absent for older runs or when resolution failed. */
   skillContext: Schema.optional(TaskRunSkillContext),
   history: Schema.optional(TaskRunHistoryDetails),

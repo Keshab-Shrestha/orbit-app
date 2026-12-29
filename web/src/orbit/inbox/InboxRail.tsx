@@ -39,7 +39,7 @@ export function InboxRail({
   updates: number;
 }) {
   const [query, setQuery] = useState("");
-  const { pending, later, recovering } = inbox.decisions;
+  const { pending, later, recovering, recoveringTasks } = inbox.decisions;
   const needle = query.trim().toLowerCase();
   const matches = (a: string, b: string) => (a + " " + b).toLowerCase().includes(needle);
   const now = new Date();
@@ -61,8 +61,8 @@ export function InboxRail({
       title: "Recovering",
       icon: RotateCw,
       tone: "recovery",
-      count: recovering.length,
-      entries: recovering.map((g) => {
+      count: recovering.length + recoveringTasks.length,
+      entries: [...recovering.map((g) => {
         const p = g.portions.find(isRecovering);
         return {
           id: g.goalTaskId,
@@ -74,7 +74,9 @@ export function InboxRail({
           icon: RotateCw,
           time: ago(g.updatedAt, now),
         };
-      }),
+      }), ...recoveringTasks.map(({task, reason}) => ({
+        id: "task/" + task.id, title: task.title, detail: reason, icon: RotateCw, time: ago(task.updatedAt, now),
+      }))],
     },
     {
       title: "Updates",

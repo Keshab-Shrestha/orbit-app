@@ -127,7 +127,8 @@ export function useTaskRunViews(): TaskRunViews {
     if (list === undefined || environmentId === null) return null;
     return taskRunViews(list, shells, environmentId);
   }, [environmentId, list, shells]);
-  useWorkSync(environmentId,!!views && [...views.byTask.values()].some(r=>r.view.active));
+  useWorkSync(environmentId, !!views && ([...views.byTask.values()].some(r => r.view.active) ||
+    !!list?.some(run => run.inbox?.kind === "recovering" && views.byTask.get(run.taskId)?.run.id === run.id)));
   const runThreadIds = useMemo(
     () => new Set(views === null ? [] : [...views.byTask.values()].map((info) => info.run.threadId)),
     [views],

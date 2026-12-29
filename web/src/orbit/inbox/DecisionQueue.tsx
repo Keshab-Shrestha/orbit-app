@@ -166,7 +166,7 @@ export function DecisionQueue({
   forceUpdates: boolean;
   rows: readonly UpdateRow[];
 }) {
-  const { pending, later, recovering, connected, loading, unavailable } = inbox.decisions;
+  const { pending, later, recovering, recoveringTasks, connected, loading, unavailable } = inbox.decisions;
   const rail = useRailListOpen();
   const [focus, setFocus] = useState<Focus>({
     tab: forceUpdates ? "Updates" : "Requires you",
@@ -179,6 +179,7 @@ export function DecisionQueue({
       : undefined;
   const recovery =
     tab === "Recovering" ? recovering.find((g) => g.goalTaskId === focus.id) : undefined;
+  const retry = tab === "Recovering" ? recoveringTasks.find(r => "task/" + r.task.id === focus.id) : undefined;
   const manager = inbox.decisions.visibleThread(recovery?.managerThreadId);
   const update = tab === "Updates" ? rows.find((r) => r.id === focus.id) : undefined;
   const [query, search] = useState("");
@@ -218,7 +219,7 @@ export function DecisionQueue({
             {(
               [
                 ["Requires you", pending.length, Inbox],
-                ["Recovering", recovering.length, RotateCw],
+                ["Recovering", recovering.length + recoveringTasks.length, RotateCw],
                 ["Updates", updates, CheckCircle2],
               ] as const
             ).map(([label, n, Icon]) => (
@@ -245,7 +246,7 @@ export function DecisionQueue({
           )}
         </div>
       )}
-      {(decision?.task || recovery || update) && !((manager || update?.thread) && operate && inbox.environmentId) && (
+      {(decision?.task || recovery || retry || update) && !((manager || update?.thread) && operate && inbox.environmentId) && (
         <button type="button" className="bt-action" onClick={() => choose({ tab, id: null })}>
           ← {tab}
         </button>
@@ -304,7 +305,7 @@ export function DecisionQueue({
               <div className="bt-panel">
                 <strong>{needle ? "No matching decisions" : "Nothing requires your input"}</strong>
                 <p className="text-xs text-muted-foreground">
-                  Reports, failures and drafts are in Updates.
+                  Completed work and drafts are in Updates.
                 </p>
               </div>
             )}
@@ -322,8 +323,15 @@ export function DecisionQueue({
           </div>
         )
       )}
-      {tab === "Recovering" &&
-        (!recovering.length ? (
+      {tab === "Recovering" && !recovery && (retry ? [retry] : recoveringTasks).map(({task, reason}) => (
+        <section className="bt-panel" key={task.id}>
+          <strong>{task.title}</strong>
+          <p>{reason}</p>
+          <button type="button" className="bt-action mt-2" onClick={() => pick(task)}>View details</button>
+        </section>
+      ))}
+      {tab === "Recovering" && !retry &&
+        (!recovering.length && !recoveringTasks.length ? (
           <p className="bt-panel">No automatic retries in progress.</p>
         ) : (
           (recovery ? [recovery] : recovering).map((goal) => (

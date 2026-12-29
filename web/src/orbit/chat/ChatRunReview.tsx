@@ -193,7 +193,8 @@ function RunReview({ environmentId, run, runs, refresh, initialOpen, olderRow }:
     assignment?.dispatchError?.startsWith("Waiting for the original provider") || assignment?.dispatchState==="needs_attention" ? assignment.dispatchError : null,
     completedStep && !assignment?.dispatchError?.includes(completedStep) ? "Last completed step "+completedStep : null,
     assignment?.dispatchState==="completed" && assignment.result ? "Returned result · "+assignment.result.slice(0,240) : null,
-    "Artifact verification requires review"
+    latestForTask?.id === run.id && latestForTask.inbox?.runtimeId === history?.runtimeId
+      ? latestForTask.inbox?.reason : canApprove ? "Review the result before marking it done" : null
   ].filter(Boolean).map(value => String(value).trim().replace(/\.+$/, "")).join(". ");
   useVoiceActions(macDesktop?[{phrases:["read completion report","read run report","read assignment recovery"],run:()=>title.replace(/\.+$/, "")+". "+report}]:[]);
   const label = active ? "View run" : pendingTeam && !recoverable ? "View lead report" : recoverable ? "Recover run" : "Review run";

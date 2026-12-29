@@ -24,6 +24,7 @@ function subscribe(id: EnvironmentId, listener: Listener) {
     }
     const resume = () => check(true);
     let queued = 0;
+    let outcomes = 0;
     const shellAtom = environmentThreadShells.quietThreadShellsAtom;
     function signature() {
       return JSON.stringify(appAtomRegistry.get(shellAtom)
@@ -40,6 +41,9 @@ function subscribe(id: EnvironmentId, listener: Listener) {
         if (previous !== next) {
           previous = next;
           check(true);
+          // The desktop scheduler checks terminal runs every five seconds.
+          window.clearTimeout(outcomes);
+          outcomes = window.setTimeout(resume, 6500);
         }
       }, 650);
     });
@@ -53,6 +57,7 @@ function subscribe(id: EnvironmentId, listener: Listener) {
         clearInterval(tick);
         unsubscribe();
         window.clearTimeout(queued);
+        window.clearTimeout(outcomes);
         for (const e of events) window.removeEventListener(e, resume);
         document.removeEventListener("visibilitychange", resume);
       },

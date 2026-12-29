@@ -54,6 +54,7 @@ export const recoverTeamPortion = Effect.fn("TeamPortionRecovery.recover")(funct
   readonly agentId: string;
   readonly title: string;
   readonly instructions?: string | undefined;
+  readonly stillEligible?: Effect.Effect<boolean>;
 }) {
   const { run } = input;
   const history = run.history;
@@ -208,6 +209,8 @@ export const recoverTeamPortion = Effect.fn("TeamPortionRecovery.recover")(funct
     feedback: "Continue the interrupted assignment.",
   }, { automaticRecovery: true, instructions: input.instructions });
   const dispatch=Effect.gen(function*(){
+  if (input.stillEligible && !(yield* input.stillEligible))
+    return attention("The task changed while Orbit was waiting. Check the current assignment before retrying.");
   const result = yield* Effect.result(resume);
   if (result._tag === "Failure") {
     if (result.failure.reason === "concurrency_limit" || result.failure.reason === "workspace_busy") {

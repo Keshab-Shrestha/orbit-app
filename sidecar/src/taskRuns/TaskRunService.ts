@@ -290,7 +290,23 @@ export const layer = Layer.effect(
         }) };
       }
       const rows = yield* readRuns(input.taskId);
-      const runs=withRoutingLabels(rows.map(toRun));
+      let runs=withRoutingLabels(rows.map(toRun));
+      if (desktopRouting && runs.length) {
+        const [exists] = yield* sql`SELECT 1 FROM sqlite_master WHERE name='mac_inbox_outcomes'`
+          .pipe(Effect.orElseSucceed(() => []));
+        if (exists) {
+          const outcomes = yield* sql<{
+            task_run: string; runtime: string; kind: NonNullable<TaskRun["inbox"]>["kind"]; reason: string;
+          }>`SELECT task_run,runtime,kind,reason FROM mac_inbox_outcomes
+             WHERE kind IN ('verified','review','recovering','failed')
+             AND ${sql.in("task_run", runs.map(r => r.id))}`.pipe(Effect.orElseSucceed(() => []));
+          const byRun = new Map(outcomes.map(o => [o.task_run, o]));
+          runs = runs.map(run => {
+            const o = byRun.get(run.id);
+            return o ? { ...run, inbox: { runtimeId: RunId.make(o.runtime), kind: o.kind, reason: o.reason } } : run;
+          });
+        }
+      }
       if(!desktopRouting || !runs.some(r=>r.routing))return {runs};
       const reasons=yield* Effect.gen(function*(){
         const [available]=yield* sql`SELECT 1 FROM sqlite_master WHERE name='mac_agent_routing'`;

@@ -270,7 +270,7 @@ impl Store {
     /// Change a task. A state move must be a legal owner move ([`can_move`]); it adds a `state` event.
     /// A patch with the state it already has is not a move.
     pub fn update_task(&self, id: &str, patch: TaskPatch) -> Result<Task> {
-        self.patch_task(id, patch, None)
+        self.patch_task(id, patch, None, None)
     }
 
     /// Apply a lane reported by a run or its workflow.
@@ -279,7 +279,11 @@ impl Store {
     }
 
     pub fn move_task_from_run_since(&self, id: &str, lane: TaskRunLane, run_started_at: Option<i64>) -> Result<Task> {
-        self.patch_task(id, TaskPatch::default(), Some((lane, run_started_at)))
+        self.patch_task(id, TaskPatch::default(), Some((lane, run_started_at)), None)
+    }
+
+    pub fn finish_verified_task(&self, id: &str, expected: i64) -> Result<Task> {
+        self.patch_task(id, TaskPatch::default(), Some((TaskRunLane::Done, None)), Some(expected))
     }
 
     /// Approval time follows the state transition and survives later task edits or notes.
@@ -301,7 +305,7 @@ impl Store {
         ).optional()?.unwrap_or(task.updated_at))
     }
 
-    fn patch_task(&self, id: &str, patch: TaskPatch, run_lane: Option<(TaskRunLane, Option<i64>)>) -> Result<Task> {
+    fn patch_task(&self, id: &str, patch: TaskPatch, run_lane: Option<(TaskRunLane, Option<i64>)>, verified_at: Option<i64>) -> Result<Task> {
         validate::id("id", id)?;
         let title = patch.title.as_deref().map(|v| validate::line("title", v, TITLE_MAX)).transpose()?;
         let detail = patch.detail.as_deref().map(|v| validate::text("detail", v, DETAIL_MAX)).transpose()?;
@@ -322,6 +326,15 @@ impl Store {
             let mut conn = self.lock();
             let tx = conn.transaction()?;
             let current = load(&tx, id)?;
+            if let Some(expected) = verified_at
+                && (current.updated_at != expected
+                    || !matches!(current.state, TaskState::Running | TaskState::NeedsYou)
+                    || current.parent_id.is_some()
+                    || current.plan_id.is_some()
+                    || current.labels.iter().any(|label| label.starts_with("wf:")))
+            {
+                return Ok(current);
+            }
             if let Some(expected) = &patch.claim_queued_at
                 && (crate::time::iso(current.updated_at) != *expected
                     || current.state != TaskState::Queued

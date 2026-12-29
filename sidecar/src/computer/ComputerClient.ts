@@ -103,7 +103,7 @@ export type ComputerCommand =
   /** Read/advance workflows and step tasks so the sidecar can run workflows headlessly. */
   | {
       readonly cmd: "workflow";
-      readonly op: "list" | "queue" | "bind_checkout" | "ensure_step" | "task_done_at" | "move_task" | "recall" | "finish" | "schedule_miss" | "schedule_checked";
+      readonly op: "list" | "queue" | "bind_checkout" | "ensure_step" | "inbox_task" | "finish_verified" | "task_done_at" | "move_task" | "recall" | "finish" | "schedule_miss" | "schedule_checked";
       readonly workflow_id?: string;
       readonly occurrence?: string;
       readonly run_id?: string;

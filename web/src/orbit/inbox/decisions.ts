@@ -99,6 +99,10 @@ export function useDecisions(
     const pending: Decision[] = [],
       later: Decision[] = [],
       recovering: Goal[] = [],
+      recoveringTasks: { task: Task; reason: string }[] = [],
+      verified = new Set<string>(),
+      returnedTeams = new Map<string, Goal>(),
+      routed = new Set<string>(),
       reports: Task[] = [];
     const times = entries(snoozes);
     const hiddenThreads = new Set(
@@ -127,7 +131,12 @@ export function useDecisions(
     }
     for (const g of goals) {
       parents.set(g.goalTaskId, g.goalTaskId);
-      for (const p of g.portions) if (p.startedTaskId) parents.set(p.startedTaskId, g.goalTaskId);
+      for (const p of g.portions) {
+        if (p.startedTaskId) parents.set(p.startedTaskId, g.goalTaskId);
+        for (const previous of p.previousAssignments ?? []) {
+          if (previous.startedTaskId) parents.set(previous.startedTaskId, g.goalTaskId);
+        }
+      }
     }
     const requested = new Set<string>();
     if (macDesktop && environmentId && connected) {
@@ -178,6 +187,10 @@ export function useDecisions(
           (g.starterThreadId && hiddenThreads.has(g.starterThreadId))
         )
           continue;
+        if (g.status === "approved" && g.portions.length && !requested.has(g.goalTaskId) &&
+            g.portions.every(p => p.dispatchState === "completed" && p.notified && p.result?.trim())) {
+          returnedTeams.set(g.goalTaskId, g);
+        }
         const p = g.portions.filter(
           (p) =>
             p.dispatchState === "needs_attention" &&
@@ -215,23 +228,47 @@ export function useDecisions(
         )
           recovering.push(g);
       }
+      const latest = new Map(local.map(s => [s.id, s.source.latestRunId]));
       for (const t of tasks) {
-        if (t.state !== "needs-you" || t.labels.includes("from-chat") || requested.has(t.id))
-          continue;
-        if (parents.has(t.id) || ran.has(t.id)) {
-          reports.push(t);
+        const thread = ran.get(t.id);
+        if (requested.has(t.id) || (thread && hiddenThreads.has(thread))) {
+          routed.add(t.id);
           continue;
         }
-        if (runs.data)
-          add({
-            id: "task/" + t.id + "/" + t.updatedAt,
-            title: t.title,
-            reason: "Board decision",
-            group: (t.parentId && byTask.get(t.parentId)?.title) || "Board",
-            parent: t.parentId || "board",
-            task: t,
-            time: t.updatedAt,
-          });
+        const run = thread && runByThread.get(thread);
+        const own = run && run.taskId === t.id ? run : undefined;
+        const outcome = own?.inbox && (!thread || !latest.get(thread) || latest.get(thread) === own.inbox.runtimeId)
+          ? own.inbox : undefined;
+        if (parents.has(t.id) || t.labels.some(l => l.startsWith("wf:")) || own?.id.startsWith("workflow-step:")) {
+          if (!returnedTeams.has(t.id) && t.state === "needs-you" && !t.labels.includes("from-chat")) reports.push(t);
+          continue;
+        }
+        if (t.state === "done") {
+          if (outcome?.kind === "verified") verified.add(t.id);
+          continue;
+        }
+        if (t.state === "held" || t.state === "queued") continue;
+        if (outcome?.kind === "recovering" || (own?.recovered && t.state === "running" && !outcome)) {
+          routed.add(t.id);
+          recoveringTasks.push({ task: t, reason: outcome?.reason || "Resuming with the same agent" });
+          continue;
+        }
+        if (!outcome && t.labels.includes("from-chat")) continue;
+        if (!runs.data || (t.state !== "needs-you" && t.state !== "failed" &&
+            outcome?.kind !== "review" && outcome?.kind !== "failed")) continue;
+        if (outcome?.kind === "verified") continue;
+        routed.add(t.id);
+        add({
+          id: "task/" + t.id + "/" + (outcome?.runtimeId ?? t.updatedAt),
+          title: t.title,
+          reason: outcome?.reason || (t.state === "failed"
+            ? "Run failed. Inspect the last step before retrying."
+            : thread ? "Review the result. No verified completion is available." : "Board decision"),
+          group: (t.parentId && byTask.get(t.parentId)?.title) || "Board",
+          parent: t.parentId || "board",
+          task: t,
+          time: t.updatedAt,
+        });
       }
       for (const op of operations)
         if (op.attention)
@@ -248,6 +285,10 @@ export function useDecisions(
       pending,
       later,
       recovering,
+      recoveringTasks,
+      routed,
+      verified,
+      returnedTeams,
       reports,
       visibleThread(id: ThreadId | undefined | null) {
         if (!connected || !environmentId || !id || hiddenThreads.has(id) || hidden.has(threadKey({environmentId,threadId:id}))) return undefined;

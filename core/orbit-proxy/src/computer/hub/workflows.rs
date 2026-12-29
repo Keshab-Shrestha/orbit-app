@@ -94,6 +94,21 @@ fn run(store: &Store, call: WorkflowCall) -> Result<Value, HubError> {
             store.advance_workflow_schedule(&id, &schedule, at).map_err(refusal)?;
             Ok(json!({ "ok": true }))
         }
+        "inbox_task" | "finish_verified" => {
+            let id = required(call.task_id, "task_id")?;
+            let task = if call.op == "finish_verified" {
+                let expected = call.at_ms.ok_or_else(|| HubError::new("BAD_REQUEST", "missing task revision"))?;
+                store.finish_verified_task(&id, expected).map_err(refusal)?
+            } else {
+                store.get_task(&id).map_err(refusal)?
+            };
+            Ok(json!({
+                "ok": true, "state": task.state, "agentId": task.agent_id, "at": task.updated_at,
+                "title": task.title, "detail": task.detail,
+                "managed": task.parent_id.is_some() || task.plan_id.is_some()
+                    || task.labels.iter().any(|label| label.starts_with("wf:")),
+            }))
+        }
         "list" => {
             let workflows = store.list_workflows().map_err(refusal)?;
             let executions = store.open_workflow_executions(None).map_err(refusal)?;
@@ -175,6 +190,26 @@ mod tests {
     use super::*;
     use orbit_store::{NewAgent, NewWorkflow, Trigger};
     use std::sync::Arc;
+
+    #[test]
+    fn verified_completion_requires_a_current_standalone_task() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path(), Arc::new(|_| {})).unwrap();
+        let task = store.create_task(NewTask {
+            title: "Local check".into(), detail: None, agent_id: None, labels: None, parent_id: None,
+        }).unwrap();
+        let command = |op: &str, at_ms| run(&store, WorkflowCall {
+            op: op.into(), task_id: Some(task.id.clone()), at_ms, ..Default::default()
+        }).unwrap();
+        let queued = command("inbox_task", None);
+        assert_eq!(command("finish_verified", queued["at"].as_i64())["state"], "queued");
+        let active = store.move_task_from_run(&task.id, TaskRunLane::Running).unwrap();
+        assert_eq!(command("finish_verified", Some(active.updated_at - 1))["state"], "running");
+        let held = store.move_task_from_run(&task.id, TaskRunLane::Held).unwrap();
+        assert_eq!(command("finish_verified", Some(held.updated_at))["state"], "held");
+        let waiting = store.move_task_from_run(&task.id, TaskRunLane::NeedsYou).unwrap();
+        assert_eq!(command("finish_verified", Some(waiting.updated_at))["state"], "done");
+    }
 
     #[test]
     fn workflow_socket_lists_and_creates_and_moves_step_tasks() {

@@ -46,6 +46,7 @@ import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
 import { notesBlock } from "../projectNotes/ProjectNotesEffect.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+import { inboxSweep } from "../taskRuns/InboxReview.ts";
 import { recoverTeamPortion } from "../taskRuns/TeamPortionRecovery.ts";
 import * as TaskRuns from "../taskRuns/TaskRunService.ts";
 import * as Goals from "./GoalService.ts";
@@ -675,5 +676,8 @@ export const layer = Layer.effectDiscard(Effect.gen(function* () {
   if (desktopRouting) yield* installJournal().pipe(Effect.catch(()=>Effect.logWarning("Mac process history unavailable")));
   const runtime=desktopRouting ? yield* teamRuntime : undefined;
   yield* scheduler.register("goal-assignments", sweep(undefined,runtime));
-  if (desktopRouting) yield* scheduler.register("improver-review", lessonSweep());
+  if (desktopRouting) {
+    yield* scheduler.register("improver-review", lessonSweep());
+    yield* scheduler.register("inbox-review", inboxSweep());
+  }
 }));

@@ -88,7 +88,8 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
   }, []);
 
   const agents: ReadonlyArray<Agent> = extra.status === "ready" ? extra.data[0] : [];
-  const { needsYou, failed } = attentionTasks(inbox.reviewTasks ?? inbox.tasks);
+  const { needsYou, failed: failures } = attentionTasks(inbox.reviewTasks ?? inbox.tasks);
+  const failed = macDesktop ? failures.filter(t => !inbox.decisions.routed.has(t.id)) : failures;
   const scheduled = scheduledToShow(inbox.scheduled, seenBefore);
   const openRepliesCount =
     extra.status === "ready" ? extra.data[1].filter(isOpenReply).length : inbox.replies.length;
@@ -114,23 +115,30 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
     ? [
         ...inbox.decisions.reports,
         ...inbox.tasks.filter(
-          (t) =>
-            t.state === "done" &&
-            !t.labels.includes("from-chat") &&
-            (!seenBefore || t.updatedAt > seenBefore),
+          (t) => {
+            if (inbox.decisions.routed.has(t.id)) return false;
+            const team = inbox.decisions.returnedTeams.get(t.id);
+            if (team && (t.state === "done" || t.state === "needs-you"))
+              return !seenBefore || team.updatedAt > seenBefore;
+            return t.state === "done" &&
+              (!t.labels.includes("from-chat") || inbox.decisions.verified.has(t.id)) &&
+              (!seenBefore || t.updatedAt > seenBefore);
+          },
         ),
       ]
     : needsYou;
   const rows: UpdateRow[] = [];
   if (macDesktop) {
     for (const t of [...reports, ...failed]) {
-      const detail = t.state === "failed" ? "Failed" : "Task report";
+      const team = inbox.decisions.returnedTeams.get(t.id);
+      const detail = t.state === "failed" ? "Failed" : team ? "Team results returned" : inbox.decisions.verified.has(t.id)
+        ? "Completed · Verified" : t.state === "done" ? "Completed" : "Task report";
       const open = () => pickTask(t, detail);
       rows.push({
         id: "task:" + t.id,
         title: t.title,
         detail: t.agentId ? detail + " · " + agentName(agents, t.agentId) : detail,
-        thread: inbox.decisions.visibleThread(inbox.decisions.latestThreads.get(t.id)),
+        thread: inbox.decisions.visibleThread(team?.managerThreadId ?? inbox.decisions.latestThreads.get(t.id)),
         open,
         content: <TaskSection title={detail} tasks={[t]} agents={agents} onPick={open} />,
       });
