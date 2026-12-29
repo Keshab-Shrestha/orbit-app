@@ -1,11 +1,13 @@
 import { Clock, Hand, Plus, Zap } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { WorkflowStep } from "../orbit/api";
 import { formatRunTime, triggerWords } from "../orbit/automations/format";
 import { ADD_SIZE, NODE_H, NODE_W, TRIGGER_ID, arrowPoints, linkPath, type Point } from "../orbit/automations/geometry";
 import type { AddNodeProps, NodeRunState, StepNodeProps, TriggerNodeProps } from "../orbit/automations/nodes";
 import { linkSources } from "../orbit/workflows/workflowGraph";
-import { ball, nameHue } from "./hues";
+import { Craft } from "./Craft";
+import { nameHue } from "./hues";
+import type { SkyState } from "./skyLayout";
 
 const WORD: Record<NodeRunState, string> = { waiting: "", running: "Working", ok: "Done", failed: "Failed", skipped: "Skipped" };
 const ICON = { schedule: Clock, event: Zap, manual: Hand } as const;
@@ -44,7 +46,7 @@ function FlowNode({ id, kind, label, title, position, selected, draggable, handl
   );
 }
 
-/** The start of the path: one bright star. */
+/** The start of the path: one bright beacon. */
 export function FlowTrigger({ trigger, lastRunAt, ...node }: TriggerNodeProps) {
   const Icon = ICON[trigger.kind];
   const words = triggerWords(trigger);
@@ -52,17 +54,19 @@ export function FlowTrigger({ trigger, lastRunAt, ...node }: TriggerNodeProps) {
   const lastRun = lastRunAt ? `Last run ${formatRunTime(lastRunAt)}` : "Not run yet";
   return (
     <FlowNode id={TRIGGER_ID} kind="start" label={`Trigger. ${text}. ${lastRun}`} title={text} {...node}>
-      <span className="flow-star" aria-hidden><Icon size={26} /></span>
+      <span className="flow-start" aria-hidden><Icon size={26} /></span>
       <span className="flow-label"><strong>{text}</strong><span>{lastRun}</span></span>
     </FlowNode>
   );
 }
 
-/** One step: a small planet in the color of its agent. */
-export function FlowStep({ number, step, agentName, runState = "waiting", ...node }: StepNodeProps) {
+const CRAFT_STATE: Record<NodeRunState, SkyState> = { waiting: "idle", running: "working", ok: "idle", failed: "failed", skipped: "idle" };
+
+/** One step: the craft of its agent on a dock. */
+export function FlowStep({ number, step, agentName, look = { craft: "rocket", hue: nameHue(agentName) }, runState = "waiting", ...node }: StepNodeProps) {
   return (
     <FlowNode id={step.id} kind="step" state={runState} label={`Step ${number}, ${agentName}. ${step.prompt}`} title={step.prompt} {...node}>
-      <span className="sky-ball" aria-hidden style={ball(nameHue(agentName), 78)}><b>{number}</b></span>
+      <span className="flow-dock" aria-hidden style={{ "--hue": look.hue } as CSSProperties}><Craft kind={look.craft} size={66} state={CRAFT_STATE[runState]} /><b>{number}</b></span>
       <span className="flow-label">
         <strong>{agentName}{WORD[runState] && <em>{WORD[runState]}</em>}</strong>
         <span>{step.prompt || "No task yet."}</span>
@@ -98,7 +102,7 @@ function pointOn(from: Point, to: Point, t: number): Point {
   return { x: mix(from.x, from.x + pull, to.x - pull, to.x), y: mix(from.y, from.y, to.y, to.y) };
 }
 
-/** One path from the star through each planet. Light moves along a part while its step works. */
+/** One path from the beacon through each step. Light moves along a part while its step works. */
 export function FlowLinks({ steps, positions, addPosition, runStates }: {
   readonly ids: ReadonlyArray<string>;
   readonly steps: ReadonlyArray<WorkflowStep>;

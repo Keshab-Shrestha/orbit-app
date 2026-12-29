@@ -1,12 +1,13 @@
 import { ArrowRight, GitBranch } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button } from "../components/ui/button";
 import type { Project } from "../orbit/api";
 import { formatAgo } from "../orbit/overview/format";
 import { Chip } from "../orbit/ui";
-import { ball, projectHue } from "./hues";
+import { Craft } from "./Craft";
+import { nameHue } from "./hues";
 
-/** Each project is a card with its own small planet. The last card adds a project. */
+/** Each project is a card with its own base. The last card adds a project. */
 export function ProjectGrid({ projects, now, onDetails, onFiles, menu, filter, children }: {
   readonly projects: ReadonlyArray<Project>;
   readonly now: Date;
@@ -21,11 +22,11 @@ export function ProjectGrid({ projects, now, onDetails, onFiles, menu, filter, c
     <section aria-label="Projects" className="planets">
       <header><h2>Your projects <span>{projects.length}</span></h2>{filter}</header>
       <ul>
-        {projects.map((project, index) => {
+        {projects.map((project) => {
           const isClosed = project.missing === true || project.archived;
           return (
-            <li key={project.id} className="planet-card" data-testid="project-card" style={ball(projectHue(index), 76)}>
-              <div className="planet-sky" aria-hidden><i /><span className="sky-ball" /></div>
+            <li key={project.id} className="planet-card" data-testid="project-card" style={{ "--hue": nameHue(project.name) } as CSSProperties}>
+              <div className="planet-sky"><Craft kind="base" size={128} name={project.name} /></div>
               <div className="planet-menu">{menu(project)}</div>
               <h3 title={project.name}>{project.name}</h3>
               <p className="planet-path" title={project.path}>{project.path.replace(/^\/(?:Users|home)\/[^/]+/, "~")}</p>
@@ -44,7 +45,7 @@ export function ProjectGrid({ projects, now, onDetails, onFiles, menu, filter, c
           );
         })}
         <li className="planet-card planet-new">
-          <div className="planet-sky" aria-hidden><i /><span>+</span></div>
+          <div className="planet-sky" aria-hidden><span>+</span></div>
           <h3>{projects.length ? "Add a project" : "Add your first project"}</h3>
           <p className="planet-path">Chats can then work in its folder.</p>
           {children}

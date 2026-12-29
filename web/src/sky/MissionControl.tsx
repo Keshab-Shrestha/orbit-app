@@ -12,6 +12,9 @@ import { runView } from "../orbit/helpers/taskRun";
 import { useTaskRunViews } from "../orbit/helpers/useTaskRunViews";
 import { useInbox } from "../orbit/inbox/useInbox";
 import { ErrorLine } from "../orbit/ui";
+import { Craft } from "./Craft";
+import { nameHue } from "./hues";
+import { agentLooks, type AgentLook } from "./teams";
 import { byDay, hourTicks, placeMarks, type Mark, type PlacedMark } from "./runTrack";
 import "./activity.css";
 
@@ -22,6 +25,7 @@ type Chat = {
 type Work = {
   readonly id: string;
   readonly who: string;
+  readonly look: AgentLook;
   readonly title: string;
   readonly detail: string;
   readonly state: "working" | "waiting" | "failed";
@@ -140,6 +144,8 @@ export function LiveBoard({ machine, hasTasks, chats, projects, tabs }: {
 
   const names = new Map(agents.data?.map((agent) => [agent.id, agent.name]));
   const nameOf = (id: string | null) => (id && names.get(id)) || "No agent";
+  const looks = agentLooks(agents.data ?? []);
+  const lookOf = (id: string | null): AgentLook => (id && looks.get(id)) || { craft: "rocket", hue: nameHue(nameOf(id)) };
   const tasks = hasTasks ? inbox.tasks : [];
   const pending = hasTasks ? inbox.decisions.pending : [];
   const asked = new Set<string>(pending.flatMap((row) => (row.task ? [row.task.id] : [])));
@@ -153,14 +159,14 @@ export function LiveBoard({ machine, hasTasks, chats, projects, tabs }: {
       const run = runs.get(task.id)?.run;
       const known = Math.min(Date.parse(task.createdAt), Date.parse(task.updatedAt));
       return {
-        id: task.id, who: nameOf(task.agentId), title: task.title, state: "working",
+        id: task.id, who: nameOf(task.agentId), look: lookOf(task.agentId), title: task.title, state: "working",
         detail: run ? "Open chat" : "Open task",
         since: run?.startedAt ? Date.parse(run.startedAt) : known,
         open: run ? open.chat(run.threadId) : open.task(task.id),
       };
     }),
     ...pending.map((row): Work => ({
-      id: row.id, who: row.task ? nameOf(row.task.agentId) : row.group, title: row.title, detail: row.reason,
+      id: row.id, who: row.task ? nameOf(row.task.agentId) : row.group, look: lookOf(row.task?.agentId ?? null), title: row.title, detail: row.reason,
       state: row.task?.state === "failed" ? "failed" : "waiting",
       since: Date.parse(row.time),
       open: row.thread ? open.chat(row.thread) : open.inbox(row.task?.id),
@@ -170,7 +176,7 @@ export function LiveBoard({ machine, hasTasks, chats, projects, tabs }: {
       const project = projects.find((p) => p.id === thread.projectId && p.environmentId === thread.environmentId);
       const isLive = state.tone === "live";
       return {
-        id: thread.environmentId + thread.id, who: project?.title ?? "Chat", title: thread.title, detail: state.label,
+        id: thread.environmentId + thread.id, who: project?.title ?? "Chat", look: { craft: "base", hue: nameHue(project?.title ?? "Chat") }, title: thread.title, detail: state.label,
         state: isLive ? "working" : state.tone === "warn" ? "waiting" : "failed",
         since: Date.parse((isLive ? (run?.startedAt ?? run?.requestedAt) : run?.completedAt) ?? thread.updatedAt),
         open: open.chat(thread.id, thread.environmentId),
@@ -238,7 +244,7 @@ export function LiveBoard({ machine, hasTasks, chats, projects, tabs }: {
                     <span className="act-lane">
                       <i className="act-tail" data-cut={row.since < from || undefined} style={{ left: percent(Math.min(left, 0.985)) }}><b /></i>
                       <span className="act-title"><small>{row.detail} · since {clock(row.since)}</small><span>{row.title}</span></span>
-                      <i className="act-ball" />
+                      <Craft kind={row.look.craft} size={30} name={row.who} hue={row.look.hue} state={row.state} />
                     </span>
                     <span className="act-time">{lasted(now - row.since)}</span>
                   </button>

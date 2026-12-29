@@ -1,10 +1,11 @@
 import type { ScheduledTask } from "@orbit/contracts";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useOrbitQuery } from "../orbit/api";
 import { loadAutomations } from "../orbit/automations/model";
 import { systemTimeZone } from "../orbit/automations/schedule";
 import { DAY, dayLanes, hourMarks, nextStart, until } from "./dayLanes";
-import { ball, nameHue } from "./hues";
+import { Craft } from "./Craft";
+import { nameHue } from "./hues";
 
 const SHOWN = 6;
 
@@ -64,8 +65,8 @@ export function DayTrack({ tasks, zone = systemTimeZone(), keyword, isReady, onS
             onClick={() => (lane.source === "Schedule" ? onSchedule(lane.id) : onWorkflow(lane.id))}
           >
             <span className="day-name"><strong>{lane.name}</strong><small>{lane.source} · {time.format(lane.times[0])}{lane.times.length > 1 && ` and ${lane.times.length - 1} more`}</small></span>
-            <span className="day-line" data-busy={lane.times.length > 12 || undefined} style={ball(nameHue(lane.name), lane.times.length > 12 ? 9 : 18)}>
-              {lane.times.map((at) => <i key={at} className="sky-ball" style={left(at)} title={time.format(at)} />)}
+            <span className="day-line" data-busy={lane.times.length > 12 || undefined} style={{ "--hue": nameHue(lane.name) } as CSSProperties}>
+              {lane.times.map((at) => <i key={at} style={left(at)} title={time.format(at)}>{lane.times.length <= 12 && <Craft kind="rocket" size={28} />}</i>)}
             </span>
           </button>
         ))}

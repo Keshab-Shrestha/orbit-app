@@ -2,11 +2,14 @@ import { ArrowUp } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { resolveThreadStatusPill } from "../components/Sidebar.logic";
+import { useOrbitQuery, type OrbitApi } from "../orbit/api";
 import type { useInbox } from "../orbit/inbox/useInbox";
 import { writeWorkspaceChoice } from "../orbit/overview/workspaceChoice";
 import type { useProjects, useThreadShells } from "../state/entities";
 import { SkyView } from "./SkyView";
+import { nameHue } from "./hues";
 import type { SkyItem, SkyState, SkySystem } from "./skyLayout";
+import { agentLooks } from "./teams";
 
 type Threads = ReturnType<typeof useThreadShells>;
 type Projects = ReturnType<typeof useProjects>;
@@ -17,6 +20,7 @@ type Props = {
   doneToday: number;
 };
 
+const readAgents = (api: OrbitApi) => api.agents.list();
 const greeting = (hour: number) => (hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
 
 function chatState(thread: Threads[number]): { state: SkyState; detail: string } {
@@ -27,27 +31,28 @@ function chatState(thread: Threads[number]): { state: SkyState; detail: string }
   return { state: "idle", detail: "Open chat" };
 }
 
-/** The first screen of Home: what needs you, a line to start work, and today's work as one sky. */
+/** The first screen of Home: what needs you, a line to start work, and one card for each project around the planet. */
 export function HomeHero({ inbox, projects, threads, doneToday }: Props) {
   const navigate = useNavigate();
   const [text, setText] = useState("");
+  const agents = useOrbitQuery(["agents"], readAgents).data;
   const pending = inbox.decisions.pending;
   const running = inbox.tasks.filter((task) => task.state === "running");
-  const waiting = inbox.tasks.filter((task) => task.state === "needs-you");
   const { systems, open } = useMemo(() => {
     const open = new Map<string, () => void>();
-    const group = (id: string, name: string, tasks: typeof running, state: SkyState): SkySystem[] => {
-      if (tasks.length === 0) return [];
-      open.set(id, () => void navigate(id === "waiting" ? { to: "/orbit/work", search: { tab: "inbox" } } : { to: "/orbit/agents" }));
-      const items = tasks.map((task): SkyItem => {
+    const looks = agentLooks(agents ?? []);
+    // The list beside the planet already shows what needs you.
+    open.set("running", () => void navigate({ to: "/orbit/agents" }));
+    const work: SkySystem = {
+      id: "running", name: "Running", detail: running.length + (running.length === 1 ? " task" : " tasks"), state: "idle", hue: 158,
+      items: running.map((task): SkyItem => {
         open.set(task.id, () => void navigate({ to: "/orbit/work", search: { tab: "inbox" }, hash: task.id }));
-        return { id: task.id, name: task.title, detail: name, state };
-      });
-      return [{ id, name, detail: tasks.length + (tasks.length === 1 ? " task" : " tasks"), state: state === "waiting" ? "waiting" : "idle", hue: state === "waiting" ? 34 : 158, items }];
+        const agent = agents?.find((other) => other.id === task.agentId);
+        return { id: task.id, name: task.title, detail: agent?.name ?? "Any agent", state: "working", craft: "rocket", ...(agent && looks.get(agent.id)) };
+      }),
     };
-    const work = [...group("waiting", "Needs you", waiting, "waiting"), ...group("running", "Running", running, "working")];
     const chats = threads.filter((thread) => !thread.archivedAt && !thread.deletedAt).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const systems = projects.filter((project) => !project.archivedAt).slice(0, 7).map((project, index): SkySystem => {
+    const systems = projects.filter((project) => !project.archivedAt).slice(0, 7).map((project): SkySystem => {
       const own = chats.filter((thread) => thread.projectId === project.id && thread.environmentId === project.environmentId).slice(0, 7);
       open.set(project.id, () => {
         writeWorkspaceChoice(project.id);
@@ -57,14 +62,12 @@ export function HomeHero({ inbox, projects, threads, doneToday }: Props) {
         open.set(thread.id, () => void navigate({ to: "/$environmentId/$threadId", params: { environmentId: thread.environmentId, threadId: thread.id } }));
         return { id: thread.id, name: thread.title, ...chatState(thread) };
       });
-      const needs = items.some((item) => item.state === "waiting");
-      return { id: project.id, name: project.title, detail: own.length ? own.length + (own.length === 1 ? " recent chat" : " recent chats") : "No chats yet", hue: [205, 268, 330, 95, 18, 240, 180][index]!, state: needs ? "waiting" : "idle", items };
+      return { id: project.id, name: project.title, detail: own.length ? own.length + (own.length === 1 ? " recent chat" : " recent chats") : "No chats yet", hue: nameHue(project.title), state: "idle", craft: "base", items };
     });
-    return { open, systems: [...work, ...systems] };
-  }, [navigate, projects, running, threads, waiting]);
+    return { open, systems: [...(running.length ? [work] : []), ...systems] };
+  }, [agents, navigate, projects, running, threads]);
   return (
     <section className="home-hero" aria-label="Today">
-      <div className="home-sky"><SkyView systems={systems} label="Today's work" center="Orbit" onOpen={(id) => open.get(id)?.()} /></div>
       <div className="home-panel">
         <h2>{greeting(new Date().getHours())}</h2>
         <p className="home-count">
@@ -93,6 +96,7 @@ export function HomeHero({ inbox, projects, threads, doneToday }: Props) {
           <button type="submit" aria-label="Start chat" disabled={!text.trim()}><ArrowUp size={16} aria-hidden /></button>
         </form>
       </div>
+      <SkyView systems={systems} label="Today's work" center="Orbit" maxRows={2} onOpen={(id) => open.get(id)?.()} />
     </section>
   );
 }

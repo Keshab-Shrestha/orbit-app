@@ -45,11 +45,9 @@
 .shelf-tile[data-state="bad"] .shelf-state::before { background: var(--orbit-danger); }
 /* The folder of a skill is only worth reading on hover. */
 .shelf-tile[data-state="plain"]:not(:hover, :focus-visible) .shelf-state { opacity: 0; }
-.shelf-tile[data-state="off"] :is([data-plugin-icon], .shelf-ball) { opacity: .5; }
+.shelf-tile[data-state="off"] :is([data-plugin-icon], .craft) { opacity: .5; }
 
-.shelf-ball { position: relative; display: block; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 68% 26%, hsl(var(--hue) 70% 88%), hsl(var(--hue) 42% 55%) 38%, hsl(var(--hue) 40% 22%) 76%, hsl(var(--hue) 40% 12%)); }
-/* A skill that an agent uses has a ring. */
-.shelf-tile[data-state="on"] .shelf-ball::after, .sheet-hero .shelf-ball::after { content: ""; position: absolute; inset: 24% -36%; border: 2px solid hsl(var(--hue) 45% 66%); border-radius: 50%; rotate: -20deg; mask: linear-gradient(transparent 46%, #000 52%); }
+/* The windows of a skill are lit while an agent uses it. */
 .shelf-paper { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(140deg, hsl(var(--hue) 48% 46%), hsl(var(--hue) 46% 24%)); color: #fff; }
 .shelf-paper svg { width: 19px; height: 19px; }
 .shelf-door { display: grid; justify-items: start; gap: 4px; width: 100%; min-height: 128px; padding: 20px; text-align: left; border: 1px dashed color-mix(in srgb, var(--foreground) 22%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--card) 88%, transparent); transition: border-color 160ms ease; }
@@ -62,8 +60,6 @@
 .sheet-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .sheet-skill { display: grid; gap: 16px; }
 .sheet-hero { display: grid; place-items: center; height: 170px; border-radius: 18px; background: radial-gradient(circle at 50% 50%, hsl(var(--hue) 45% 50% / .3), transparent 65%), color-mix(in srgb, var(--foreground) 4%, transparent); }
-.sheet-hero .shelf-ball { width: 84px; height: 84px; }
-.sheet-hero .shelf-ball::after { border-width: 4px; }
 .sheet-lead { font-size: 15px; line-height: 1.5; }
 .sheet-skill dl { border-block: 1px solid var(--surface-border); font-size: 13px; }
 .sheet-skill dl div { display: flex; gap: 16px; padding: 10px 0; }
@@ -160,12 +156,11 @@
 :root :is([data-settings-section$="/maintenance"], [data-studio-window="Settings"]:has([data-settings-section$="/maintenance"][aria-current])) { --hue: 0; }
 :root :is([data-settings-section], [id^="settings-search-result-"]) { gap: 10px; }
 :root [data-settings-section] { height: 36px; padding-inline: 7px; }
-:root [data-settings-section] > svg { width: 24px; height: 24px; padding: 5.5px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 68% 24%, hsl(var(--hue) 45% 58%), hsl(var(--hue) 45% 38%) 45%, hsl(var(--hue) 42% 22%)); }
+:root [data-settings-section] > svg { width: 24px; height: 24px; padding: 5px; border-radius: 8px; color: #fff; background: hsl(var(--hue) 42% 40%); }
 :root [data-settings-section][aria-current] { color: var(--foreground); background: color-mix(in srgb, hsl(var(--hue) 50% 50%) 18%, transparent); font-weight: 550; }
 :root [data-studio-window="Settings"] header { height: 60px; gap: 14px; }
 :root [data-studio-window="Settings"] header nav * { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
-:root [data-studio-window="Settings"] .bt-section-mark { position: relative; width: 20px; height: 20px; margin-left: 8px; border-radius: 50%; background: radial-gradient(circle at 68% 24%, hsl(var(--hue) 65% 84%), hsl(var(--hue) 42% 52%) 40%, hsl(var(--hue) 40% 22%)); }
-:root [data-studio-window="Settings"] .bt-section-mark::after { content: ""; position: absolute; inset: 24% -38%; border: 2px solid hsl(var(--hue) 45% 60%); border-radius: 50%; rotate: -20deg; mask: linear-gradient(transparent 46%, #000 52%); }
+:root [data-studio-window="Settings"] .bt-section-mark { height: 20px; width: 4px; margin-left: 8px; background: hsl(var(--hue) 45% 52%); }
 
 :root .orbit-settings-content :is(section > [data-settings-scroll-target] :is(h2, button[aria-expanded]), #theme h3) { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
 :root .orbit-settings-content [data-slot="settings-row"] h3 { font-size: 13.5px; }

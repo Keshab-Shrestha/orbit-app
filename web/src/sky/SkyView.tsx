@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { layoutSky, MAX_MOONS, type SkySystem } from "./skyLayout";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Craft } from "./Craft";
+import { crewOf, splitSides, type SkyItem, type SkySystem } from "./skyLayout";
 import { useSkyAnchor } from "./skyPlace";
 
 type Props = {
@@ -7,80 +8,109 @@ type Props = {
   label: string;
   /** Text under the large planet. */
   center: string;
+  /** Rows on a card before “more”. */
+  maxRows: number;
   onOpen: (id: string) => void;
 };
 
-const HUES = [158, 42, 268, 205, 330, 18, 95, 240];
-const vars = (values: Record<string, string | number>) => values as CSSProperties;
+const STATE_WORDS = { working: "Working", waiting: "Needs you", failed: "Failed", idle: "" } as const;
+/** The line leaves a card at the middle of its station. */
+const DOCK = 38;
+const PLANET_GAP = 14;
+const nameOf = (item: SkyItem) => [item.name, STATE_WORDS[item.state], item.detail].filter(Boolean).join(". ");
 
-/** The large planet in the middle, with small planets and their moons around it. All motion is CSS. */
-export function SkyView({ systems, label, center, onOpen }: Props) {
-  const stage = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 1000, height: 700 });
+/** Points the line of each card at the planet. The planet scrolls with the cards, so only a new size changes a line. */
+function pointLines(view: HTMLElement, planet: HTMLElement, radius: number): void {
+  const center = planet.getBoundingClientRect();
+  const x = center.left + center.width / 2;
+  const y = center.top + center.height / 2;
+  for (const card of view.querySelectorAll<HTMLElement>(".team-card")) {
+    const box = card.getBoundingClientRect();
+    const dx = x - (box.right < x ? box.right : box.left);
+    const dy = y - (box.top + DOCK);
+    card.style.setProperty("--far", Math.max(0, Math.hypot(dx, dy) - radius - PLANET_GAP) + "px");
+    card.style.setProperty("--turn", Math.atan2(dy, dx) + "rad");
+  }
+}
+
+function TeamCard({ system, maxRows, onOpen }: { readonly system: SkySystem; readonly maxRows: number; readonly onOpen: (id: string) => void }) {
+  const [isLong, setIsLong] = useState(false);
+  const { rows, parked } = crewOf(system);
+  const shown = isLong ? rows : rows.slice(0, maxRows);
+  const isBusy = system.state === "working" || system.items.some((item) => item.state === "working");
+  const head = (
+    <>
+      {system.craft && <Craft kind={system.craft} size={system.craft === "station" || system.craft === "base" ? 76 : 48} name={system.name} state={isBusy && system.state === "idle" ? "working" : system.state} />}
+      <span className="team-title"><strong>{system.name}</strong><small>{system.detail}</small></span>
+      {system.state !== "idle" && <em data-state={system.state}>{STATE_WORDS[system.state]}</em>}
+    </>
+  );
+  return (
+    <section className="team-card" aria-label={system.name} style={{ "--hue": system.hue } as CSSProperties}>
+      <i className="sky-line" aria-hidden>{isBusy && <b />}</i>
+      {system.id ? <button type="button" className="team-head" onClick={() => onOpen(system.id)} aria-label={nameOf(system)}>{head}</button> : <div className="team-head">{head}</div>}
+      {shown.length > 0 && (
+        <ul className="team-rows">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onOpen(item.id)} aria-label={nameOf(item)} title={item.detail}>
+                {item.craft && <Craft kind={item.craft} size={30} state={item.state} {...(item.hue === undefined ? {} : { hue: item.hue })} />}
+                <span><b>{item.name}</b>{item.craft && <small>{item.detail}</small>}</span>
+                {item.state !== "idle" && <em data-state={item.state}>{STATE_WORDS[item.state]}</em>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows.length > maxRows && <button type="button" className="team-more" aria-expanded={isLong} onClick={() => setIsLong(!isLong)}>{isLong ? "Show less" : rows.length - maxRows + " more"}</button>}
+      {parked.length > 0 && (
+        <ul className="team-parked" aria-label="Free">
+          {parked.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onOpen(item.id)} aria-label={nameOf(item)} title={item.name + " · " + item.detail}>
+                <Craft kind={item.craft ?? "rocket"} size={30} />
+                <span>{item.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** The large planet in the middle, with the team cards docked on both sides of it. All motion is CSS. */
+export function SkyView({ systems, label, center, maxRows, onOpen }: Props) {
+  const view = useRef<HTMLDivElement>(null);
+  const planet = useRef<HTMLDivElement>(null);
+  const [radius, setRadius] = useState(96);
+  useSkyAnchor(planet, radius);
   useLayoutEffect(() => {
-    const element = stage.current;
-    if (!element) return;
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    const stage = view.current;
+    const middle = planet.current;
+    if (!stage || !middle) return;
+    const measure = () => {
+      const next = Math.round(middle.clientWidth / 2);
+      setRadius(next);
+      pointLines(stage, middle, next);
+    };
     const observer = new ResizeObserver(measure);
-    observer.observe(element);
+    observer.observe(stage);
+    observer.observe(middle);
+    for (const card of stage.querySelectorAll(".team-card")) observer.observe(card);
     measure();
     return () => observer.disconnect();
-  }, []);
-  const { placed, planet, orbits, scale } = useMemo(
-    () => layoutSky(systems, size.width, size.height),
-    [systems, size.width, size.height],
-  );
-  useSkyAnchor(stage, planet);
+  }, [systems]);
   return (
-    <div ref={stage} className="sky-view" role="group" aria-label={label} style={vars({ "--k": scale })}>
-      {orbits.map(({ rx, ry }) => (
-        <div key={rx} className="sky-orbit" aria-hidden style={{ width: rx * 2, height: ry * 2 }} />
-      ))}
-      <p className="sky-center" style={{ translate: `-50% ${planet + 14}px` }}>{center}</p>
-      {placed.map(({ system, x, y, reach, moons }, index) => {
-        const distance = Math.hypot(x, y);
-        const isTurning = system.state === "working" || system.items.some((item) => item.state === "working");
-        const hidden = system.items.length - MAX_MOONS;
-        return (
-          <section
-            key={system.id}
-            className="sky-system"
-            aria-label={system.name}
-            data-turning={isTurning || undefined}
-            data-long={system.items.some((item) => item.name.length > 16) || undefined}
-            style={vars({ translate: `${x}px ${y}px`, "--hue": system.hue ?? HUES[index % HUES.length]!, "--reach": reach + "px" })}
-          >
-            <i
-              className="sky-line sky-tether"
-              aria-hidden
-              style={vars({ width: Math.max(0, distance - planet - 26) + "px", rotate: Math.atan2(-y, -x) + "rad" })}
-            >
-              {isTurning && <b style={vars({ "--far": Math.max(0, distance - planet - 26) + "px" })} />}
-            </i>
-            <div className="sky-moons">
-              {moons.map(({ item, x: mx, y: my, angle }) => (
-                <div key={item.id} className="sky-moon">
-                  <i className="sky-line" aria-hidden style={vars({ width: reach + "px", rotate: angle + "rad" })}>
-                    {item.state === "working" && <b style={vars({ "--far": reach + "px" })} />}
-                  </i>
-                  <div className="sky-spot" style={{ translate: `${mx}px ${my}px` }}>
-                    <button type="button" data-state={item.state} onClick={() => onOpen(item.id)} aria-label={`${item.name}. ${item.detail}`}>
-                      <span className="sky-ball" aria-hidden />
-                      <span className="sky-name">{item.name}</span>
-                      <span className="sky-detail">{item.detail}</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button type="button" className="sky-sun" data-state={system.state} onClick={() => onOpen(system.id)} aria-label={`${system.name}. ${system.detail}`}>
-              <span className="sky-ball" aria-hidden />
-              <span className="sky-name">{system.name}</span>
-              <span className="sky-detail">{hidden > 0 ? `${system.detail} · ${hidden} more` : system.detail}</span>
-            </button>
-          </section>
-        );
-      })}
+    <div className="sky-frame">
+      <div ref={view} className="sky-view" role="group" aria-label={label}>
+        <div className="sky-middle"><div ref={planet} aria-hidden /><p>{center}</p></div>
+        {splitSides(systems, maxRows).map((side, index) => (
+          <div key={index} className="sky-side" data-side={index === 0 ? "left" : "right"}>
+            {side.map((system) => <TeamCard key={system.id} system={system} maxRows={maxRows} onOpen={onOpen} />)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

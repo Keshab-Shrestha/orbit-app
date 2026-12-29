@@ -22,58 +22,83 @@
 :root:has([data-chat-working]) .sky-stage::before { animation: sky-breathe 2.6s ease-in-out infinite alternate; }
 @keyframes sky-breathe { from { opacity: .7; scale: .9; } to { opacity: 1; scale: 1.5; } }
 
-/* Sky view: Home and Agents. */
-.sky-view { position: relative; width: 100%; height: 100%; min-height: 460px; overflow: hidden; }
-.sky-view > * { position: absolute; left: 50%; top: 50%; }
-.sky-orbit { translate: -50% -50%; border: 1px dashed color-mix(in srgb, var(--foreground) 13%, transparent); border-radius: 50%; }
-.sky-center { font-size: 12px; color: var(--foreground); white-space: nowrap; text-shadow: 0 0 8px var(--background), 0 0 3px var(--background); }
-.sky-system { width: 0; height: 0; transition: opacity 180ms ease; }
-.sky-view:has(.sky-system:is(:hover, :focus-within)) .sky-system:not(:hover, :focus-within) { opacity: .22; }
-.sky-line { position: absolute; left: 0; top: 0; height: 1px; transform-origin: 0 0; background: hsl(var(--hue) 45% 60% / .34); }
-.sky-system:is(:hover, :focus-within) .sky-line { background: hsl(var(--hue) 60% 60% / .8); }
-.sky-line b { position: absolute; right: 0; top: -2px; width: 18px; height: 5px; border-radius: 9px; background: linear-gradient(90deg, hsl(var(--hue) 90% 80%), transparent); animation: sky-light 2.4s cubic-bezier(.4, 0, .6, 1) infinite; }
-.sky-moons b { right: auto; left: 0; background: linear-gradient(90deg, transparent, hsl(var(--hue) 90% 80%)); animation-name: sky-light-out; }
-@keyframes sky-light { from { translate: 0 0; opacity: 0; } 20%, 75% { opacity: 1; } to { translate: calc(18px - var(--far)) 0; opacity: 0; } }
-@keyframes sky-light-out { from { translate: 0 0; opacity: 0; } 20%, 75% { opacity: 1; } to { translate: calc(var(--far) - 18px) 0; opacity: 0; } }
-.sky-moons, .sky-moon, .sky-spot { position: absolute; width: 0; height: 0; }
-.sky-view button { position: absolute; display: grid; justify-items: center; padding: 6px 8px; translate: -50% calc(-6px - var(--ball) / 2); cursor: pointer; border-radius: 12px; line-height: 1.25; }
-.sky-view button:focus-visible { outline: 2px solid var(--ring); }
-.sky-spot button { --ball: calc(17px * var(--k)); }
-.sky-sun { --ball: calc(38px * var(--k)); z-index: 1; }
-.sky-ball {
-  position: relative; width: var(--ball); height: var(--ball); border-radius: 50%; transition: scale 160ms ease;
-  background: radial-gradient(circle at 68% 26%, hsl(var(--hue) 70% 88%), hsl(var(--hue) 42% 55%) 38%, hsl(var(--hue) 40% 22%) 76%, hsl(var(--hue) 40% 12%));
+/* Craft, stations and bases. The hue is the only input. The window light shows the state. */
+.craft {
+  --c-h: hsl(var(--hue) 24% 84%); --c-s: hsl(var(--hue) 16% 58%); --c-d: hsl(var(--hue) 30% 24%);
+  --c-p: hsl(var(--hue) 58% 50%); --c-q: hsl(var(--hue) 58% 34%); --c-l: hsl(var(--hue) 62% 58%);
+  display: block; flex: none; width: var(--craft); height: var(--craft); transition: translate 180ms cubic-bezier(.2, .8, .2, 1);
 }
-.sky-view button:is(:hover, :focus-visible) .sky-ball { scale: 1.25; }
-.sky-name { margin-top: 5px; font-size: 11.5px; font-weight: 500; color: var(--foreground); white-space: nowrap; max-width: 132px; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px var(--background), 0 0 2px var(--background); }
-.sky-sun .sky-name { font-size: 14px; font-weight: 650; max-width: 200px; }
-.sky-detail { font-size: 11px; color: var(--muted-foreground); max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 6px var(--background); }
-.sky-spot .sky-detail { max-width: 240px; position: absolute; top: 100%; padding: 3px 8px; border-radius: 8px; background: var(--popover); color: var(--popover-foreground); opacity: 0; pointer-events: none; text-shadow: none; }
-.sky-spot button:is(:hover, :focus-visible) { z-index: 3; }
-.sky-spot button:is(:hover, :focus-visible) .sky-detail { opacity: 1; }
-.sky-view [data-state="working"] .sky-ball::after, .sky-view [data-state="waiting"] .sky-ball::after, .sky-view [data-state="failed"] .sky-ball::after {
-  content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--mark);
+:root.dark .craft {
+  --c-h: hsl(var(--hue) 16% 93%); --c-s: hsl(var(--hue) 12% 66%); --c-d: hsl(var(--hue) 22% 26%);
+  --c-p: hsl(var(--hue) 62% 62%); --c-q: hsl(var(--hue) 52% 42%); --c-l: hsl(var(--hue) 90% 80%);
 }
-.sky-view [data-state="working"] { --mark: hsl(var(--hue) 80% 62%); }
-.sky-view [data-state="waiting"] { --mark: var(--orbit-warn); }
-.sky-view [data-state="failed"] { --mark: var(--orbit-danger); }
-.sky-view [data-state="waiting"] .sky-ball::after { box-shadow: 0 0 14px 2px color-mix(in srgb, var(--orbit-warn) 60%, transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .sky-system[data-turning] .sky-moons { animation: sky-sway 14s ease-in-out infinite alternate; }
-  .sky-system[data-turning] .sky-spot button { animation: sky-sway 14s ease-in-out infinite alternate-reverse; transform-origin: 50% calc(6px + var(--ball) / 2); }
-  .sky-view:hover :is(.sky-moons, .sky-spot button) { animation-play-state: paused; }
+.craft svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.craft[data-state="working"] { --c-w: #fff0b0; }
+.craft[data-state="waiting"] { --c-w: #ffb84a; }
+.craft[data-state="failed"] { --c-w: #ff7f73; }
+.craft:not([data-state="working"]) .craft-flame { display: none; }
+
+/* Sky view: Home and Agents. The planet stands in the middle and the cards dock on both sides. */
+.sky-frame { display: grid; container: sky / inline-size; }
+.sky-view { position: relative; display: grid; grid-template-columns: minmax(0, 340px) minmax(200px, 1fr) minmax(0, 340px); align-items: center; padding: 20px var(--workspace-gutter); }
+.sky-middle { grid-area: 1 / 2; display: grid; justify-items: center; }
+.sky-middle > div { width: clamp(88px, 34%, 220px); aspect-ratio: 1; }
+.sky-middle p { margin-top: 26px; font-size: 12px; color: var(--foreground); text-shadow: 0 0 8px var(--background), 0 0 3px var(--background); }
+.sky-side { grid-row: 1; display: grid; gap: 26px; min-width: 0; }
+.sky-side[data-side="left"] { grid-column: 1; }
+.sky-side[data-side="right"] { grid-column: 3; }
+
+.team-card { position: relative; min-width: 0; padding: 8px; border: 1px solid hsl(var(--hue) 40% 50% / .4); border-radius: 20px; background: var(--card); }
+.team-card button { cursor: pointer; }
+.team-card button:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
+.team-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 4px 8px; border-radius: 13px; text-align: left; }
+/* The station is larger than the card, so it stands on the edge and not in a box. */
+.team-head > .craft:is([data-craft="station"], [data-craft="base"]) { margin: -20px 0 -6px -4px; }
+.team-title { flex: 1; min-width: 0; }
+.team-title strong { display: block; overflow: hidden; font-size: 15px; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.team-card small { display: block; overflow: hidden; font-size: 12px; line-height: 1.3; color: var(--muted-foreground); text-overflow: ellipsis; white-space: nowrap; }
+.team-card em { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-style: normal; font-weight: 600; line-height: 1.35; color: var(--mark); background: color-mix(in srgb, var(--mark) 14%, transparent); }
+.team-card [data-state="working"] { --mark: var(--orbit-live); }
+.team-card [data-state="waiting"] { --mark: var(--orbit-warn); }
+.team-card [data-state="failed"] { --mark: var(--orbit-danger); }
+.team-rows, .team-parked { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--surface-border); }
+.team-rows button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 11px; text-align: left; }
+.team-rows span:not(.craft) { flex: 1; min-width: 0; }
+.team-rows b { display: block; overflow: hidden; font-size: 13px; font-weight: 550; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.team-parked { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 2px; }
+.team-parked button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 6px 2px 4px; border-radius: 11px; font-size: 11.5px; line-height: 1.25; }
+.team-parked button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-more { margin: 2px 8px 4px; font-size: 12px; color: var(--muted-foreground); }
+.team-card :is(button.team-head, li button):hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.team-card :is(.team-head, li button):hover .craft { translate: 0 -2px; }
+.team-more:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
+
+/* The line from a station to the planet. A light moves out to the crew while the team works. */
+.sky-line { position: absolute; top: 38px; width: var(--far, 0); height: 1px; rotate: var(--turn, 0rad); transform-origin: 0 0; background: hsl(var(--hue) 45% 60% / .4); pointer-events: none; }
+[data-side="left"] .sky-line { left: 100%; }
+[data-side="right"] .sky-line { left: 0; }
+.team-card:is(:hover, :focus-within) .sky-line { background: hsl(var(--hue) 60% 60% / .9); }
+.sky-line b { position: absolute; right: 0; top: -2px; width: 22px; height: 5px; border-radius: 9px; background: linear-gradient(90deg, hsl(var(--hue) 90% 80%), transparent); animation: sky-light 2.6s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes sky-light { from { translate: 0 0; opacity: 0; } 20%, 75% { opacity: 1; } to { translate: calc(22px - var(--far)) 0; opacity: 0; } }
+
+/* A narrow space puts the planet above the cards. */
+@container sky (max-width: 860px) {
+  .sky-view { grid-template: auto auto / repeat(2, minmax(0, 1fr)); align-items: start; align-content: center; gap: 26px 16px; }
+  .sky-middle { grid-area: 1 / 1 / auto / -1; padding-top: 28px; }
+  .sky-middle > div { width: 116px; }
+  .sky-side, .sky-side[data-side="right"] { grid-row: 2; grid-column: auto; }
+  .sky-line { display: none; }
 }
-@keyframes sky-sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+@container sky (max-width: 560px) {
+  .sky-view { grid-template: none / minmax(0, 1fr); }
+  .sky-side, .sky-side[data-side="right"] { grid-area: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   :root .orbit-sky .sky-stage { transition: opacity 200ms ease; }
   :root .orbit-sky .sky-stage::before, .sky-line b { animation: none; }
   .sky-line b { opacity: 0; }
+  .craft { transition: none; }
 }
-
-/* Long names stay hidden until the pointer is on them, so a busy group stays readable. */
-.sky-system[data-long] .sky-spot .sky-name { opacity: 0; max-width: 260px; padding: 2px 8px; border-radius: 8px; background: var(--popover); transition: opacity 120ms; }
-.sky-system[data-long] .sky-spot button:is(:hover, :focus-visible) .sky-name { opacity: 1; }
-.sky-system[data-long] .sky-sun { z-index: 0; }
 
 /* Chat. A new chat starts under the planet. The first message sends the planet to the corner. */
 :root #root [data-draft-intro]::before { display: none !important; }
@@ -92,11 +117,10 @@
 .sky-key::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--muted-foreground)); }
 .sky-key[data-state="working"] { --dot: var(--orbit-live); }
 .sky-key[data-state="waiting"] { --dot: var(--orbit-warn); }
-.sky-room { height: calc(100dvh - 190px); min-height: 480px; margin-inline: calc(-1 * var(--workspace-gutter)); }
+.sky-room { display: grid; min-height: max(480px, calc(100dvh - 190px)); margin-inline: calc(-1 * var(--workspace-gutter)); }
 
-.home-hero { position: relative; height: calc(100dvh - 128px); min-height: 520px; margin: calc(-1 * var(--section-gap)) calc(-1 * var(--workspace-gutter)) 0; }
-.home-sky { position: absolute; inset: 0 0 0 min(340px, 34%); }
-.home-panel { position: absolute; left: var(--workspace-gutter); top: 50%; translate: 0 -50%; width: min(340px, 36%); display: grid; gap: 16px; }
+.home-hero { display: grid; grid-template-columns: min(340px, 36%) minmax(0, 1fr); min-height: max(520px, calc(100dvh - 128px)); margin: calc(-1 * var(--section-gap)) calc(-1 * var(--workspace-gutter)) 0; padding-left: var(--workspace-gutter); }
+.home-panel { align-self: center; display: grid; gap: 16px; }
 .home-panel h2 { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.05; font-weight: 650; letter-spacing: -.025em; }
 .home-count { font-size: 13px; color: var(--muted-foreground); }
 .home-count b { margin-left: 10px; font-size: 20px; font-weight: 650; color: var(--foreground); font-variant-numeric: tabular-nums; }
@@ -119,9 +143,8 @@
 
 /* A phone shows the list first and the sky below it. */
 @media (max-width: 767px) {
-  .home-hero { display: grid; gap: 12px; height: auto; min-height: 0; padding-top: 20px; }
-  .home-sky { position: relative; inset: auto; height: 460px; }
-  .home-panel { position: static; order: -1; translate: none; width: auto; margin-inline: var(--workspace-gutter); }
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; min-height: 0; padding: 20px 0 0; }
+  .home-panel { margin-inline: var(--workspace-gutter); }
 }
 
 .deck { display: grid; justify-items: center; gap: 18px; max-width: 720px; margin: clamp(12px, 7vh, 72px) auto 40px; }

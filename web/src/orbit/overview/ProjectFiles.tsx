@@ -29,6 +29,8 @@ import {
   useFileSaveSession,
   type FileSaveTarget,
 } from "~/components/files/fileSaveSessions";
+import { readLocalApi } from "~/localApi";
+import { confirmFileDraft, draftFiles, getFileDraft, sendFileDraft, setFileDraft, useFileDrafts } from "./fileDrafts";
 import type { Project } from "../api";
 import type { Desk } from "../../sky/WorkspaceDesk";
 
@@ -84,6 +86,15 @@ function DraftReview({target,draft,retry}:{target:FileSaveTarget;draft:string;re
     </>}
   </section>;
 }
+/** Removes the edits after a question. Gives false when the owner keeps them. */
+async function discardDraft(target: FileSaveTarget): Promise<boolean> {
+  if (!getFileDraft(target)) return true;
+  const question = `Discard the edits in "${target.relativePath}"? They are not saved.`;
+  const api = readLocalApi();
+  if (!(await (api ? api.dialogs.confirm(question, { variant: "destructive" }) : window.confirm(question)))) return false;
+  setFileDraft(target, null);
+  return true;
+}
 function TextFile({ target }: { target: FileSaveTarget }) {
   const { environmentId, cwd, relativePath } = target;
   const { resolvedTheme } = useTheme();
@@ -94,8 +105,9 @@ function TextFile({ target }: { target: FileSaveTarget }) {
   const [edited, setEdited] = useState(false);
   const onPending = useCallback((_path: string, value: boolean) => {
     if (value) setEdited(true);
+    else confirmFileDraft({ environmentId, cwd, relativePath });
     setPending(value);
-  }, []);
+  }, [environmentId, cwd, relativePath]);
   useFileSaveSession(target, onPending);
   const [render, setRender] = useState(false);
   const markdown = /\.(md|markdown)$/i.test(relativePath);
@@ -107,19 +119,35 @@ function TextFile({ target }: { target: FileSaveTarget }) {
     end: number;
     text: string;
   } | null>(null);
-  const editable = !!file.data && writable && !file.data.truncated && !file.error && !render;
-  const save = (contents: string) => {
-    if(file.data)protectDraft(target,file.data.exists===false?null:file.data.contents);
-    setProjectFileQueryData(environmentId, cwd, relativePath, contents);
-    changeFileSaveSession(target, contents);
+  const canWrite = !!file.data && writable && !file.data.truncated && !file.error;
+  const editable = canWrite && !render;
+  const draft = useFileDrafts()(target);
+  const contents = draft?.text ?? file.data?.contents ?? "";
+  /** An edit stays a draft. Only `save` writes the file. */
+  const change = (text: string) => {
+    if (!file.data) return;
+    const base = draft ? draft.base : file.data.exists === false ? null : file.data.contents;
+    const lines = text.replace(/\r\n/g, "\n");
+    setFileDraft(target, { base, text: base?.includes("\r\n") ? lines.replace(/\n/g, "\r\n") : lines });
+  };
+  const write = (text: string) => {
+    setProjectFileQueryData(environmentId, cwd, relativePath, text);
+    changeFileSaveSession(target, text);
+  };
+  const save = () => {
+    if (!draft || !canWrite) return;
+    // The disk must still hold the text that this edit started from. If not, DraftReview shows both.
+    protectDraft(target, draft.base);
+    write(draft.text);
+    sendFileDraft(target);
   };
   useLayoutEffect(() => {
     stage(null);
-  }, [file.data?.contents, render, editable]);
+  }, [contents, render, editable]);
   useConfirmedAction(
     "workspace.edit",
     ["apply file edit"],
-    edit && editable && edit.before === file.data?.contents
+    edit && editable && edit.before === contents
       ? {
           revision: JSON.stringify([
             environmentId,
@@ -129,7 +157,7 @@ function TextFile({ target }: { target: FileSaveTarget }) {
             edit.end,
             edit.text,
           ]),
-          preview: "Autosave the reviewed edit to " + relativePath + "? " + edit.text,
+          preview: "Add the reviewed edit to " + relativePath + "? " + edit.text,
           confirm: "file edit",
           execute: () => {
             if (
@@ -140,9 +168,9 @@ function TextFile({ target }: { target: FileSaveTarget }) {
               return "File or permission changed. Review again.";
             const text = editor.current.value;
             const changed = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
-            save(edit.before.includes("\r\n") ? changed.replace(/\n/g, "\r\n") : changed);
+            change(changed);
             stage(null);
-            return "Edit submitted to autosave. Check file status.";
+            return "Edit added, not saved. Say save file to save it.";
           },
         }
       : null,
@@ -156,8 +184,19 @@ function TextFile({ target }: { target: FileSaveTarget }) {
             run: () =>
               relativePath +
               ". " +
-              (file.error ?? (pending ? "Saving" : editable ? "Autosave on" : "Read only")),
+              (file.error ?? (draft ? "Not saved" : pending ? "Saving" : canWrite ? "No unsaved edits" : "Read only")),
           },
+          ...(draft && canWrite
+            ? [
+                {
+                  phrases: ["save file", "save this file"],
+                  run: () => {
+                    save();
+                    return "Saving " + relativePath;
+                  },
+                },
+              ]
+            : []),
           ...(editable
             ? [
                 {
@@ -168,7 +207,7 @@ function TextFile({ target }: { target: FileSaveTarget }) {
                     if (!el || !file.data || !text)
                       return "Select a position and dictate text first.";
                     stage({
-                      before: file.data.contents,
+                      before: contents,
                       start: el.selectionStart,
                       end: el.selectionEnd,
                       text,
@@ -242,9 +281,8 @@ function TextFile({ target }: { target: FileSaveTarget }) {
         ],
   );
   if (!file.data) return file.error ? <p role="alert">{file.error}</p> : <LoadState>Loading file…</LoadState>;
-  const readOnly = !writable || file.data.truncated || !!file.error;
   const language = getFiletypeFromFileName(relativePath);
-  const code = file.data.contents.replace(/\r\n?/g, "\n");
+  const code = contents.replace(/\r\n?/g, "\n");
   const highlight = language !== "text" && code.length <= 150_000;
   return (
     <>
@@ -264,22 +302,30 @@ function TextFile({ target }: { target: FileSaveTarget }) {
           </button>
         </div>
       )}
-      {macDesktop&&pending&&editable&&<DraftReview key={relativePath} target={target} draft={file.data.contents} retry={()=>save(file.data!.contents)}/>}
+      {pending&&editable&&<DraftReview key={relativePath} target={target} draft={file.data.contents} retry={()=>write(file.data!.contents)}/>}
       <div className="flex flex-wrap items-center gap-x-3 border-b px-3 py-1">
-        {macDesktop&&!render?<div className="min-w-0 grow"><EditorTools path={relativePath} {...{environmentId,cwd,editor,code,editable}} save={value=>save(file.data?.contents.includes("\r\n")?value.replace(/\n/g,"\r\n"):value)}/></div>:<strong className="min-w-0 flex-1 truncate text-xs" title={relativePath}>{relativePath.split("/").join(" › ")}</strong>}
+        {macDesktop&&!render?<div className="min-w-0 grow"><EditorTools path={relativePath} {...{environmentId,cwd,editor,code,editable}} apply={change}/></div>:<strong className="min-w-0 flex-1 truncate text-xs" title={relativePath}>{relativePath.split("/").join(" › ")}</strong>}
       <p className="py-1 text-xs text-muted-foreground" role="status">
         {file.error ??
           (file.data.truncated
             ? "Partial preview · Read only"
             : !writable
               ? "Read only"
-              : pending
-                ? "Saving…"
-                : edited ? "Saved" : "Autosave on")}
+              : draft
+                ? "Not saved"
+                : pending
+                  ? "Saving…"
+                  : edited ? "Saved" : "No unsaved edits")}
       </p>
+      {draft && canWrite && (
+        <>
+          <button type="button" className="bt-action" onClick={() => void discardDraft(target)}>Discard</button>
+          <button type="button" className="file-save" title="Save this file (⌘S)" onClick={save}>Save</button>
+        </>
+      )}
       {markdown && (
         <button
-          className="self-end px-3 py-1 text-xs text-primary"
+          className="px-3 py-1 text-xs text-primary"
           onClick={() => setRender(!render)}
         >
           {render ? "Source" : "Preview"}
@@ -343,13 +389,18 @@ function TextFile({ target }: { target: FileSaveTarget }) {
               }}
               spellCheck={false}
               aria-label={relativePath}
-              readOnly={readOnly}
+              readOnly={!canWrite}
               className="absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent"
-              value={file.data.contents}
+              value={code}
               onChange={(event) => {
-                if (readOnly) return;
-                const contents = event.currentTarget.value;
-                save(contents);
+                if (canWrite) change(event.currentTarget.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key.toLowerCase() !== "s" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+                // The page command for this key keeps a chat draft for later.
+                event.preventDefault();
+                event.stopPropagation();
+                save();
               }}
             />
           </div>
@@ -370,9 +421,10 @@ export function ProjectFiles({
 }) {
   const scope = JSON.stringify([environmentId, project.id, project.path]);
   const [browsing, setBrowsing] = useState(false);
-  const [{ tabs, path }, update] = useState(
-    () => openFiles.get(scope) ?? { tabs: [] as string[], path: null as string | null },
-  );
+  const [{ tabs, path }, update] = useState(() => {
+    const tabs = draftFiles(environmentId, project.path);
+    return openFiles.get(scope) ?? { tabs, path: tabs.at(-1) ?? null };
+  });
   useLayoutEffect(() => {
     openFiles.set(scope, { tabs, path });
   }, [scope, tabs, path]);
@@ -384,11 +436,15 @@ export function ProjectFiles({
       path: file,
     }));
   };
-  const close = (file: string) =>
+  const fileTarget = (file: string) => ({ environmentId, cwd: project.path, relativePath: file });
+  const draftOf = useFileDrafts();
+  const close = async (file: string) => {
+    if (!(await discardDraft(fileTarget(file)))) return;
     update((prev) => {
       const tabs = prev.tabs.filter((t) => t !== file);
       return { tabs, path: prev.path === file ? (tabs.at(-1) ?? null) : prev.path };
     });
+  };
   useVoiceTarget(JSON.stringify([scope, path, tabs]));
   useVoiceActions([
     { phrases: ["read open files"], run: () => tabs.join(". ") || "No open files." },
@@ -404,14 +460,15 @@ export function ProjectFiles({
           {
             phrases: ["close file tab"],
             run: () => {
-              close(path);
+              if (draftOf(fileTarget(path))) return path + " has edits that are not saved. Say save file first.";
+              void close(path);
               return "Closed " + path;
             },
           },
         ]
       : []),
   ]);
-  const target = path ? { environmentId, cwd: project.path, relativePath: path } : null;
+  const target = path ? fileTarget(path) : null;
   const files=(
       <Suspense fallback={<LoadState>Loading files…</LoadState>}>
         <div className={`h-[64dvh] min-w-0 flex-col overflow-hidden border-b md:flex md:border-r md:border-b-0 ${path && !browsing ? "hidden" : "flex"}`}>
@@ -440,8 +497,9 @@ export function ProjectFiles({
               >
                 <button {...referenceProps({kind:"file",environmentId,path:project.path.replace(/\/$/,"")+"/"+file})} title={file} aria-pressed={file === path} onClick={() => open(file)}>
                   {i + 1}　{file.split("/").pop()}
+                  {draftOf(fileTarget(file)) && <span className="file-unsaved" role="img" aria-label="Not saved" title="Not saved" />}
                 </button>
-                <button aria-label={"Close " + file} onClick={() => close(file)}>
+                <button aria-label={"Close " + file} onClick={() => void close(file)}>
                   ×
                 </button>
               </div>

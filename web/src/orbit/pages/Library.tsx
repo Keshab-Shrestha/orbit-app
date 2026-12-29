@@ -23,6 +23,8 @@ import type { LibraryTab } from "../pageTabs";
 import { EmptyState, LoadState, OrbitPage } from "../ui";
 import { useVoiceActions } from "../voice/voiceActions";
 import { groupByTopic } from "../../sky/libraryTopics";
+import { Craft } from "../../sky/Craft";
+import { craftKind } from "../../sky/craftKind";
 import { nameHue } from "../../sky/hues";
 import { InSheet } from "../../sky/SheetPage";
 import "../../sky/library.css";
@@ -92,7 +94,7 @@ function Tile({ name, line, state, icon, onOpen }: {
   return (
     <li>
       <button type="button" className="shelf-tile" data-state={state[0]} title={line} onClick={onOpen}>
-        {icon ?? <span aria-hidden className="shelf-ball" style={{ "--hue": nameHue(name) } as React.CSSProperties} />}
+        {icon ?? <Craft kind={craftKind(name + " " + line)} size={40} hue={nameHue(name)} state={state[0] === "on" ? "working" : "idle"} />}
         <span className="shelf-name">{name}</span>
         <span className="shelf-state">{state[1]}</span>
         <span className="shelf-line">{line || "No description"}</span>

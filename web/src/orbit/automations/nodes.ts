@@ -1,3 +1,4 @@
+import type { AgentLook } from "../../sky/teams";
 import type { HTMLAttributes } from "react";
 
 import type { WorkflowStep, WorkflowTrigger } from "../api";
@@ -26,6 +27,7 @@ export interface StepNodeProps {
   readonly number: number;
   readonly step: WorkflowStep;
   readonly agentName: string;
+  readonly look?: AgentLook | undefined;
   readonly position: Point;
   readonly selected: boolean;
   readonly draggable: boolean;

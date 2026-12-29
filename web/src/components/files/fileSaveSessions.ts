@@ -6,7 +6,6 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "~/state/session";
 
-import { macDesktop } from "~/lib/macDefaults";
 import { FileSaveCoordinator } from "./fileSaveCoordinator";
 import {
   confirmProjectFileQueryData,
@@ -140,7 +139,7 @@ function fileSaveKey({ environmentId, cwd, relativePath }: FileSaveTarget): stri
 const bases = new Map<string, string | null>();
 export function protectDraft(target: FileSaveTarget, base: string | null, reviewed = false) {
   const key = fileSaveKey(target);
-  if (macDesktop && (reviewed || !bases.has(key))) bases.set(key, base);
+  if (reviewed || !bases.has(key)) bases.set(key, base);
 }
 const fileSaveSessions = createFileSaveSessions({
   debounceMs: 500,

@@ -5,7 +5,7 @@ import { macDesktop } from "../../lib/macDefaults";
 import { VoiceConfirmation } from "../voice/confirmation";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useOrbitApi, useOrbitQuery, type OrbitApi, type Workflow } from "../api";
 import { Button } from "../../components/ui/button";
@@ -26,6 +26,7 @@ import { useTaskRunViews } from "../helpers/useTaskRunViews";
 import { groupRuns, nextRunActions, stepStates } from "../workflows/workflowRun";
 import { requestRoutineRun } from "../workflows/RoutineRunnerHost";
 import { executionStates } from "../../sky/flowState";
+import { agentLooks } from "../../sky/teams";
 
 type Drawer = { readonly kind: "none" } | { readonly kind: "edit" } | { readonly kind: "detail"; readonly nodeId: string };
 const NO_DRAWER: Drawer = { kind: "none" };
@@ -186,6 +187,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
     {phrases:["cancel workflow change"],run:()=>{confirmation.cancel();return "Canceled."}}
   ]:[]);
   const agentName = useCallback((agentId: string) => agentNameOf(agents, agentId), [agents]);
+  const looks = useMemo(() => agentLooks(agents), [agents]);
 
   const choose = (id: string | null, next: Drawer = NO_DRAWER) => {
     setSelectedId(id);
@@ -321,6 +323,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
               key={selected.id}
               workflow={runRows[0] ? { ...workflow, lastRunAt: runRows[0].startedAt } : workflow}
               agentName={agentName}
+              looks={looks}
               editable={selected.editable}
               runStates={run?.states ?? (execution ? executionStates(execution, workflow.steps, board.data ?? []) : {})}
               selectedNodeId={nodeId}

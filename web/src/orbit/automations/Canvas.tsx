@@ -17,6 +17,7 @@ import {
 import type { NodeHandlers, NodeRunState } from "./nodes";
 import { useCanvasSize, useSizedViewport } from "./useViewport";
 import { FlowAdd, FlowLinks, FlowStep, FlowTrigger } from "../../sky/FlowNodes";
+import type { AgentLook } from "../../sky/teams";
 
 const DRAG_START_PX = 4;
 const NUDGE = 16;
@@ -33,6 +34,7 @@ interface DragState {
 export interface CanvasProps {
   readonly workflow: Workflow;
   readonly agentName: (agentId: string) => string;
+  readonly looks: ReadonlyMap<string, AgentLook>;
   /** False for a routine: nodes do not move and there is no "+". */
   readonly editable: boolean;
   readonly runStates: Readonly<Record<string, NodeRunState>>;
@@ -49,7 +51,7 @@ const fitPath: typeof fitTransform = (bounds, view) => fitTransform(bounds, view
 
 /** An endless board: dotted grid, nodes you can drag, pan and zoom. */
 export function Canvas(props: CanvasProps) {
-  const { workflow, agentName, editable, runStates, selectedNodeId, onSelectNode, onMoveNode, onAddStep, toolbar } = props;
+  const { workflow, agentName, looks, editable, runStates, selectedNodeId, onSelectNode, onMoveNode, onAddStep, toolbar } = props;
   const ids = useMemo(() => [TRIGGER_ID, ...workflow.steps.map((step) => step.id)], [workflow.steps]);
   const saved = useMemo(() => resolveLayout(ids, workflow.layout), [ids, workflow.layout]);
   const [live, setLive] = useState<{ readonly id: string; readonly position: Point } | null>(null);
@@ -155,6 +157,7 @@ export function Canvas(props: CanvasProps) {
           number={index + 1}
           step={step}
           agentName={agentName(step.agentId)}
+          look={looks.get(step.agentId)}
           position={positions[step.id] ?? { x: 0, y: 0 }}
           selected={selectedNodeId === step.id}
           draggable={editable}

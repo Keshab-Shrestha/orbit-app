@@ -57,9 +57,9 @@ import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { OrbitRail } from "../orbit/nav/OrbitRail";
-import { isChatPanePath } from "../orbit/nav/railModel";
+import { hasPagePane, isChatPanePath } from "../orbit/nav/railModel";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
-import { isAppModalPage, isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 
 import {
@@ -457,9 +457,8 @@ export function AppSidebarLayout({
   const phone = usePhoneLayout() && showSidebar;
   const separateNav = phone || sheet;
   const chatPage = isChatPanePath(pathname);
-  // Memory and Workspace choose their items in the page, so a list here only repeats them.
-  const ownList = macDesktop && (pathname === "/orbit/memory" || pathname === "/orbit/workspace");
-  const paneAllowed = chatPage || (!separateNav && isSidebarUtilityPage(pathname) && !ownList);
+  // The chats stay on the chat pages. Another page opens this pane only for its own list.
+  const paneAllowed = chatPage || (!separateNav && hasPagePane(pathname, macDesktop));
   const keyboardOpen = useSoftwareKeyboardOpen();
   useEffect(() => {
     const viewport = window.visualViewport;

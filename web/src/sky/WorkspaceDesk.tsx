@@ -4,7 +4,8 @@ import { Columns2, FileDiff, FileText, GitBranch, Globe, MessageSquare, PanelLef
 import type { CSSProperties, ReactNode } from "react";
 import { referenceProps } from "../components/chat/orbitReferences";
 import type { FileChange, FileNode, Project } from "../orbit/api";
-import { ball, projectHue } from "./hues";
+import { Craft } from "./Craft";
+import { nameHue } from "./hues";
 import { MoreMenu } from "./MoreMenu";
 
 type Projects = {
@@ -28,19 +29,17 @@ export interface Desk extends Projects {
 
 type Pane = "Compare" | "Chat" | "Terminal" | "Preview";
 
-const hueIn = ({ project, projects }: Projects) => projectHue(projects.findIndex((other) => other.id === project.id));
-
 /** The name of the project. It opens the list of the other projects. */
 export function DeskProjects(props: Projects) {
   const { project, projects, onProject } = props;
   return (
     <MoreMenu
       name={`Project: ${project.name}. Choose another project`}
-      label={<><span className="sky-ball" aria-hidden style={ball(hueIn(props), 15)} /><strong>{project.name}</strong></>}
+      label={<><Craft kind="base" size={18} hue={nameHue(project.name)} /><strong>{project.name}</strong></>}
     >
-      {projects.map(({ id, label, detail }, index) => (
+      {projects.map(({ id, label, detail }) => (
         <button key={id} type="button" aria-current={id === project.id || undefined} onClick={() => onProject(id)}>
-          <span className="sky-ball" aria-hidden style={ball(projectHue(index), 13)} />{label}<small>{detail}</small>
+          <Craft kind="base" size={16} hue={nameHue(label)} />{label}<small>{detail}</small>
         </button>
       ))}
       <hr />
@@ -114,7 +113,6 @@ export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListO
   return (
     <div className="desk" style={style}>
       <div className="desk-bar" role="group" aria-label="Workspace tools">
-        <button className="bt-action" type="button" aria-label="Show file tree" title="File list" aria-pressed={isListOpen} onClick={onList}><PanelLeft size={15} aria-hidden /></button>
         <DeskProjects {...desk} />
         {project.branch && <span className="desk-branch" title="Git branch"><GitBranch size={13} aria-hidden /><span>{project.branch}</span></span>}
         {panel ? <span className="desk-path"><button type="button" onClick={() => onView("files")}>Files</button> / <b>{panel.label}</b></span> : path && (
@@ -124,6 +122,7 @@ export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListO
           </button>
         )}
         <div className="desk-tools">
+          <button type="button" className="bt-action" aria-pressed={isListOpen} onClick={onList}><PanelLeft size={14} aria-hidden />File list</button>
           <button type="button" className="bt-action" aria-pressed={isSearching} onClick={onSearch}><Search size={14} aria-hidden />Search</button>
           <button type="button" className="bt-action" aria-pressed={view === "changes"} aria-label={`Changes (${changeCount})`} onClick={showChanges}>
             <FileDiff size={14} aria-hidden />Changes{changeCount !== "0" && <b className="desk-count">{changeCount}</b>}
@@ -160,7 +159,7 @@ export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListO
             {path ? editor : (
               <div className="desk-start">
                 <header>
-                  <span className="sky-ball" aria-hidden style={ball(hueIn(desk), 64)} />
+                  <Craft kind="base" size={96} name={project.name} hue={nameHue(project.name)} />
                   <div>
                     <h2>{project.name}</h2>
                     <p>{project.branch ? `On ${project.branch}` : "No git"}{changeCount !== "?" && ` · ${changeCount === "0" ? "no" : changeCount} changed ${changeCount === "1" ? "file" : "files"}`}</p>

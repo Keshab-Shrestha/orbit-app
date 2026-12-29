@@ -9,6 +9,7 @@ export function isRailPathActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** The pages that draw their own list in the rail. */
 const LIST_PAGES: Readonly<Record<string, string>> = {
   "/orbit/agents": "Agents",
   "/orbit/automations": "Automations",
@@ -24,6 +25,11 @@ export function railListLabel(
 ): string | null {
   if (inline && (pathname === "/orbit/memory" || pathname === "/orbit/workspace")) return null;
   return LIST_PAGES[pathname] ?? null;
+}
+
+/** True when the page draws its own list in the side pane. On other pages the pane stays closed, and never shows the chats. */
+export function hasPagePane(pathname: string, inline = false): boolean {
+  return railListLabel(pathname, inline) !== null || (inline && pathname === "/orbit/work");
 }
 
 /**

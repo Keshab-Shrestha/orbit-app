@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Switch } from "../../components/ui/switch";
 import { SETTINGS_CARD } from "../../synara/panelStyles";
-import { ball, projectHue } from "../../sky/hues";
+import { Craft } from "../../sky/Craft";
+import { nameHue } from "../../sky/hues";
 
 type Row = { id: string; name: string; on: boolean; active: number; retrying: number; stopped: number };
 const REFRESH_MS = 10_000;
@@ -65,8 +66,9 @@ export function ProjectBots({ search }: { search: string }) {
       {rows && !shown.length && <p className="px-4 pb-4 text-xs text-muted-foreground">{query ? "No matching projects." : "No project has open team work."}</p>}
       <ul>
         {shown.map((row) => (
-          <li key={row.id} style={ball(projectHue(rows!.indexOf(row)), 36)}>
+          <li key={row.id}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-border/60 px-4 py-2">
+              <Craft kind="base" size={52} name={row.name} hue={nameHue(row.name)} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{row.name}</span>
                 <span className="block text-xs text-muted-foreground">{state(row)}</span>

@@ -68,7 +68,7 @@ export function EditorTools({
   editor,
   code,
   editable,
-  save,
+  apply,
 }: {
   path: string;
   environmentId: EnvironmentId;
@@ -76,7 +76,7 @@ export function EditorTools({
   editor: RefObject<HTMLTextAreaElement | null>;
   code: string;
   editable: boolean;
-  save: (s: string) => void;
+  apply: (text: string) => void;
 }) {
   const [query, find] = useState("");
   const [replacement, replace] = useState("");
@@ -244,14 +244,14 @@ export function EditorTools({
             disabled={review !== code || !changes.length}
             onClick={() => {
               if (review === code && editor.current?.value === code) {
-                save(code.replaceAll(query, () => replacement));
+                apply(code.replaceAll(query, () => replacement));
                 setReview(null);
                 setSelected("");
               }
             }}
           >
             {review === code
-              ? "Replace and autosave · " + changes.length + " lines"
+              ? "Replace · " + changes.length + " lines"
               : "File changed · preview again"}
           </button>
         )}

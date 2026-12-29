@@ -45,6 +45,12 @@ button.desk-path { cursor: grab; }
 .desk-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .desk-count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--foreground); color: var(--background); font-size: 11px; line-height: 17px; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
 .desk-kept { max-height: 200px; overflow-y: auto; }
+/* An edited file: a mark in its tab, and Save next to its status. */
+.file-unsaved { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 2px; rotate: 45deg; vertical-align: 1px; background: var(--orbit-warn); }
+.file-save { padding: 5px 14px; border-radius: 8px; background: var(--foreground); color: var(--background); font-size: 12px; font-weight: 600; cursor: pointer; }
+.file-save:hover { opacity: .88; }
+/* The editor is larger than its view, so a frame shows two sides only. The caret shows the focus. */
+:root .orbit-file-editor textarea:focus-visible { outline: none; box-shadow: none; }
 .desk-float { position: absolute; z-index: 15; top: 56px; left: 50%; translate: -50% 0; width: min(680px, calc(100% - 32px)); display: grid; gap: 10px; }
 .desk-float > * { border: 1px solid var(--border); border-radius: 16px; background: var(--popover); box-shadow: 0 24px 60px -20px #000b; padding: 14px; }
 .desk-float input[type="search"] { font-size: 14px; }
@@ -113,7 +119,7 @@ button.desk-path { cursor: grab; }
   .desk-tools .more-menu-list { padding-inline: 6px; }
 }
 
-/* Manage projects: one planet for each project. */
+/* Manage projects: one base for each project. */
 .planets { display: grid; gap: 20px; }
 .planets > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 :root .planets h2 { font-size: 28px; font-weight: 650; letter-spacing: -.02em; }
@@ -121,11 +127,8 @@ button.desk-path { cursor: grab; }
 .planets > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; }
 .planet-card { position: relative; display: flex; flex-direction: column; padding: 0 20px 20px; border: 1px solid var(--surface-border); border-radius: 22px; background: var(--card); overflow: clip; }
 .planet-sky { position: relative; display: grid; place-items: center; height: 158px; margin: 0 -20px 16px; background: radial-gradient(circle at 50% 50%, hsl(var(--hue, 200) 50% 50% / .2), transparent 62%); }
-.planet-sky i { position: absolute; width: 176px; height: 62px; border: 1.5px solid hsl(var(--hue, 200) 45% 62% / .5); border-radius: 50%; rotate: -16deg; }
-.planet-sky .sky-ball { transition: scale 260ms cubic-bezier(.2, .8, .2, 1); }
-/* The front half of the ring passes over the planet. */
-.planet-card:not(.planet-new) .planet-sky::after { content: ""; position: absolute; width: 176px; height: 62px; border: 1.5px solid hsl(var(--hue) 55% 78%); border-radius: 50%; rotate: -16deg; clip-path: inset(50% 0 0 0); }
-.planet-card:hover .sky-ball { scale: 1.08; }
+.planet-sky .craft { translate: 0 10px; transition: scale 260ms cubic-bezier(.2, .8, .2, 1); }
+.planet-card:hover .craft { scale: 1.05; }
 .planet-menu { position: absolute; top: 12px; right: 12px; }
 .planet-card h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 640; letter-spacing: -.015em; }
 .planet-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 12.5px; color: var(--muted-foreground); }
@@ -135,7 +138,7 @@ button.desk-path { cursor: grab; }
 .planet-card dd { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .planet-card > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 .planet-new { border-style: dashed; border-color: color-mix(in srgb, var(--foreground) 32%, transparent); }
-.planet-new .planet-sky span { display: grid; place-items: center; width: 76px; height: 76px; border: 1.5px dashed color-mix(in srgb, var(--foreground) 45%, transparent); border-radius: 50%; font-size: 30px; font-weight: 300; }
+.planet-new .planet-sky span { display: grid; place-items: center; width: 104px; height: 72px; border: 1.5px dashed color-mix(in srgb, var(--foreground) 45%, transparent); border-radius: 52px 52px 10px 10px; font-size: 30px; font-weight: 300; }
 .planet-new form { margin-top: 16px; }
 
 /* Workflows: one line to describe, then the path. */
@@ -158,21 +161,23 @@ button.desk-path { cursor: grab; }
 .flow-node { position: absolute; left: 0; top: 0; touch-action: none; user-select: none; cursor: pointer; outline: none; }
 .flow-node[data-draggable] { cursor: grab; }
 .flow-node[data-draggable]:active { cursor: grabbing; }
-.flow-node > .sky-ball, .flow-star { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
-.flow-node > .sky-ball { display: grid; place-items: center; transition: scale 200ms cubic-bezier(.2, .8, .2, 1); box-shadow: 0 0 44px -6px hsl(var(--hue) 60% 55% / .55); }
-.flow-node > .sky-ball b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #0d0f10d9; color: #fff; font-size: 13px; font-weight: 650; }
-.flow-node:hover > .sky-ball { scale: 1.1; }
-.flow-node > .sky-ball::after { content: ""; position: absolute; inset: -8px; border: 2px solid var(--mark, transparent); border-radius: 50%; }
+.flow-dock, .flow-start { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; translate: -50% -50%; }
+.flow-dock { width: 92px; height: 92px; border: 1px solid hsl(var(--hue) 40% 50% / .55); border-radius: 26px; background: var(--card); box-shadow: 0 0 44px -10px hsl(var(--hue) 60% 55% / .5); transition: scale 200ms cubic-bezier(.2, .8, .2, 1); }
+.flow-dock b { position: absolute; z-index: 1; left: -7px; top: -7px; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 9px; background: var(--foreground); color: var(--background); font-size: 13px; font-weight: 650; }
+.flow-node:hover > .flow-dock { scale: 1.06; }
+.flow-dock::after { content: ""; position: absolute; inset: -5px; border: 2px solid var(--mark, transparent); border-radius: 30px; }
 .flow-node:is([aria-pressed="true"], :focus-visible) { --mark: var(--foreground); }
 .flow-node[data-state="running"] { --mark: var(--orbit-live); }
 .flow-node[data-state="ok"] { --mark: var(--orbit-success); }
 .flow-node[data-state="failed"] { --mark: var(--orbit-danger); }
-.flow-node[data-state="skipped"] > .sky-ball { filter: grayscale(.9); }
-.flow-star { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; color: #2b1c02; background: radial-gradient(circle, #fffdf4 12%, #ffe39a 56%, #f7b945); }
-.flow-star::before, .flow-star::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
-.flow-star::before { inset: -56px; z-index: -1; background: radial-gradient(closest-side, #ffcf6699, #ffb84a2e 52%, transparent); }
-.flow-star::after { inset: -9px; border: 1.5px solid #ffd37a; opacity: .5; }
-.flow-node:is([aria-pressed="true"], :focus-visible) .flow-star::after { border-color: var(--foreground); opacity: 1; }
+.flow-node[data-state="skipped"] > .flow-dock { filter: grayscale(.9); }
+/* The start is a beacon with six sides, so it differs from each step. */
+.flow-start { width: 74px; height: 82px; color: #2b1c02; }
+.flow-start > * { position: relative; }
+.flow-start::before, .flow-start::after { content: ""; position: absolute; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.flow-start::before { inset: -7px; background: #ffd37a59; }
+.flow-start::after { inset: 0; z-index: -1; background: linear-gradient(135deg, #ffe39a 50%, #f7b945 50%); }
+.flow-node:is([aria-pressed="true"], :focus-visible) .flow-start::before { background: var(--foreground); }
 .flow-label { position: absolute; top: calc(50% + 50px); left: 50%; translate: -50% 0; display: grid; justify-items: center; width: max-content; max-width: 280px; padding: 5px 12px 7px; border-radius: 12px; background: color-mix(in srgb, var(--background) 82%, transparent); text-align: center; }
 .flow-label strong { display: flex; align-items: center; gap: 8px; max-width: 100%; font-size: max(15.5px, 13px / var(--zoom, 1)); font-weight: 640; line-height: 1.3; white-space: nowrap; }
 .flow-label em { padding: 0 8px; border-radius: 9px; background: var(--mark); color: var(--background); font-size: max(12px, 11px / var(--zoom, 1)); font-style: normal; line-height: 1.5; }
@@ -193,10 +198,10 @@ button.desk-path { cursor: grab; }
 .flow-links [data-state="failed"] { --line: var(--orbit-danger); }
 .flow-links circle { fill: color-mix(in srgb, var(--orbit-live) 45%, var(--foreground)); opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .flow-star::after { animation: flow-pulse 2.8s ease-out infinite; }
+  .flow-start::before { animation: flow-pulse 2.8s ease-in-out infinite alternate; }
   .flow-links circle { animation: flow-light 1.6s linear infinite; }
 }
-@keyframes flow-pulse { from { scale: 1; opacity: .8; } 70%, to { scale: 1.65; opacity: 0; } }
+@keyframes flow-pulse { from { opacity: 1; } to { opacity: .35; } }
 @keyframes flow-light { 0%, 34%, to { opacity: 0; } 5% { opacity: 1; } }
 
 :root [data-testid="automation-canvas"] ~ [aria-label="Zoom"] { right: 20px; background: var(--card); }
@@ -213,9 +218,9 @@ button.desk-path { cursor: grab; }
 .flow-runs ol::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1.5px solid color-mix(in srgb, var(--foreground) 26%, transparent); }
 .flow-runs li { position: relative; }
 .flow-runs li > :first-child { display: grid; place-items: center; width: 19px; height: 28px; border-radius: 7px; }
-.flow-runs li > :first-child::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px var(--background); transition: scale 140ms; }
-.flow-runs li:last-child > :first-child::before { scale: 1.45; }
-.flow-runs li > :is(:hover, :focus-visible)::before { scale: 1.7; }
+.flow-runs li > :first-child::before { content: ""; width: 6px; height: 16px; border-radius: 3px; background: var(--tone); box-shadow: 0 0 0 3px var(--background); transition: scale 140ms; }
+.flow-runs li:last-child > :first-child::before { scale: 1.3; }
+.flow-runs li > :is(:hover, :focus-visible)::before { scale: 1.45; }
 .flow-runs li small { position: absolute; z-index: 6; bottom: calc(100% + 6px); left: 0; width: max-content; max-width: 340px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--popover); color: var(--popover-foreground); font-size: 12.5px; opacity: 0; pointer-events: none; }
 .flow-runs li > :is(:hover, :focus-visible) + small { opacity: 1; }
 .flow-runs [data-result] { --tone: var(--muted-foreground); }
@@ -238,22 +243,25 @@ button.desk-path { cursor: grab; }
 .day-light i { flex: 1; background: linear-gradient(#ffd98a, #f7b945); }
 .day-light i:first-child { border-radius: 4px 0 0 4px; }
 .day-light i:last-of-type { border-radius: 0 4px 4px 0; }
-.day-light b { position: absolute; left: 0; top: 50%; width: 18px; height: 18px; translate: -50% -50%; border: 3px solid var(--card); border-radius: 50%; background: var(--orbit-live); }
+.day-light b { position: absolute; left: 0; top: 50%; width: 5px; height: 22px; translate: -50% -50%; border-radius: 3px; background: var(--orbit-live); box-shadow: 0 0 0 3px var(--card); }
 .day-lane { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; width: 100%; padding: 0 12px 0 0; border-radius: 12px; text-align: left; cursor: pointer; }
 .day-lane:hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); }
 .day-name { display: grid; min-width: 0; padding: 9px 14px 9px 10px; }
 .day-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
 .day-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted-foreground); }
-.day-line { position: relative; height: 34px; }
+.day-line { position: relative; height: 38px; }
 .day-line::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px dashed color-mix(in srgb, var(--foreground) 24%, transparent); }
-.day-line .sky-ball { position: absolute; top: 50%; translate: -50% -50%; box-shadow: 0 0 14px -1px hsl(var(--hue) 70% 60% / .7); }
-.day-lane:hover .sky-ball { scale: 1.2; }
+/* A rocket stands on the line at each start. A timer with many starts has short marks. */
+.day-line i { position: absolute; top: 50%; translate: -50% -50%; }
+.day-line:not([data-busy]) i { padding: 0 4px; background: var(--card); }
+.day-line[data-busy] i { width: 4px; height: 14px; border-radius: 2px; background: hsl(var(--hue) 55% 55%); }
+.day-lane:hover .craft { translate: 0 -3px; }
 @container day (max-width: 700px) { .day-hours span:nth-child(even) { visibility: hidden; } }
 .day-empty { display: grid; justify-items: center; gap: 4px; padding: 26px 16px 14px; text-align: center; font-size: 14px; color: var(--muted-foreground); }
 .day-empty strong { font-size: 18px; font-weight: 620; color: var(--foreground); }
 .day-track > footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12.5px; color: var(--muted-foreground); }
 
-/* Bots: solid cards, one planet for each project. */
+/* Bots: solid cards, one base for each project. */
 .bots-page > fieldset { max-width: 1120px; gap: 20px; }
 .bots-page :is(section, form) { border-radius: 22px; background: var(--card); }
 .bots-page section h2 { font-size: 17px; font-weight: 640; }
@@ -261,16 +269,16 @@ button.desk-path { cursor: grab; }
 .bots-page [aria-label="Project bots"] { padding: 4px 4px 8px; }
 .bots-page [aria-label="Project bots"] ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 4px 16px 12px; }
 .bots-page [aria-label="Project bots"] label { padding: 16px; border: 1px solid var(--surface-border); border-radius: 16px; background: color-mix(in srgb, var(--foreground) 3%, var(--card)); }
-.bots-page [aria-label="Project bots"] label::before { content: ""; flex: none; width: var(--ball); height: var(--ball); border-radius: 50%; background: radial-gradient(circle at 68% 26%, hsl(var(--hue) 70% 88%), hsl(var(--hue) 42% 55%) 38%, hsl(var(--hue) 40% 22%) 76%, hsl(var(--hue) 40% 12%)); }
 .bots-page [aria-label="Project bots"] label > span > span:first-child { font-size: 15px; font-weight: 600; }
 .bot-path { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
-.bot-path::before { content: ""; position: absolute; top: 17px; left: 17px; right: calc(25% - 30px); border-top: 1.5px dashed color-mix(in srgb, var(--foreground) 30%, transparent); }
+.bot-path::before { content: ""; position: absolute; top: 19px; left: 19px; right: calc(25% - 30px); border-top: 1.5px dashed color-mix(in srgb, var(--foreground) 30%, transparent); }
+.bot-path i { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .bot-path li { display: grid; align-content: start; justify-items: start; gap: 3px; }
 .bot-path strong { margin-top: 10px; font-size: 14.5px; font-weight: 620; }
 .bot-path li > span:last-child { font-size: 12.5px; color: var(--muted-foreground); }
 .bot-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .bot-picker button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 14px 16px; border: 1px solid var(--surface-border); border-radius: 18px; background: var(--card); text-align: left; cursor: pointer; }
 .bot-picker button[aria-pressed="true"] { border-color: var(--foreground); }
-.bot-picker .sky-ball { grid-row: span 2; }
+.bot-picker .craft { grid-row: span 2; }
 .bot-picker strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 620; }
 .bot-picker span:last-child { font-size: 12.5px; color: var(--muted-foreground); }

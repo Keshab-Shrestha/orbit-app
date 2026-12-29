@@ -1,18 +1,20 @@
-import { ball, nameHue } from "./hues";
+import { Bug, FlaskConical, ShieldCheck, Wrench } from "lucide-react";
+import { Craft } from "./Craft";
+import { nameHue } from "./hues";
 
 const PATH = [
-  ["Report", "You add a bug, or the bot reads new issues"],
-  ["Reproduce", "An agent shows the failure in a test"],
-  ["Fix", "You confirm, then the agent repairs it"],
-  ["Review", "A second agent checks the change"],
+  [Bug, "Report", "You add a bug, or the bot reads new issues"],
+  [FlaskConical, "Reproduce", "An agent shows the failure in a test"],
+  [Wrench, "Fix", "You confirm, then the agent repairs it"],
+  [ShieldCheck, "Review", "A second agent checks the change"],
 ] as const;
 
 /** The way of a bug through a bot, before the first bot exists. */
 export function BotPath() {
   return (
     <ol className="bot-path">
-      {PATH.map(([title, text], index) => (
-        <li key={title}><span className="sky-ball" aria-hidden style={ball([42, 330, 205, 158][index]!, 34)} /><strong>{title}</strong><span>{text}</span></li>
+      {PATH.map(([Icon, title, text]) => (
+        <li key={title}><i aria-hidden><Icon size={17} /></i><strong>{title}</strong><span>{text}</span></li>
       ))}
     </ol>
   );
@@ -28,7 +30,7 @@ export function BotPicker({ bots, current, onPick }: {
     <div className="bot-picker" role="group" aria-label="Bots">
       {bots.map((bot) => (
         <button key={bot.id} type="button" aria-pressed={bot.id === current} onClick={() => onPick(bot.id)}>
-          <span className="sky-ball" aria-hidden style={ball(nameHue(bot.name), 30)} />
+          <Craft kind="lander" size={40} hue={nameHue(bot.name)} />
           <strong>{bot.name}</strong>
           <span>{bot.paused ? "Paused" : bot.automatic ? "Scans every 10 min" : "Works when you ask"}</span>
         </button>
