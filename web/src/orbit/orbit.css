@@ -471,6 +471,48 @@ html.dark[data-theme-id="orbit-void"] {
   box-shadow: var(--orbit-shadow-float);
   border-radius: 16px;
 }
+/* The folder list and the path. The map or the orb takes the space that they leave. */
+.memory-explorer { position: relative; }
+.memory-explorer[data-note] .orbit-memory-hint { bottom: 4rem; }
+.memory-path {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  max-width: calc(100% - 16px);
+  align-items: center;
+  gap: 2px;
+  color: var(--orbit-fg-2);
+  font-size: var(--orbit-text-caption);
+}
+.memory-folders {
+  position: absolute;
+  z-index: 3;
+  top: 48px;
+  bottom: 12px;
+  left: 12px;
+  width: 15rem;
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--orbit-border);
+  border-radius: 14px;
+  background: var(--orbit-float-bg);
+  color: var(--orbit-fg-2);
+  font-size: var(--orbit-text-caption);
+}
+.memory-world .memory-path { top: 4.25rem; left: 12px; }
+.memory-world .memory-folders { top: 6.75rem; }
+.memory-world .memory-explorer { background: var(--background); }
+@container (min-width: 700px) {
+  .memory-explorer[data-list] { padding-left: calc(15rem + 12px); }
+  .memory-world .memory-explorer[data-note] { padding-right: calc(26rem + 12px); }
+}
+@container (max-width: 959px) {
+  .memory-explorer[data-note] > .memory-folders { display: none; }
+  .memory-explorer[data-note] { padding-left: 0; }
+}
 .memory-bar {
   z-index: 4;
   top: 12px;

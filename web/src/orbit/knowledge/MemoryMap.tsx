@@ -1,6 +1,5 @@
-import { Folder, FolderOpen, Maximize, Minus, Plus, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { Maximize, Minus, Plus, SlidersHorizontal, Sparkles } from "lucide-react";
 import {
-  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -8,7 +7,6 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from "react";
 
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -18,15 +16,7 @@ import type { RagHit } from "../api";
 import { IconButton } from "../ui";
 import { useVoiceActions } from "../voice/voiceActions";
 import { KIND_LABEL, type GraphKind, type GraphModel } from "./brainModel";
-import {
-  buildFolderTree,
-  folderPath,
-  groupNotes,
-  mergeLines,
-  type FolderDot,
-  type FolderGroups,
-  type MapDot,
-} from "./folderGroups";
+import type { FolderDot } from "./folderGroups";
 import {
   centerOn,
   degrees,
@@ -36,7 +26,7 @@ import {
   type Point,
   type Transform,
 } from "./forceLayout";
-import { fitDisk, MAP_RADIUS, MAP_WORLD, noteGap, openDisk, roundMap } from "./roundMap";
+import { fitDisk, MAP_RADIUS, MAP_WORLD, roundMap, starMap } from "./roundMap";
 import {
   DEFAULT_SPACING,
   entryPoint,
@@ -56,6 +46,13 @@ export interface MemoryMapProps {
   readonly onSelect: (id: string | null) => void;
   readonly focus: { readonly id: string; readonly tick: number } | null;
   readonly ragHits?: ReadonlyArray<RagHit>;
+  /** Dots that stand for a folder. */
+  readonly folders?: ReadonlyMap<string, FolderDot>;
+  /** What the map shows. The view fits again when this changes. */
+  readonly scope?: string;
+  readonly grouped?: boolean;
+  /** Without this, the map options have no switch for folders. */
+  readonly onGrouped?: ((grouped: boolean) => void) | undefined;
 }
 
 const DRAG_THRESHOLD = 4;
@@ -66,14 +63,14 @@ const COOLING = 0.975;
 const COLD = 0.02;
 const DRAG_HEAT = 0.35;
 const EMPTY: ReadonlyArray<RagHit> = [];
-const NONE: ReadonlySet<string> = new Set();
-const GROUP_KEY = "orbit.memory.folders";
+const NO_FOLDERS: ReadonlyMap<string, FolderDot> = new Map();
+/** A map with more lines draws only the lines of the dot under the pointer or the open note. */
+const QUIET_LINES = 60;
+/** A map with this many dots or fewer shows names without a zoom. */
+const NAMED_DOTS = 200;
 const FOLDER_MAX = 14;
 const PANEL =
   "absolute right-3 bottom-16 z-20 flex w-64 flex-col rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)] shadow-[var(--orbit-shadow-float)]";
-const CRUMB =
-  "max-w-48 cursor-pointer truncate rounded-md px-1.5 py-0.5 hover:bg-[var(--orbit-surface-2)] hover:text-[var(--orbit-fg)] focus-visible:ring-2 focus-visible:ring-[var(--orbit-fg)]";
-
 const PALETTE = {
   light: {
     note: "#414853",
@@ -106,48 +103,7 @@ type Drag = {
   moved: number;
 };
 
-const notesLabel = (count: number) => `${count} ${count === 1 ? "note" : "notes"}`;
-
-/** The folders as buttons. An open folder keeps its row, so the keyboard focus stays in place. */
-function FolderRows({
-  groups,
-  titles,
-  onFolder,
-  onNote,
-}: {
-  readonly groups: FolderGroups;
-  readonly titles: ReadonlyMap<string, MapDot>;
-  readonly onFolder: (folder: FolderDot) => void;
-  readonly onNote: (id: string) => void;
-}) {
-  const row = (id: string, depth: number): ReactNode => {
-    const folder = groups.folders.get(id);
-    const members = groups.opened.get(id);
-    return (
-      <li key={id}>
-        <button
-          type="button"
-          aria-expanded={folder && members !== undefined}
-          aria-label={folder && `${folder.name}, ${notesLabel(folder.count)}`}
-          onClick={() => (folder ? onFolder(folder) : onNote(id))}
-          style={{ paddingInlineStart: 8 + depth * 14 }}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-md py-1 pe-2 text-left hover:bg-[var(--orbit-surface-2)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--orbit-fg)]"
-        >
-          {folder &&
-            (members ? (
-              <FolderOpen aria-hidden="true" className="size-3.5 shrink-0" />
-            ) : (
-              <Folder aria-hidden="true" className="size-3.5 shrink-0" />
-            ))}
-          <span className="min-w-0 flex-1 truncate">{folder?.name ?? titles.get(id)?.title}</span>
-          {folder && <span className="tabular-nums">{folder.count}</span>}
-        </button>
-        {members && <ul>{members.map((member) => row(member, depth + 1))}</ul>}
-      </li>
-    );
-  };
-  return <ul>{groups.top.filter((id) => groups.folders.has(id)).map((id) => row(id, 0))}</ul>;
-}
+export const notesLabel = (count: number) => `${count} ${count === 1 ? "note" : "notes"}`;
 
 /**
  * The flat map of notes and links. Drag a note to pull its group. Drag the background to move.
@@ -161,17 +117,19 @@ export function MemoryMap({
   onSelect,
   focus,
   ragHits = EMPTY,
+  folders = NO_FOLDERS,
+  scope = "all",
+  grouped = false,
+  onGrouped,
 }: MemoryMapProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"spacing" | "folders" | null>(null);
-  const [grouped, setGrouped] = useState(() => localStorage.getItem(GROUP_KEY) !== "off");
-  /** The innermost open folder. The folders around it are open too. */
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [panel, setPanel] = useState(false);
   const [names, setNames] = useState("auto");
   const [showTopics, setShowTopics] = useState(true);
   const [spacing, setSpacing] = useState<Spacing>(DEFAULT_SPACING);
-  const dark = useTheme().resolvedTheme === "dark";
+  // Only a reason to draw again. The class on the page tells which theme it shows.
+  const { resolvedTheme } = useTheme();
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const nodes = useMemo(
@@ -189,64 +147,25 @@ export function MemoryMap({
       }));
   }, [model.edges, nodes]);
   const hasTopics = links.some((edge) => edge.kind === "topic" || edge.kind === "similar");
-  const noteEdges = useMemo(
+  const edges = useMemo(
     () =>
       showTopics ? links : links.filter((edge) => edge.kind === "link" || edge.kind === "open"),
     [links, showTopics],
   );
-  const tree = useMemo(() => buildFolderTree(model), [model]);
-  const closed = useMemo(
-    () => (tree && grouped ? groupNotes(tree, nodes, NONE) : null),
-    [tree, grouped, nodes],
-  );
-  const groups = useMemo(() => {
-    const open = folderPath(tree, openId);
-    return closed && tree && open.length ? groupNotes(tree, nodes, new Set(open)) : closed;
-  }, [tree, closed, nodes, openId]);
-  const dots = groups?.dots ?? nodes;
-  const edges = useMemo(
-    () => (groups ? mergeLines(noteEdges, groups.dotOf) : noteEdges),
-    [groups, noteEdges],
-  );
-  const dotOf = (id: string) => groups?.dotOf.get(id) ?? id;
   const ranks = useMemo(() => {
     const map = new Map<string, number>();
     ragHits.forEach((hit, index) => {
-      const id = groups?.dotOf.get(hit.nodeId) ?? hit.nodeId;
-      if (!map.has(id)) map.set(id, index + 1);
+      if (!map.has(hit.nodeId)) map.set(hit.nodeId, index + 1);
     });
     return map;
-  }, [ragHits, groups]);
-  const selectedDot = selectedId === null ? null : dotOf(selectedId);
-
-  // A note that is chosen elsewhere opens its folder. Search matches do so only when they are
-  // all in one folder. If not, the map marks the closed folders.
-  const chosenKey = `${selectedId} ${focus?.tick} ${focus?.id}`;
-  const hitsKey = ragHits.map((hit) => hit.nodeId).join("\n");
-  const [seen, setSeen] = useState({ chosen: "", tick: 0, hits: "" });
-  if (seen.chosen !== chosenKey || seen.hits !== hitsKey) {
-    setSeen({ chosen: chosenKey, tick: focus?.tick ?? 0, hits: hitsKey });
-    const isHidden = (id: string) => dotOf(id) !== id;
-    const chosen = focus && focus.tick !== seen.tick ? focus.id : selectedId;
-    if (seen.chosen !== chosenKey && chosen !== null) {
-      if (isHidden(chosen)) setOpenId(tree?.folderOf.get(chosen)?.id ?? null);
-    } else if (selectedId === null) {
-      const holders = new Set(
-        ragHits.flatMap(({ nodeId }) =>
-          isHidden(nodeId) ? [tree?.folderOf.get(nodeId)?.id ?? null] : [],
-        ),
-      );
-      if (holders.size === 1) setOpenId([...holders][0]!);
-    }
-  }
+  }, [ragHits]);
 
   const sim = useRef(new Map<string, MapNode>());
   const topology = useRef("");
-  /** The places before a folder opens. A folder that closes puts the map back as it was. */
-  const base = useRef<{ key: string; points: ReadonlyMap<string, Point>; isOpen: boolean }>({
-    key: "",
+  /** The last layout. New notes join it without moving the others. */
+  const homes = useRef<{ scope: string; points: ReadonlyMap<string, Point> }>({
+    scope,
     points: new Map(),
-    isOpen: false,
   });
   const view = useRef<Transform | null>(null);
   /** Where the view moves to. Null means that it stays. */
@@ -269,23 +188,6 @@ export function MemoryMap({
   const whole = () => {
     const { width, height } = box();
     let extent = MAP_RADIUS;
-    if (base.current.isOpen) {
-      // An open folder pushes the map to one side. Center on what is there.
-      let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (const { x, y } of sim.current.values()) {
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-        top = Math.min(top, y);
-        bottom = Math.max(bottom, y);
-      }
-      extent = Math.max(extent, (right - left) / 2, (bottom - top) / 2);
-      const fitted = fitDisk(width, height, extent, macDesktop);
-      return {
-        ...fitted,
-        x: fitted.x + (MAP_RADIUS - (left + right) / 2) * fitted.k,
-        y: fitted.y + (MAP_RADIUS - (top + bottom) / 2) * fitted.k,
-      };
-    }
     for (const p of sim.current.values())
       extent = Math.max(extent, Math.hypot(p.x - MAP_RADIUS, p.y - MAP_RADIUS));
     return fitDisk(width, height, extent, macDesktop);
@@ -293,10 +195,10 @@ export function MemoryMap({
 
   useEffect(() => {
     const prev = sim.current;
-    const ids = dots.map((node) => node.id);
-    const signature = JSON.stringify([ids, edges.map((edge) => [edge.from, edge.to])]);
+    const ids = nodes.map((node) => node.id);
+    const signature = JSON.stringify([scope, ids, edges.map((edge) => [edge.from, edge.to])]);
     if (signature === topology.current) {
-      for (const node of dots) {
+      for (const node of nodes) {
         const point = prev.get(node.id)!;
         if (point.title !== node.title || point.kind !== node.kind) {
           prev.set(node.id, { ...point, title: node.title, kind: node.kind });
@@ -306,33 +208,23 @@ export function MemoryMap({
       return;
     }
     topology.current = signature;
-    const opened = groups?.opened ?? new Map<string, ReadonlyArray<string>>();
-    const baseIds = opened.size && closed ? closed.top : ids;
-    const baseEdges = opened.size && closed ? mergeLines(noteEdges, closed.dotOf) : edges;
-    const key = JSON.stringify([baseIds, baseEdges.map((edge) => [edge.from, edge.to])]);
-    if (key !== base.current.key) {
-      const known = Object.fromEntries(base.current.points);
-      base.current = { key, points: roundMap(baseIds, baseEdges, known).points, isOpen: false };
-    }
-    base.current.isOpen = opened.size > 0;
-    let points = base.current.points;
-    const from = new Map<string, Point>();
-    for (const [id, members] of opened) {
-      const center = points.get(id)!;
-      points = openDisk(points, id, members, noteGap(ids.length));
-      for (const member of members) from.set(member, from.get(id) ?? center);
+    const isSame = homes.current.scope === scope;
+    const known = isSame ? Object.fromEntries(homes.current.points) : undefined;
+    const isNote = scope.startsWith("note:");
+    const points = isNote ? starMap(ids) : roundMap(ids, edges, known).points;
+    homes.current = { scope, points };
+    if (!isSame) {
+      following.current = true;
+      glide.current = null;
     }
     const degree = degrees(ids, edges);
     sim.current = new Map(
-      dots.map((node, index) => {
+      nodes.map((node, index) => {
         const home = points.get(node.id)!;
         const previous = prev.get(node.id);
-        const door = from.get(node.id);
-        const entry = door
-          ? { x: door.x + (home.x - door.x) * 0.2, y: door.y + (home.y - door.y) * 0.2 }
-          : entryPoint(home, index);
-        const start = still || ids.length < 2 ? home : (previous ?? entry);
-        const count = groups?.folders.get(node.id)?.count;
+        const start =
+          still || ids.length < 2 ? home : (previous ?? entryPoint(home, index));
+        const count = folders.get(node.id)?.count;
         const radius =
           count === undefined
             ? Math.min(8, 2.25 + Math.sqrt(degree[node.id] ?? 0) * 0.84)
@@ -353,9 +245,9 @@ export function MemoryMap({
         ];
       }),
     );
-    heat.current = dots.length > 1 && (!still || spacing !== DEFAULT_SPACING) ? 1 : 0;
+    heat.current = nodes.length > 1 && (!still || spacing !== DEFAULT_SPACING) ? 1 : 0;
     redraw();
-  }, [dots, edges, noteEdges, groups, closed, spacing, still, redraw]);
+  }, [nodes, edges, folders, scope, spacing, still, redraw]);
 
   useLayoutEffect(() => {
     paint.current = () => {
@@ -404,12 +296,13 @@ export function MemoryMap({
       view.current = shown;
       if (arrived) glide.current = null;
 
+      const dark = document.documentElement.classList.contains("dark");
       const colors = PALETTE[dark ? "dark" : "light"];
       const text = getComputedStyle(canvas).color;
       const { x: ox, y: oy, k } = shown;
       const at = (node: MapNode) => ({ x: node.x * k + ox, y: node.y * k + oy });
-      // A folder that opens under the pointer leaves the map.
-      const active = hoverId && sim.current.has(hoverId) ? hoverId : selectedDot;
+      // The dot under the pointer can leave the map.
+      const active = hoverId && sim.current.has(hoverId) ? hoverId : selectedId;
       const near = active ? neighbourIds(edges, active) : null;
       const isLit = (id: string) =>
         near ? id === active || near.has(id) : ranks.size ? ranks.has(id) : true;
@@ -418,13 +311,14 @@ export function MemoryMap({
       ctx.clearRect(0, 0, width, height);
       const density = Math.min(1, Math.sqrt(160 / Math.max(1, sim.current.size)));
       const detail =
-        sim.current.size <= 8 || k > fitDisk(width, height, MAP_RADIUS, macDesktop).k * 1.4;
+        sim.current.size <= NAMED_DOTS || k > fitDisk(width, height, MAP_RADIUS, macDesktop).k * 1.4;
       const showNames = names === "always" || (names === "auto" && detail);
       for (const edge of edges) {
         const from = sim.current.get(edge.from);
         const to = sim.current.get(edge.to);
         if (!from || !to) continue;
         const touches = active !== null && (edge.from === active || edge.to === active);
+        if (!touches && edges.length > QUIET_LINES) continue;
         const a = at(from);
         const b = at(to);
         ctx.globalAlpha = touches
@@ -462,8 +356,8 @@ export function MemoryMap({
       }[] = [];
       for (const node of sim.current.values()) {
         const rank = ranks.get(node.id);
-        const folder = groups?.folders.get(node.id);
-        const strong = node.id === active || node.id === selectedDot || rank !== undefined;
+        const folder = folders.get(node.id);
+        const strong = node.id === active || node.id === selectedId || rank !== undefined;
         const p = at(node);
         const size = node.radius * (0.45 + 0.55 * density) * Math.sqrt(k);
         const r = folder
@@ -557,11 +451,13 @@ export function MemoryMap({
       if (moving || !arrived) redraw();
     };
     redraw();
-  }, [edges, groups, spacing, hoverId, selectedDot, ranks, names, dark, still, redraw]);
+  }, [edges, folders, spacing, hoverId, selectedId, ranks, names, resolvedTheme, still, redraw]);
 
   useEffect(() => {
     if (!focus || focus.tick === handledTick.current) return;
     handledTick.current = focus.tick;
+    // A folder or one note with its links already fits.
+    if (scope !== "all") return;
     const node = sim.current.get(focus.id);
     if (!node) return;
     const { width, height } = box();
@@ -569,7 +465,7 @@ export function MemoryMap({
     const target = heat.current > COLD && spacing === DEFAULT_SPACING ? (node.home ?? node) : node;
     glide.current = centerOn(view.current ?? whole(), target, width, height, FOCUS_ZOOM);
     redraw();
-  }, [focus, dots, spacing, redraw]);
+  }, [focus, nodes, scope, spacing, redraw]);
 
   // React adds passive wheel listeners. This one must stop the page from scrolling.
   useEffect(() => {
@@ -657,7 +553,7 @@ export function MemoryMap({
     let best = Infinity;
     for (const node of sim.current.values()) {
       const distance = Math.hypot(node.x - wx, node.y - wy);
-      const reach = groups?.folders.has(node.id) ? Math.max(12, node.radius * k) : 12;
+      const reach = folders.has(node.id) ? Math.max(12, node.radius * k) : 12;
       if (distance <= reach / k && distance < best) {
         best = distance;
         found = node;
@@ -699,15 +595,12 @@ export function MemoryMap({
       redraw();
     }
     if (event.type !== "pointerup" || held.panOnly || held.moved > DRAG_THRESHOLD) return;
-    if (held.nodeId && groups?.folders.has(held.nodeId)) setOpenId(held.nodeId);
-    else onSelect(held.nodeId);
+    onSelect(held.nodeId);
   };
 
   const hovered = hoverId ? model.byId.get(hoverId) : undefined;
-  const hoveredFolder =
-    hoverId && !groups?.opened.has(hoverId) ? groups?.folders.get(hoverId) : undefined;
-  const openFolders = groups ? [...groups.opened.keys()].map((id) => groups.folders.get(id)!) : [];
-  const closeFolder = (id: string) => setOpenId(tree?.byId.get(id)?.parent?.id ?? null);
+  const hoveredFolder = hoverId ? folders.get(hoverId) : undefined;
+  const count = nodes.reduce((sum, { id }) => sum + (folders.get(id)?.count ?? 1), 0);
   return (
     <div
       data-testid="memory-map"
@@ -715,7 +608,7 @@ export function MemoryMap({
     >
       <canvas
         ref={canvasRef}
-        aria-label={`Memory map of ${notesLabel(nodes.length)}${groups?.folders.size ? ` in ${groups.folders.size} ${groups.folders.size === 1 ? "folder" : "folders"}` : ""} and ${edges.length} ${edges.length === 1 ? "link" : "links"}`}
+        aria-label={`Memory map of ${notesLabel(count)}${folders.size ? ` in ${folders.size} ${folders.size === 1 ? "folder" : "folders"}` : ""} and ${edges.length} ${edges.length === 1 ? "link" : "links"}`}
         className={`block h-full w-full touch-none text-foreground active:cursor-grabbing ${hoverId ? "cursor-pointer" : "cursor-grab"}`}
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={(event) => {
@@ -743,38 +636,6 @@ export function MemoryMap({
       />
 
       <div className="orbit-memory-hint pointer-events-none absolute bottom-3 left-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
-        {openFolders.length > 0 && (
-          <nav
-            aria-label="Open folders"
-            className="pointer-events-auto -ml-1.5 flex w-full flex-wrap items-center gap-0.5"
-          >
-            <button type="button" className={CRUMB} onClick={() => setOpenId(null)}>
-              All folders
-            </button>
-            {openFolders.map((folder, index) => (
-              <Fragment key={folder.id}>
-                <span aria-hidden="true">/</span>
-                {index < openFolders.length - 1 ? (
-                  <button type="button" className={CRUMB} onClick={() => setOpenId(folder.id)}>
-                    {folder.name}
-                  </button>
-                ) : (
-                  <>
-                    <span className="max-w-48 truncate px-1.5 font-medium text-[var(--orbit-fg)]">
-                      {folder.name}
-                    </span>
-                    <IconButton
-                      label={`Close ${folder.name}`}
-                      onClick={() => closeFolder(folder.id)}
-                    >
-                      <X aria-hidden="true" />
-                    </IconButton>
-                  </>
-                )}
-              </Fragment>
-            ))}
-          </nav>
-        )}
         {hoveredFolder ? (
           <span>
             <span className="font-medium text-[var(--orbit-fg)]">{hoveredFolder.name}</span> ·{" "}
@@ -788,7 +649,7 @@ export function MemoryMap({
         ) : (
           <span>
             {model.nodes.length
-              ? `${groups?.folders.size ? "Click a folder to open it" : "Drag a note"} · Right-drag to pan · Scroll to zoom`
+              ? `${folders.size ? "Click a folder to open it" : "Click a note to see its links"} · Scroll to zoom`
               : "Add a note or import a file to start your map."}
           </span>
         )}
@@ -812,22 +673,7 @@ export function MemoryMap({
         )}
       </div>
 
-      {panel === "folders" && groups && (
-        <div
-          role="group"
-          aria-label="Folders on the map"
-          className={`${PANEL} max-h-[min(24rem,60%)] overflow-auto p-1.5`}
-        >
-          <FolderRows
-            groups={groups}
-            titles={model.byId}
-            onFolder={({ id }) => (groups.opened.has(id) ? closeFolder(id) : setOpenId(id))}
-            onNote={onSelect}
-          />
-        </div>
-      )}
-
-      {panel === "spacing" && (
+      {panel && (
         <div role="group" aria-label="Map spacing" className={`${PANEL} gap-3 p-3.5`}>
           {(
             [
@@ -849,16 +695,13 @@ export function MemoryMap({
               />
             </label>
           ))}
-          {tree && (
+          {onGrouped && (
             <label className="flex cursor-pointer items-center justify-between">
               Group by folder
               <input
                 type="checkbox"
                 checked={grouped}
-                onChange={(event) => {
-                  setGrouped(event.target.checked);
-                  localStorage.setItem(GROUP_KEY, event.target.checked ? "on" : "off");
-                }}
+                onChange={(event) => onGrouped(event.target.checked)}
               />
             </label>
           )}
@@ -888,19 +731,10 @@ export function MemoryMap({
       )}
 
       <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-full border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] p-1 shadow-[var(--orbit-shadow-sm)]">
-        {groups && groups.folders.size > 0 && (
-          <IconButton
-            label="Folders on the map"
-            aria-expanded={panel === "folders"}
-            onClick={() => setPanel(panel === "folders" ? null : "folders")}
-          >
-            <Folder aria-hidden="true" />
-          </IconButton>
-        )}
         <IconButton
           label="Map spacing"
-          aria-expanded={panel === "spacing"}
-          onClick={() => setPanel(panel === "spacing" ? null : "spacing")}
+          aria-expanded={panel}
+          onClick={() => setPanel(!panel)}
         >
           <SlidersHorizontal aria-hidden="true" />
         </IconButton>

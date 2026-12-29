@@ -35,7 +35,9 @@ import { Field, FilterChip, TextArea, TextInput } from "../knowledge/controls";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../knowledge/Dialog";
 import { UltraOrbView } from "../knowledge/UltraOrbView";
+import { MemoryFolders, NoteStepper } from "../knowledge/MemoryFolders";
 import { MemoryMap } from "../knowledge/MemoryMap";
+import { useMemoryScope } from "../knowledge/useMemoryScope";
 import { MemoryRailList, useMemoryBrowser } from "../knowledge/MemoryRailList";
 import { CloudEmbeddingsToggle } from "../knowledge/CloudEmbeddingsToggle";
 import { askRagQuestion, embedTexts, extractStudyFileContent } from "../knowledge/ragClient";
@@ -86,6 +88,9 @@ async function embedPendingNodes(
   const out = await api.brain.ragEmbed(items);
   return `Embedded ${out.saved} nodes (${res.totalTokens || "~"} tokens) via ${res.model}.`;
 }
+
+const NO_KINDS: ReadonlySet<GraphKind> = new Set();
+const NO_HITS: RagResponse["items"] = [];
 
 export function MemoryGraphTab({
   facts,
@@ -247,6 +252,7 @@ export function MemoryGraphTab({
   },[model,selectedId,depth,from,to,layer,active]);
   const [railTerm, setRailTerm] = useState("");
   const browser = useMemoryBrowser(model,hidden,filtered,macDesktop ? search : railTerm);
+  const scope = useMemoryScope({model,hiddenKinds:hidden,filtered,selectedId,ragHits:ragResult?.items ?? NO_HITS});
   const resetLens=()=>{setCluster("");setLimit(100);setLayer("all");setDepth(0);setHidden(new Set());setFrom("");setTo("");setList(false);return "Full graph restored."};
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -262,6 +268,11 @@ export function MemoryGraphTab({
     if (id && moveView) setFocus((current) => ({ id, tick: (current?.tick ?? 0) + 1 }));
     const kind = id ? model?.byId.get(id)?.kind : undefined;
     if (kind && hidden.has(kind)) setHidden(new Set([...hidden].filter((item) => item !== kind)));
+  };
+  /** A dot on the map or the orb is a note or a folder. */
+  const selectDot = (id: string | null) => {
+    if (id && scope?.folders.has(id)) scope.open(id);
+    else select(id);
   };
   const [images,setImages]=useState<File[]|null>(null);
   const cancelImages=()=>{setImages(null);if(fileInputRef.current)fileInputRef.current.value=""};
@@ -948,19 +959,22 @@ export function MemoryGraphTab({
           macDesktop ? "memory-world" : selected ? "orbit-memory-selection grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-4" : "min-w-0"
         }
       >
-        <div className="min-w-0">
-          {orb ? <UltraOrbView panelOpen={macDesktop && !!panel} model={model} filtered={filtered}
-            hiddenKinds={hidden} selectedId={selectedId} onSelect={select} focus={focus}
-            ragHits={ragResult?.items ?? []} onUnavailable={() => chooseView(false)} /> : <MemoryMap
-            model={model}
-            filtered={filtered}
-            hiddenKinds={hidden}
+        {scope && <MemoryFolders model={model} scope={scope} selectedId={selectedId} onSelect={(id) => select(id, true)}>
+          {orb ? <UltraOrbView panelOpen={macDesktop && !!panel} model={scope.model} folders={scope.folders}
+            hiddenKinds={NO_KINDS} selectedId={selectedId} onSelect={selectDot} focus={focus}
+            ragHits={scope.hits} onUnavailable={() => chooseView(false)} /> : <MemoryMap
+            model={scope.model}
+            folders={scope.folders}
+            scope={scope.key}
+            grouped={scope.grouped}
+            onGrouped={scope.setGrouped}
+            hiddenKinds={NO_KINDS}
             selectedId={selectedId}
-            onSelect={select}
+            onSelect={selectDot}
             focus={focus}
-            ragHits={ragResult?.items ?? []}
+            ragHits={scope.hits}
           />}
-        </div>
+        </MemoryFolders>}
         {selected && (
           <div
             hidden={macDesktop && !!panel}
@@ -970,14 +984,17 @@ export function MemoryGraphTab({
             aria-label="Memory details"
             className="min-w-0 rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-card-bg)] p-4 shadow-[var(--orbit-shadow-card)] max-h-[38dvh] overflow-y-auto overscroll-contain lg:sticky lg:top-0 lg:max-h-[68dvh] lg:self-start"
           >
-            <button
-              type="button"
-              className="ml-auto mb-2 block rounded-lg p-1 hover:bg-muted"
-              aria-label="Close node details"
-              onClick={() => select(null)}
-            >
-              <X className="size-4" />
-            </button>
+            <div className="mb-2 flex items-center">
+              {scope?.place && (!macDesktop || !panel) && <NoteStepper place={scope.place} onSelect={(id) => select(id, true)} />}
+              <button
+                type="button"
+                className="ml-auto block shrink-0 rounded-lg p-1 hover:bg-muted"
+                aria-label="Close node details"
+                onClick={() => select(null)}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
 {macDesktop&&selected.kind!=="ghost"&&<Inspect area="brain" id={selected.id}/>}
             <NotePanel
               key={selected.id}

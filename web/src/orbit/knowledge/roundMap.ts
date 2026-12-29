@@ -125,37 +125,16 @@ export function roundMap(
   return { points, degree };
 }
 
-/**
- * Puts `members` in a disk where the dot `id` was. Each other point moves straight out from there,
- * by less when it is far away, so the rest of the map keeps its shape.
- */
-export function openDisk(
-  points: ReadonlyMap<string, Point>,
-  id: string,
-  members: readonly string[],
-  gap: number,
-) {
-  const center = points.get(id) ?? polar(0, 0);
-  const disk = 0.525 * gap * Math.sqrt(members.length);
-  const room = disk + gap / 2;
-  const next = new Map<string, Point>();
-  for (const [key, p] of points) {
-    if (key === id) continue;
-    const dx = p.x - center.x,
-      dy = p.y - center.y;
-    const d = Math.hypot(dx, dy) || 0.01;
-    const grow = Math.hypot(d, room) / d;
-    next.set(key, { x: center.x + dx * grow, y: center.y + dy * grow });
+/** The first note in the center and its links around it. A long ring gets a second, inner ring. */
+export function starMap([center, ...around]: readonly string[]) {
+  const points = new Map<string, Point>();
+  if (center !== undefined) points.set(center, polar(0, 0));
+  for (const [i, id] of around.entries()) {
+    const inner = around.length > 12 && i % 2 === 1;
+    const angle = (TAU * i) / around.length - Math.PI / 2;
+    points.set(id, polar(angle, MAP_RADIUS * (inner ? 0.58 : 0.95)));
   }
-  for (const [i, key] of members.entries()) {
-    const radius = disk * Math.sqrt((i + 0.5) / members.length);
-    const angle = i * GOLDEN_ANGLE;
-    next.set(key, {
-      x: center.x + Math.cos(angle) * radius,
-      y: center.y + Math.sin(angle) * radius,
-    });
-  }
-  return next;
+  return points;
 }
 
 export function fitDisk(

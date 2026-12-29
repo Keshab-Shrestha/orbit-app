@@ -10,6 +10,8 @@ import type { RagHit } from "../api";
 import { IconButton } from "../ui";
 import type { GraphKind, GraphModel, GraphNode } from "./brainModel";
 import { KIND_LABEL } from "./brainModel";
+import type { FolderDot } from "./folderGroups";
+import { placeLabels } from "./mapForces";
 
 export interface UltraOrbViewProps {
   readonly studioVariant?: "original"|"quiet";
@@ -23,6 +25,8 @@ export interface UltraOrbViewProps {
   readonly focus: { readonly id: string; readonly tick: number } | null;
   readonly panelOpen?: boolean;
   readonly ragHits?: ReadonlyArray<RagHit>;
+  /** Dots that stand for a folder. */
+  readonly folders?: ReadonlyMap<string, FolderDot>;
 }
 
 const KIND_RGB_DARK: Record<GraphKind, [number, number, number]> = {
@@ -88,6 +92,10 @@ function programLocations(gl: WebGLRenderingContext, program: WebGLProgram, unif
   };
 }
 
+/** An orb with more lines draws only the lines of the note under the pointer or the open note. */
+const QUIET_LINES = 60;
+/** An orb with this many dots or fewer shows the names on its near side. */
+const NAMED_DOTS = 200;
 /** Above this count the overlay stops drawing details for every note. */
 const DENSE_NODES = 350;
 /** Seconds for the camera to cover 63% of the way to its target. */
@@ -157,6 +165,7 @@ export function UltraOrbView({
   focus,
   panelOpen = false,
   ragHits = [],
+  folders,
 }: UltraOrbViewProps) {
   const orbShader=studioVariant==="quiet"?quietOrbShader:originalOrbShader;
   const ready=useRef(onFirstFrame);
@@ -406,33 +415,17 @@ export function UltraOrbView({
     const ink = overlay.current?.getContext("2d");
     const moving = orbiters.current?.getContext("2d");
     const crowded = visibleNodes.length > DENSE_NODES;
-    const dense = !!ink && crowded && visibleEdges.length > 1000;
+    const quiet = !!ink && visibleEdges.length > QUIET_LINES;
     const edgeDataList: number[] = [];
     const [er, eg, eb, ea]: [number, number, number, number] = isDark
       ? [0.45, 0.84, 0.98, 0.45]
       : [0.04, 0.4, 0.58, 0.52];
     for (const edge of visibleEdges) {
-      if (edge.topic && ink) continue;
+      if (quiet || (edge.topic && ink)) continue;
       const a = nodePositions3D.get(edge.from);
       const b = nodePositions3D.get(edge.to);
       if (a && b) {
         pushSeg(edgeDataList, a[0], a[1], a[2], b[0], b[1], b[2], er, eg, eb, ea);
-      }
-    }
-    const baseVertices = edgeDataList.length / 7;
-    // Keep the overview in one static buffer. The active note still gets
-    // the full dashed overlay, including its off-axis neighbors.
-    if (dense) {
-      const alpha = Math.max(0.035, 0.19 * Math.sqrt(1000 / visibleEdges.length));
-      for (const edge of visibleEdges) {
-        if (!edge.topic) continue;
-        const a = nodePositions3D.get(edge.from);
-        const b = nodePositions3D.get(edge.to);
-        if (!a || !b) continue;
-        const rgb = edge.similarity
-          ? (isDark ? [0.44, 0.96, 0.86] : [0, 0.45, 0.41])
-          : (isDark ? [0.76, 0.71, 1] : [0.41, 0.27, 0.72]);
-        pushSeg(edgeDataList, ...a, ...b, rgb[0]!, rgb[1]!, rgb[2]!, alpha);
       }
     }
     const edgeData = new Float32Array(edgeDataList);
@@ -594,7 +587,7 @@ export function UltraOrbView({
 
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       bindProgram(gl, lineProg);
-      drawLines(edgeBuf, dense && (active || cam.dist < 4) ? baseVertices : edgeData.length / 7, 0);
+      drawLines(edgeBuf, edgeData.length / 7, 0);
       const project = (node: GraphNode) => {
         const base = nodePositions3D.get(node.id);
         if (!base) return null;
@@ -603,7 +596,7 @@ export function UltraOrbView({
         if (depth <= 0.1) return null;
         const vx = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
         const vy = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
-        return { sx: ((proj[0]! * vx) / depth * 0.5 + 0.5) * w, sy: (0.5 - (proj[5]! * vy) / depth * 0.5) * h };
+        return { near: view[2]! * x + view[6]! * y + view[10]! * z > 0, sx: ((proj[0]! * vx) / depth * 0.5 + 0.5) * w, sy: (0.5 - (proj[5]! * vy) / depth * 0.5) * h };
       };
       pickRef.current = (x, y) => {
         let best: GraphNode | null = null;
@@ -631,8 +624,8 @@ export function UltraOrbView({
           const ragRank = rag.get(node.id);
           const isSel = node.id === sel;
           const alpha = macDesktop ? (node.kind === "ghost" ? 0.7 : 1) : sel && !isSel && !neighbors.get(sel)?.has(node.id) && !ragRank ? 0.16 : rag.size > 0 && !ragRank && !isSel ? 0.35 : node.kind === "ghost" ? 0.65 : 0.98;
-          const size = isSel || node.id === hover.current ? 20 : ragRank ? 16 : nodeSize + Math.min(2, (neighbors.get(node.id)?.size ?? 0) * 0.5);
-          nodeVerts.set([...base, ...palette[node.kind], alpha, size], index * 8);
+          const size = isSel || node.id === hover.current ? 20 : ragRank ? 16 : nodeSize + (folders?.has(node.id) ? 5 : Math.min(2, (neighbors.get(node.id)?.size ?? 0) * 0.5));
+          nodeVerts.set([...base, ...palette[folders?.has(node.id) ? "source" : node.kind], alpha, size], index * 8);
         });
         gl.bindBuffer(gl.ARRAY_BUFFER, nodeBuf);
         gl.bufferData(gl.ARRAY_BUFFER, nodeVerts, gl.DYNAMIC_DRAW);
@@ -660,7 +653,7 @@ export function UltraOrbView({
       if (ink && changed) {
         const rings = begin(ink);
         const accent = isDark ? "#c1b5ff" : "#6946b7";
-        const points = new Map<string, { sx: number; sy: number }>();
+        const points = new Map<string, { sx: number; sy: number; near: boolean }>();
         const drawn = !crowded ? visibleNodes
           : active ? visibleNodes.filter(({ id }) => id === active || neighbors.get(active)?.has(id)) : [];
         for (const node of drawn) {
@@ -686,13 +679,13 @@ export function UltraOrbView({
             ink.restore();
           }
         }
-        for (const edge of dense && !active ? [] : visibleEdges) {
+        for (const edge of quiet && !active ? [] : visibleEdges) {
           const lit = edge.from === active || edge.to === active;
           if (!lit && !edge.topic) continue;
           const a = points.get(edge.from), b = points.get(edge.to);
           if (!a || !b) continue;
           if (Math.max(a.sx,b.sx)<0 || Math.min(a.sx,b.sx)>w || Math.max(a.sy,b.sy)<0 || Math.min(a.sy,b.sy)>h) continue;
-          if (!lit && crowded && (active || cam.dist < 4)) continue;
+          if (!lit && quiet) continue;
           ink.beginPath();
           ink.setLineDash(edge.similarity ? [8, 4] : edge.topic ? [3, 4] : []);
           ink.strokeStyle = edge.similarity ? (isDark ? "#71f5dc" : "#007469") : edge.topic ? accent : isDark ? "#8edbff" : "#155db7";
@@ -714,6 +707,29 @@ export function UltraOrbView({
             ink.lineWidth = id === active ? 1.5 : 1;
             ink.stroke();
           }
+        }
+        if (macDesktop && (visibleNodes.length <= NAMED_DOTS || active)) {
+          ink.font = "500 11px -apple-system, BlinkMacSystemFont, sans-serif";
+          ink.textAlign = "center";
+          ink.textBaseline = "top";
+          ink.lineJoin = "round";
+          ink.lineWidth = 3;
+          ink.strokeStyle = isDark ? "rgba(16,17,20,0.9)" : "rgba(255,255,255,0.9)";
+          ink.fillStyle = isDark ? "#eceef1" : "#22272f";
+          const labels = drawn.flatMap(({ id, title }) => {
+            const point = points.get(id);
+            const lit = id === active || (!!active && !!neighbors.get(active)?.has(id));
+            if (!point || !(point.near || lit)) return [];
+            const text = title.length > 28 ? `${title.slice(0, 27)}…` : title;
+            const weight = id === active ? 2 : lit ? 1 : 0;
+            return [{ text, x: point.sx, y: point.sy + 10, width: ink.measureText(text).width + 8, weight }];
+          });
+          for (const label of placeLabels(labels)) {
+            ink.globalAlpha = active && !label.weight ? 0.45 : 1;
+            ink.strokeText(label.text, label.x, label.y);
+            ink.fillText(label.text, label.x, label.y);
+          }
+          ink.globalAlpha = 1;
         }
       }
 
@@ -775,7 +791,7 @@ export function UltraOrbView({
       gl.deleteProgram(pointProg);
       gl.deleteProgram(nodeProg);
     };
-  }, [visibleNodes, visibleEdges, nodePositions3D, isDark,orbShader]);
+  }, [visibleNodes, visibleEdges, nodePositions3D, isDark, orbShader, folders]);
 
   useEffect(() => {
     if (!focus) return;
@@ -850,7 +866,7 @@ export function UltraOrbView({
       {macDesktop && <canvas aria-hidden="true" ref={overlay} className="pointer-events-none absolute inset-0 h-full w-full" />}
       <div className="orbit-memory-hint pointer-events-none absolute bottom-3 left-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
-          {model.nodes.length ? "Drag to rotate · Scroll to zoom · Select a node" : "Add a note or import a file to start your map."}
+          {model.nodes.length ? `Drag to rotate · Scroll to zoom · ${folders?.size ? "Click a folder to open it" : "Click a note to read it"}` : "Add a note or import a file to start your map."}
         </span>
         {visibleEdges.some(e=>e.topic && !e.similarity) && <span className="flex items-center gap-1 text-xs text-violet-700 dark:text-violet-300"><span className="w-5 border-t-2 border-dashed"/>Shared topic</span>}
         {visibleEdges.some(e=>e.similarity) && <span className="flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300"><span className="w-5 border-t-2 border-dashed"/>Similar meaning</span>}
@@ -864,8 +880,8 @@ export function UltraOrbView({
 
       {hoverInfo ? (
         <div className="pointer-events-none absolute bottom-14 left-3 rounded-[var(--orbit-radius-sm)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] px-2.5 py-1 text-[length:var(--orbit-text-caption)] backdrop-blur-md">
-          <span className="font-medium text-[var(--orbit-fg)]">{hoverInfo.title}</span>
-          <span className="ml-2 text-[var(--orbit-fg-3)]">{KIND_LABEL[hoverInfo.kind]}</span>
+          <span className="font-medium text-[var(--orbit-fg)]">{folders?.get(hoverInfo.id)?.name ?? hoverInfo.title}</span>
+          <span className="ml-2 text-[var(--orbit-fg-3)]">{folders?.has(hoverInfo.id) ? "Folder" : KIND_LABEL[hoverInfo.kind]}</span>
         </div>
       ) : null}
 

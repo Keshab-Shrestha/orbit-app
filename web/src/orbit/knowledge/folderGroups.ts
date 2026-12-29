@@ -1,6 +1,5 @@
 // One dot per folder for a large library of imported notes. Pure, so unit tests stay cheap.
-import type { GraphKind, GraphModel, GraphNode } from "./brainModel";
-import type { MapEdge } from "./mapForces";
+import type { GraphEdge, GraphKind, GraphModel, GraphNode } from "./brainModel";
 
 /** A library with this many notes or fewer always shows every note. */
 export const SMALL_LIBRARY = 150;
@@ -11,7 +10,13 @@ export const ENOUGH_FOLDERS = 12;
 /** The most dots that folders can take on the first view. */
 export const MAX_FIRST_DOTS = 200;
 
+/** The folder for notes that did not come from a file. */
+export const OWN_NOTES = "My notes";
+
 const PREFIX = "Source · ";
+const names = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+export const byName = (a: string, b: string) => names.compare(a, b);
+
 /** importChunks.ts keeps the last 400 characters of a path, less one half of a split character. */
 const CUT_LENGTH = 399;
 
@@ -24,7 +29,7 @@ export interface Folder {
 export interface FolderTree {
   readonly roots: ReadonlyArray<Folder>;
   readonly byId: ReadonlyMap<string, Folder>;
-  /** The folder that directly holds a note. */
+  /** The folder that directly holds a note. Every note has one. */
   readonly folderOf: ReadonlyMap<string, Folder>;
 }
 export interface MapDot {
@@ -114,10 +119,13 @@ export function buildFolderTree(model: GraphModel): FolderTree | null {
     const folder: Folder = { id: inner.path, name: raw.name, parent, children: [] };
     made.set(inner, folder);
     byId.set(folder.id, folder);
-    for (const child of inner.children.values()) folder.children.push(compact(child, folder));
+    const children = [...inner.children.values()].sort((a, b) => byName(a.name, b.name));
+    for (const child of children) folder.children.push(compact(child, folder));
     return folder;
   };
-  const roots = [...root.children.values()].map((raw) => compact(raw, null));
+  const roots = [...root.children.values()]
+    .sort((a, b) => byName(a.name, b.name))
+    .map((raw) => compact(raw, null));
   const folderOf = new Map([...holder].map(([id, raw]) => [id, made.get(raw)!]));
 
   // An unwritten note goes with the folder that mentions it, unless a note outside does too.
@@ -129,7 +137,11 @@ export function buildFolderTree(model: GraphModel): FolderTree | null {
     if (!folder || !mentions.has(to)) mentions.set(to, folder);
   }
   for (const [id, folder] of mentions) if (folder) folderOf.set(id, folder);
-  return { roots, byId, folderOf };
+
+  const own: Folder = { id: "folder:own", name: OWN_NOTES, parent: null, children: [] };
+  byId.set(own.id, own);
+  for (const { id } of model.nodes) if (!folderOf.has(id)) folderOf.set(id, own);
+  return { roots: [own, ...roots], byId, folderOf };
 }
 
 /** The ids of a folder and of each folder around it, outer first. */
@@ -137,6 +149,23 @@ export function folderPath(tree: FolderTree | null, id: string | null): string[]
   const path: string[] = [];
   for (let at = id ? tree?.byId.get(id) : null; at; at = at.parent) path.unshift(at.id);
   return path;
+}
+
+/** All written notes, folder after folder, in the same order as the folder list. */
+export function readingOrder(tree: FolderTree, nodes: ReadonlyArray<GraphNode>): string[] {
+  const own = new Map<Folder, string[]>();
+  for (const { id, kind } of nodes) {
+    const folder = tree.folderOf.get(id);
+    if (!folder || kind === "ghost") continue;
+    const list = own.get(folder);
+    if (list) list.push(id);
+    else own.set(folder, [id]);
+  }
+  const walk = (folder: Folder): string[] => [
+    ...folder.children.flatMap(walk),
+    ...(own.get(folder) ?? []),
+  ];
+  return tree.roots.flatMap(walk);
 }
 
 /** The dots to draw for the visible `nodes` when the folders in `open` are open. */
@@ -200,8 +229,8 @@ export function groupNotes(
   }
 
   const placeInside = (folder: Folder, into: string[]) => {
-    for (const node of own.get(folder) ?? []) placeNote(node, into);
     for (const child of folder.children) placeFolder(child, into);
+    for (const node of own.get(folder) ?? []) placeNote(node, into);
   };
   const placeFolder = (folder: Folder, into: string[]) => {
     if (!isGroup(folder)) {
@@ -231,22 +260,22 @@ export function groupNotes(
   return { dots, dotOf, folders, opened, top };
 }
 
-const STRENGTH: Record<MapEdge["kind"], number> = { link: 0, open: 1, topic: 2, similar: 3 };
+const weakness = (edge: GraphEdge) =>
+  edge.similarity ? 3 : edge.topic ? 2 : edge.resolved ? 0 : 1;
 
 /** One line for each pair of dots. The strongest kind of link gives the line its look. */
 export function mergeLines(
-  edges: ReadonlyArray<MapEdge>,
+  edges: ReadonlyArray<GraphEdge>,
   dotOf: ReadonlyMap<string, string>,
-): MapEdge[] {
-  const lines = new Map<string, MapEdge>();
+): GraphEdge[] {
+  const lines = new Map<string, GraphEdge>();
   for (const edge of edges) {
     const from = dotOf.get(edge.from);
     const to = dotOf.get(edge.to);
     if (from === undefined || to === undefined || from === to) continue;
     const key = from < to ? `${from}\n${to}` : `${to}\n${from}`;
     const known = lines.get(key);
-    if (!known || STRENGTH[edge.kind] < STRENGTH[known.kind])
-      lines.set(key, { from, to, kind: edge.kind });
+    if (!known || weakness(edge) < weakness(known)) lines.set(key, { ...edge, from, to });
   }
   return [...lines.values()];
 }
