@@ -1,10 +1,10 @@
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import "./chat.css";
 
 export interface AskCardProps {
-  /** Words next to the dot. Default: "Orbit asks first". */
+  /** Words for a screen reader. Default: "Orbit asks first". */
   readonly label?: string;
   /** One line: the title, a command (set `mono`) or a question. */
   readonly title: string;
@@ -17,10 +17,12 @@ export interface AskCardProps {
   readonly defaultOpen?: boolean;
   /** Details shown after the row is expanded. */
   readonly children?: ReactNode;
+  /** Named answers under the details. They stay when the details are closed. */
+  readonly footer?: ReactNode;
   readonly dataItemType?: string;
 }
 
-/** One compact row (amber dot, words, title, chevron, actions); the details open on click. */
+/** A question with its details and named answers. A click on the question closes the details. */
 export function AskCard({
   label = "Orbit asks first",
   title,
@@ -30,6 +32,7 @@ export function AskCard({
   ariaLabel,
   defaultOpen = false,
   children,
+  footer,
   dataItemType,
 }: AskCardProps) {
   const [open, setOpen] = useState(defaultOpen);
@@ -44,8 +47,8 @@ export function AskCard({
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
         >
-          <span aria-hidden className="orbit-ask__dot" />
-          <span className="orbit-ask__label">{label}</span>
+          <CircleAlertIcon aria-hidden className="orbit-ask__icon" />
+          <span className="sr-only">{label} </span>
           <span className={`orbit-ask__title${mono ? " orbit-ask__title--mono" : ""}`}>{title}</span>
           {meta ? <span className="orbit-ask__meta">{meta}</span> : null}
           <ChevronRightIcon aria-hidden className={`orbit-ask__chev${open ? " orbit-ask__chev--open" : ""}`} />
@@ -55,6 +58,7 @@ export function AskCard({
       <div id={panelId} hidden={!open} className="orbit-ask__body">
         {open ? children : null}
       </div>
+      {footer ? <div className="orbit-ask__footer">{footer}</div> : null}
     </div>
   );
 }

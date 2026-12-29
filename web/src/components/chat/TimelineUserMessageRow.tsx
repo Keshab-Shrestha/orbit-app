@@ -301,14 +301,21 @@ function MessageActivity({ messageId }: { messageId: MessageId }) {
   const team = useTeamActivity();
   const route = team?.routes?.get(messageId);
   const notes = team?.receipts?.get(messageId);
+  // Without a team the answer itself shows the steps and the time.
+  if (!route) {
+    return notes?.length ? (
+      <div className="mt-3 text-xs leading-5 text-muted-foreground">
+        <ChatRecallDetails notes={notes} />
+      </div>
+    ) : null;
+  }
   const reply = team?.replies?.get(messageId);
-  if (!route && !notes?.length && !reply?.tools.length && reply?.seconds == null) return null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground">
       <OrbitIcon aria-hidden className="size-3.5" />
-      <strong className="font-medium text-foreground">{route?.name ?? "Orbit"}</strong>
-      {route?.team && <span>{route.team}</span>}
-      {route && <span>· {route.detail}</span>}
+      <strong className="font-medium text-foreground">{route.name ?? "Orbit"}</strong>
+      {route.team && <span>{route.team}</span>}
+      <span>· {route.detail}</span>
       {reply && reply.tools.length > 0 && (
         <details className="max-w-full">
           <summary className="cursor-pointer">

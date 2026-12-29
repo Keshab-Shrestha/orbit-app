@@ -3714,7 +3714,6 @@ export default function ChatView(props: ChatViewProps) {
                         {macDesktop && !isDraftHeroState && composerMounted ? (
                           <OrbitDock
                             key={activeThreadId}
-                            entries={timelineEntries}
                             working={isWorking}
                             started={activeWorkStartedAt}
                             waiting={activeRuntime?.status === "waiting"}

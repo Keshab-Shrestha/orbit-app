@@ -6,6 +6,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { TraceSignal } from "./TraceSignal";
+import { FlightMark } from "./FlightPath";
 import { macDesktop } from "../../lib/macDefaults";
 import { useReducedDrawing } from "../../lib/reducedDrawing";
 import { BackgroundThreadContext } from "./backgroundThread";
@@ -66,6 +67,7 @@ import { type ChatFileAttachment, type TurnDiffSummary } from "../../types";
 import {
   ArrowRightIcon,
   BotIcon,
+  CheckIcon,
   CircleAlertIcon,
   MessagesSquareIcon,
   Minimize2Icon,
@@ -1409,6 +1411,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
         onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
       >
+        {item.path ? <FlightMark path={item.path} /> : null}
         <div
           ref={observeLaneWidth}
           className="chat-content-lane overflow-x-clip"
@@ -1672,7 +1675,13 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
   return (
     <div
       className={cn(
-        isWorkLogRow || isSubagentGroup
+        row.path && !isExpandedToolGroup
+          ? row.path.tight
+            ? undefined
+            : isWorkLogRow
+              ? "pb-2.5"
+              : "pb-4"
+          : isWorkLogRow || isSubagentGroup
           ? undefined
           : row.kind === "turn-fold" || row.kind === "working"
             ? "pb-1.5"
@@ -1696,6 +1705,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       )}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
+      data-path={row.path && !isExpandedToolGroup ? row.path.mark : undefined}
       data-message-id={
         row.kind === "message" || row.kind === "assistant-meta" ? row.message.id : undefined
       }
@@ -1880,7 +1890,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
   );
 
   return (
-    <div className="group/timeline-row border-b border-border pb-2 pe-0.5 pt-1">
+    <div className={cn("group/timeline-row", !macDesktop && "border-b border-border pb-2 pe-0.5 pt-1")}>
       <div className="relative flex items-center gap-1">
         <button
           type="button"
@@ -1888,19 +1898,37 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           data-scroll-anchor-ignore
           onClick={toggle}
           aria-busy={loading}
-          className="flex cursor-pointer select-none items-center gap-1 rounded-md px-1 text-sm leading-relaxed text-muted-foreground tabular-nums transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+          className={
+            macDesktop
+              ? "fold-line"
+              : "flex cursor-pointer select-none items-center gap-1 rounded-md px-1 text-sm leading-relaxed text-muted-foreground tabular-nums transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+          }
         >
-          {macDesktop && (
-            <TraceSignal
-              pattern={error ? "fail" : loading ? "think" : "done"}
-              live={loading}
-              className="text-[var(--orbit-live)]"
-            />
+          {macDesktop ? (
+            <>
+              {error || loading ? (
+                <TraceSignal pattern={error ? "fail" : "think"} live={loading} className="text-[var(--orbit-live)]" />
+              ) : (
+                <CheckIcon aria-hidden className="size-4" />
+              )}
+              <span className="min-w-0">
+                <b>{row.label}</b>
+                {row.facts ? ` · ${row.facts}` : ""}
+                {row.problem ? (
+                  <>
+                    {row.facts ? ", " : " · "}
+                    <span data-open={row.problemOpen || undefined}>{row.problem}</span>
+                  </>
+                ) : null}
+                {error ? ` · ${error}` : ""}
+              </span>
+            </>
+          ) : (
+            <span>
+              {turnFoldLabel(row.label, row.toolCount)}
+              {error ? ` · ${error}` : ""}
+            </span>
           )}
-          <span>
-            {macDesktop ? row.label : turnFoldLabel(row.label, row.toolCount)}
-            {error ? ` · ${error}` : ""}
-          </span>
           {row.expanded ? (
             <ChevronDownIcon className="size-3.5" />
           ) : (

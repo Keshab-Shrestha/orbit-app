@@ -1,5 +1,6 @@
 import { macDesktop } from "../../lib/macDefaults";
 import { TraceSignal } from "./TraceSignal";
+import { stepFailed } from "./workFacts";
 import { tracePattern } from "./TraceSignal.logic";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { WorkLogDetails, WorkLogRow } from "./WorkLog";
@@ -442,7 +443,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   );
   const headingClass = showWarningIndicator
     ? "font-medium text-warning"
-    : showDestructiveRowStyle
+    : showDestructiveRowStyle || (macDesktop && stepFailed(workEntry))
       ? "font-medium text-destructive"
       : workLogEntryIsToolLike(workEntry)
         ? "text-secondary-label"
@@ -499,7 +500,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             <span
               className={cn(answerPreview ? "min-w-0" : "min-w-0 flex-1", "truncate", headingClass)}
             >
-              {isReasoning && !expanded ? (
+              {isReasoning && !expanded && !(macDesktop && displayLabel) ? (
                 <ChatMarkdown
                   inline
                   text={(workEntry.detail ?? previewText).slice(

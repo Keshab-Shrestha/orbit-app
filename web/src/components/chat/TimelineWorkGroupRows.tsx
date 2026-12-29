@@ -2,6 +2,9 @@ import { AgentOrb, WorkBeam } from "../../motion/OrbitMotion";
 import { useVoiceActions } from "../../orbit/voice/voiceActions";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
+import { FlightBox } from "./FlightPath";
+import { liveThought } from "./workFacts";
+import { commandDisplayText } from "@orbit/client-runtime/work-log/command-label";
 import type { WorktreeSetupSnapshot } from "@orbit/contracts";
 import { type ToolActivityIcon } from "@orbit/contracts";
 import { useTeamActivity } from "./TeamActivity";
@@ -362,18 +365,41 @@ function CompactingLabel({ createdAt }: { createdAt: string | null }) {
   );
 }
 
+function useStepVoiceActions(
+  row: { readonly id: string; readonly groupId?: string; readonly expanded?: boolean },
+  isEnabled: boolean,
+) {
+  const ctx = use(TimelineRowCtx);
+  const { groupId, expanded, id } = row;
+  useVoiceActions(!isEnabled || groupId === undefined ? [] : [{
+    phrases: expanded ? ["collapse this step", "hide steps"] : ["expand this step", "show steps"],
+    run: () => {
+      ctx.onToggleWorkGroup(groupId, id);
+      return expanded ? "Steps hidden" : "Steps expanded";
+    },
+  }]);
+}
+
 export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "thinking" }> }) {
   const ctx = use(TimelineRowCtx);
   const { isCompacting, isPreparingWorktree, providerStartingLabel } =
     use(TimelineRowActivityCtx);
   const team = useTeamActivity();
-  useVoiceActions(row.groupId === undefined || isPreparingWorktree || isCompacting ? [] : [{
-    phrases: row.expanded ? ["collapse this step", "hide steps"] : ["expand this step", "show steps"],
-    run: () => {
-      if (row.groupId !== undefined) ctx.onToggleWorkGroup(row.groupId, row.id);
-      return row.expanded ? "Steps hidden" : "Steps expanded";
-    },
-  }]);
+  useStepVoiceActions(row, !isPreparingWorktree && !isCompacting);
+  if (row.path) {
+    return (
+      <FlightBox
+        title={
+          isCompacting
+            ? "Compacting context"
+            : isPreparingWorktree
+              ? "Setting up worktree"
+            : (providerStartingLabel ?? (row.writing ? "Writing the answer" : (team?.step ?? "Thinking")))
+        }
+        since={row.createdAt}
+      />
+    );
+  }
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
   const live = ctx.pendingApprovals.size === 0;
@@ -448,6 +474,7 @@ export function LiveWorkEntryTimelineRow({
   row: Extract<TimelineRow, { kind: "work-live" }>;
 }) {
   const ctx = use(TimelineRowCtx);
+  useStepVoiceActions(row, row.path !== undefined);
   const threadTarget = useThreadReadTarget(row.entry, ctx.activeThreadEnvironmentId);
   const label = liveWorkEntryLabel(row.entry, ctx.workspaceRoot, row.active);
   const threadLabel = threadReadLabel(label, threadTarget);
@@ -457,6 +484,25 @@ export function LiveWorkEntryTimelineRow({
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
 
+  if (row.path) {
+    const { entry } = row;
+    const thought = entry.itemType === "reasoning" ? liveThought(entry.detail ?? "") : null;
+    const command = entry.command ? commandDisplayText(entry.command) : null;
+    const isShort = command !== null && command.length <= 60 && !command.includes("\n");
+    return (
+      <FlightBox
+        title={
+          thought ? thought.title : isShort ? `Running ${command}` : threadLabel ? threadLabel.text : label
+        }
+        body={thought ? thought.body : isShort ? undefined : (command ?? undefined)}
+        isCode={command !== null}
+        more={row.path.mark === "live" ? row.groupedEntries.length - 1 : 0}
+        since={row.since ?? row.createdAt}
+        expanded={row.expanded}
+        onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
+      />
+    );
+  }
   const failed = workEntryDisplayIndicatesToolFailure(row.entry);
   return (
     <button

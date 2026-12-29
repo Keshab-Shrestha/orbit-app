@@ -76,12 +76,7 @@ export function messageRoutes(
   }
   for (const run of projection.runs) {
     const group = children.get(run.id);
-    if (group) {
-      routes.set(run.userMessageId, summary(group));
-    } else if (!run.delegatedTaskId && !routes.has(run.userMessageId)) {
-      if (run.status === "completed") routes.set(run.userMessageId, { detail: "Handled directly" });
-      if (run.status === "running") routes.set(run.userMessageId, { detail: "Handling directly" });
-    }
+    if (group) routes.set(run.userMessageId, summary(group));
   }
 
   // Retries can have different run IDs but still belong to one assignment.

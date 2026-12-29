@@ -1,9 +1,8 @@
 /* Chat styling for Orbit. Tokens come from ../orbit.css; no hex values here. */
 .orbit-ask {
-  border: 1px solid var(--orbit-border);
-  border-radius: var(--orbit-radius-lg);
-  background: linear-gradient(100deg, var(--orbit-warn-soft), transparent 66%), var(--orbit-card-bg);
-  border-inline-start: 2px solid var(--orbit-warn);
+  border: 1px solid color-mix(in srgb, var(--orbit-warn) 38%, transparent);
+  border-radius: 12px;
+  background: linear-gradient(var(--orbit-warn-soft), var(--orbit-warn-soft)), var(--orbit-card-bg);
   margin-block: 4px;
 }
 .orbit-ask__row { display: flex; align-items: center; gap: 4px; padding-inline-end: 8px; min-height: 44px; }
@@ -13,15 +12,17 @@
   background: none; border: 0; color: var(--orbit-fg); border-radius: var(--orbit-radius-lg);
 }
 .orbit-ask__toggle:focus-visible { outline: 2px solid var(--orbit-accent); outline-offset: -2px; }
+.orbit-ask__icon { width: 16px; height: 16px; flex: none; color: var(--orbit-fg); }
 .orbit-ask__dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--orbit-warn); flex: none; }
 .orbit-ask__label { margin-inline-end: 4px; font-size: var(--orbit-text-body); font-weight: 600; color: var(--orbit-warn); white-space: nowrap; }
-.orbit-ask__title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--orbit-text-body); font-weight: 500; }
+.orbit-ask__title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--orbit-text-body); font-weight: 600; }
 .orbit-ask__title--mono { font-family: var(--orbit-font-mono); font-weight: 400; }
 .orbit-ask__meta { font-family: var(--orbit-font-mono); font-size: var(--orbit-text-caption); color: var(--orbit-fg-2); white-space: nowrap; }
 .orbit-ask__chev { width: 16px; height: 16px; flex: none; color: var(--orbit-fg-2); transition: transform 120ms; }
 .orbit-ask__chev--open { transform: rotate(90deg); }
 .orbit-ask__actions { display: flex; align-items: center; gap: 4px; flex: none; }
-.orbit-ask__body { padding: 0 14px 12px 32px; font-size: var(--orbit-text-body); color: var(--orbit-fg-2); display: flex; flex-direction: column; gap: 8px; }
+.orbit-ask__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 14px 12px; }
+.orbit-ask__body { padding: 0 14px 12px; font-size: var(--orbit-text-body); color: var(--orbit-fg-2); display: flex; flex-direction: column; gap: 8px; }
 .orbit-ask__body[hidden] { display: none; }
 .orbit-ask__code {
   margin: 0; max-height: 10rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;

@@ -1,4 +1,15 @@
 import { macDesktop } from "../../lib/macDefaults";
+import {
+  answerFacts,
+  answerProblem,
+  failedStepName,
+  isToolStep,
+  stepFacts,
+  stepFailed,
+  stepIcon,
+} from "./workFacts";
+import type { WorkEntryIconName } from "./TimelineToolActivityIcon";
+import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 import * as DateTime from "effect/DateTime";
 import { worktreeSetupAgentStarted } from "@orbit/client-runtime/worktree-setup";
 import { resolveUserMessagePresentation } from "@orbit/client-runtime/user-message";
@@ -107,6 +118,23 @@ function singleToolCallLabel(entry: WorkLogEntry): string {
   if (title) return title;
   if (entry.itemType === "web_search") return entry.toolTitle ?? "Web search";
   return workEntryDisplayLabel(entry, undefined);
+}
+
+function singleStepLabel(entry: WorkLogEntry): string {
+  if (macDesktop && entry.itemType === "reasoning") {
+    const title = liveThoughtLine(entry.detail ?? "");
+    return title ? `${stepFacts([entry])} · ${title}` : stepFacts([entry]);
+  }
+  if (macDesktop && entry.command) return stepFacts([entry]);
+  return toolGroupAction(entry) === "edit"
+    ? summarizeToolGroup([entry]).summary
+    : singleToolCallLabel(entry);
+}
+
+function failedStepLabel(entry: WorkLogEntry): string {
+  if (entry.command) return failedStepName(entry);
+  const label = singleToolCallLabel(entry);
+  return /fail|declin/i.test(label) ? label : `${label} failed`;
 }
 
 function workEntryToolDataRecord(entry: WorkLogEntry): Record<string, unknown> | undefined {
@@ -493,8 +521,18 @@ export type TimelineLatestRun = Pick<
 
 const LIVE_ACTIVITY_ROW_ID = "live-activity-row";
 
+/** The part of the flight path that one row draws. Rows are virtual, so each row draws its own. */
+export interface RowPath {
+  readonly mark: "leg" | "failed" | "live" | "ask" | "none";
+  readonly icon?: WorkEntryIconName;
+  readonly edge?: "start" | "end" | "only";
+  /** The next row is the facts line of this sentence, so the two sit close together. */
+  readonly tight?: true;
+}
+
 export type MessagesTimelineRow = MessagesTimelineRowContent & {
   readonly continuesWorkLog?: boolean;
+  readonly path?: RowPath;
 };
 
 type MessagesTimelineRowContent =
@@ -523,6 +561,8 @@ type MessagesTimelineRowContent =
       expanded: boolean;
       active: boolean;
       thought?: WorkLogEntry;
+      /** The start of the turn, for the clock on the flight path. */
+      since?: string | null;
     }
   | {
       kind: "working";
@@ -537,6 +577,8 @@ type MessagesTimelineRowContent =
       createdAt: string | null;
       groupId?: string;
       expanded?: boolean;
+      /** The answer streams in the row above. */
+      writing?: true;
     }
   | {
       kind: "work-toggle";
@@ -568,6 +610,10 @@ type MessagesTimelineRowContent =
       label: string;
       /** Hidden tool calls; 0 when the fold holds only text. */
       toolCount?: number;
+      /** What the hidden work did, and the steps of it that failed. */
+      facts?: string;
+      problem?: string;
+      problemOpen?: boolean;
       expanded: boolean;
     }
   | {
@@ -738,6 +784,9 @@ interface TurnFold {
   label: string;
   /** Tool calls the fold hides; the row shows "Used N tools". */
   toolCount: number;
+  facts?: string;
+  problem?: string;
+  problemOpen?: boolean;
 }
 
 interface SupersededAttemptFold {
@@ -1207,7 +1256,8 @@ function deriveTurnFolds(input: {
         macDesktop &&
         (timelineEntryFailedItem(entry) !== null ||
           (entry.kind === "work" &&
-            (workEntryDisplayIndicatesToolFailure(entry.entry) ||
+            // A failed tool step folds too: the line of the fold names it.
+            ((workEntryDisplayIndicatesToolFailure(entry.entry) && !isToolStep(entry.entry)) ||
               entry.entry.itemType === "approval_request" ||
               entry.entry.itemType === "user_input_request" ||
               entry.entry.toolLifecycleStatus === "inProgress")))
@@ -1373,9 +1423,23 @@ function deriveTurnFolds(input: {
       if (eligible) batch.push(id);
     }
     flush();
+    const workById = new Map(
+      input.timelineEntries.flatMap((entry) =>
+        entry.kind === "work" ? [[entry.id, entry.entry] as const] : [],
+      ),
+    );
     for (const fold of foldsByAnchorEntryId.values()) {
+      const work = [...fold.hiddenEntryIds].flatMap((id) => workById.get(id) ?? []);
+      const facts = answerFacts(work);
+      const problem = answerProblem(work);
+      if (facts) fold.facts = facts;
+      if (problem) {
+        fold.problem = problem.text;
+        fold.problemOpen = problem.open;
+      }
       const count = fold.hiddenEntryIds.size;
-      if (count) fold.label += " · " + count + (count === 1 ? " update" : " updates");
+      if (!facts && !problem && count)
+        fold.label += " · " + count + (count === 1 ? " update" : " updates");
     }
   }
   return foldsByAnchorEntryId;
@@ -1799,6 +1863,7 @@ export function deriveMessagesTimelineRows(input: {
         entry.entry.itemType === "todo_list" ||
         entry.entry.questionAnswer !== undefined ||
         isPendingApproval(entry.entry) ||
+        (macDesktop && stepFailed(entry.entry)) ||
         !runIdIsActiveResponse(entry.entry.runId) ||
         entry.entry.sourceActivityKind === "context-compaction" ||
         collapsedEntryIds.has(entry.id) ||
@@ -1834,6 +1899,8 @@ export function deriveMessagesTimelineRows(input: {
     latestRunningToolEntry === undefined &&
     latestVisibleToolEntry !== undefined &&
     latestVisibleToolEntry.entry.toolLifecycleStatus !== "declined" &&
+    // On the flight path a failed step is a row of its own, never the tail of a group.
+    !macDesktop &&
     workEntryDisplayIndicatesToolFailure(latestVisibleToolEntry.entry);
 
   const latestThoughtEntry = visibleActiveToolEntries.findLast(
@@ -1956,8 +2023,127 @@ export function deriveMessagesTimelineRows(input: {
   let hasActivityRow = false;
   const hasActiveCompaction =
     activeCompactionEntry !== undefined || (activeRunIsCompaction && !compactionRunFinished);
+  const nativeItemId = (entry: WorkLogEntry) => entry.projectedItem?.item.nativeItemRef?.nativeId;
+  const waitingItemIds = new Set(
+    timelineEntries.flatMap((entry) =>
+      entry.kind === "work" && isPendingApproval(entry.entry) ? [nativeItemId(entry.entry)] : [],
+    ),
+  );
+  const waitsForApproval = (entry: WorkLogEntry) => {
+    const id = nativeItemId(entry);
+    return id !== undefined && waitingItemIds.has(id);
+  };
+  const groupEntriesByRowId = new Map<string, WorkLogEntry[]>();
+  /** The row of a group whose steps are done, and its steps when it is open. */
+  const appendSettledGroup = (
+    anchor: Extract<TimelineEntry, { kind: "work" }>,
+    entries: WorkLogEntry[],
+  ) => {
+    if (entries.length === 1 && workLogEntryIsToolLike(entries[0]!)) {
+      nextRows.push({
+        kind: "work",
+        id: anchor.id,
+        createdAt: anchor.createdAt,
+        groupedEntries: entries,
+        isExpandedToolGroup: false,
+        displayLabel: singleStepLabel(entries[0]!),
+      });
+      return;
+    }
+    const groupId = workGroupId(anchor.id);
+    const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
+    const primarySourceEntry = entries.find((entry) => entry.toolSource !== undefined);
+    const primarySourceKey = primarySourceEntry?.toolSource?.key;
+    const primarySourceIcon = primarySourceKey
+      ? (entries.find(
+          (entry) => entry.toolSource?.key === primarySourceKey && entry.toolIcon !== undefined,
+        )?.toolIcon ?? primarySourceEntry?.toolSource?.icon)
+      : undefined;
+    const groupToolSurface =
+      primarySourceEntry?.toolSurface ??
+      entries.findLast((entry) => entry.toolSurface !== undefined)?.toolSurface;
+    const groupToolIcon =
+      primarySourceIcon ?? entries.findLast((entry) => entry.toolIcon !== undefined)?.toolIcon;
+    const latestToolEntry = entries.findLast(workLogEntryIsToolLike);
+    const singleEntry = entries.length === 1 ? entries[0]! : null;
+    const rowId = `work-toggle:${anchor.id}`;
+    groupEntriesByRowId.set(rowId, entries);
+    nextRows.push({
+      kind: "work-toggle",
+      id: rowId,
+      createdAt: anchor.createdAt,
+      runId: anchor.entry.runId ?? null,
+      groupId,
+      hiddenCount: entries.length,
+      expanded,
+      summary:
+        singleEntry !== null && !workLogEntryIsToolLike(singleEntry)
+          ? singleEntry.itemType === "reasoning"
+            ? singleStepLabel(singleEntry)
+            : singleEntry.label
+          : macDesktop
+            ? stepFacts(entries)
+            : summarizeToolGroup(entries).summary,
+      summaryKind: toolGroupSummaryKind(entries),
+      ...(groupToolSurface ? { toolSurface: groupToolSurface } : {}),
+      ...(groupToolIcon ? { toolIcon: groupToolIcon } : {}),
+      hasFailure:
+        latestToolEntry !== undefined &&
+        (macDesktop
+          ? stepFailed(latestToolEntry)
+          : workEntryDisplayIndicatesToolFailure(latestToolEntry)),
+    });
+    if (expanded) nextRows.push(expandedWorkGroupRow(groupId, anchor.createdAt, entries));
+  };
+
+  /** Finished steps settle under their sentence. The live box holds only the steps that run. */
+  const appendStepGroup = (
+    anchor: Extract<TimelineEntry, { kind: "work" }>,
+    entries: WorkLogEntry[],
+    isUnfinished: (entry: WorkLogEntry) => boolean,
+    liveRowId: string,
+  ) => {
+    const done = entries.filter((entry) => !isUnfinished(entry));
+    if (done.length > 0) appendSettledGroup(anchor, done);
+    // A command that waits for an answer does not run. Its approval card shows it.
+    const running = entries.filter((entry) => isUnfinished(entry) && !waitsForApproval(entry));
+    const latest = running.at(-1);
+    if (!latest) return;
+    const groupId = workGroupId(latest.id);
+    const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
+    nextRows.push({
+      kind: "work-live",
+      id: liveRowId,
+      createdAt: latest.createdAt,
+      entry: latest,
+      groupedEntries: running,
+      groupId,
+      expanded,
+      active: true,
+      since: input.activeTurnStartedAt ?? null,
+    });
+    hasActivityRow = true;
+    if (expanded) nextRows.push(expandedWorkGroupRow(groupId, latest.createdAt, running));
+  };
+
   const appendActiveWorkRows = () => {
     if (activeWorkRow === null) return;
+    if (macDesktop) {
+      appendStepGroup(
+        activeWorkAnchor!,
+        activeWorkRow.groupedEntries,
+        workEntryIsActiveTurnActivity,
+        LIVE_ACTIVITY_ROW_ID,
+      );
+      nextRows.push(
+        ...viewedImagesRows(
+          activeWorkRow.groupId,
+          activeWorkRow.createdAt,
+          activeWorkRow.groupedEntries,
+        ),
+      );
+      return;
+    }
     nextRows.push(activeWorkRow);
     hasActivityRow ||= activeWorkRow.active;
     if (activeWorkRow.expanded) {
@@ -2022,6 +2208,10 @@ export function deriveMessagesTimelineRows(input: {
         runId: turnFold.runId,
         label: turnFold.label,
         ...(turnFold.toolCount > 0 ? { toolCount: turnFold.toolCount } : {}),
+        ...(turnFold.facts ? { facts: turnFold.facts } : {}),
+        ...(turnFold.problem
+          ? { problem: turnFold.problem, problemOpen: turnFold.problemOpen === true }
+          : {}),
         expanded: input.expandedRunIds?.has(turnFold.runId) ?? false,
       });
     }
@@ -2095,7 +2285,9 @@ export function deriveMessagesTimelineRows(input: {
     }
 
     if (timelineEntry.kind === "work") {
+      const failedStep = macDesktop && stepFailed(timelineEntry.entry);
       if (
+        failedStep ||
         isPendingApproval(timelineEntry.entry) ||
         (timelineEntry.entry.runId != null && itemizedRunIds.has(timelineEntry.entry.runId)) ||
         (timelineEntry.entry.itemType === "error" &&
@@ -2113,6 +2305,7 @@ export function deriveMessagesTimelineRows(input: {
           createdAt: timelineEntry.createdAt,
           groupedEntries: [timelineEntry.entry],
           isExpandedToolGroup: false,
+          ...(failedStep ? { displayLabel: failedStepLabel(timelineEntry.entry) } : {}),
         });
         continue;
       }
@@ -2133,6 +2326,7 @@ export function deriveMessagesTimelineRows(input: {
           nextEntry.entry.itemType === "todo_list" ||
           nextEntry.entry.questionAnswer !== undefined ||
           isPendingApproval(nextEntry.entry) ||
+          (macDesktop && stepFailed(nextEntry.entry)) ||
           activeWorkEntryIds.has(nextEntry.id) ||
           collapsedEntryIds.has(nextEntry.id) ||
           collapsedSupersededEntryIds.has(nextEntry.id) ||
@@ -2151,7 +2345,14 @@ export function deriveMessagesTimelineRows(input: {
       );
       if (visibleGroupedEntries.length > 0) {
         const activeInProgressToolEntries = visibleGroupedEntries.filter(workEntryIsInActiveRun);
-        if (activeInProgressToolEntries.length > 0) {
+        if (macDesktop) {
+          appendStepGroup(
+            timelineEntry,
+            visibleGroupedEntries,
+            workEntryIsInActiveRun,
+            `work-live:${timelineEntry.id}`,
+          );
+        } else if (activeInProgressToolEntries.length > 0) {
           const groupId = workGroupId(timelineEntry.id);
           const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
           const latestActiveToolEntry = activeInProgressToolEntries.at(-1)!;
@@ -2171,69 +2372,8 @@ export function deriveMessagesTimelineRows(input: {
               expandedWorkGroupRow(groupId, timelineEntry.createdAt, visibleGroupedEntries),
             );
           }
-        } else if (
-          visibleGroupedEntries.length === 1 &&
-          workLogEntryIsToolLike(visibleGroupedEntries[0]!)
-        ) {
-          const singleEntry = visibleGroupedEntries[0]!;
-          nextRows.push({
-            kind: "work",
-            id: timelineEntry.id,
-            createdAt: timelineEntry.createdAt,
-            groupedEntries: visibleGroupedEntries,
-            isExpandedToolGroup: false,
-            displayLabel:
-              toolGroupAction(singleEntry) === "edit"
-                ? summarizeToolGroup(visibleGroupedEntries).summary
-                : singleToolCallLabel(singleEntry),
-          });
         } else {
-          const groupId = workGroupId(timelineEntry.id);
-          const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
-          const summaryKind = toolGroupSummaryKind(visibleGroupedEntries);
-          const primarySourceEntry = visibleGroupedEntries.find(
-            (entry) => entry.toolSource !== undefined,
-          );
-          const primarySourceKey = primarySourceEntry?.toolSource?.key;
-          const primarySourceIcon = primarySourceKey
-            ? (visibleGroupedEntries.find(
-                (entry) =>
-                  entry.toolSource?.key === primarySourceKey && entry.toolIcon !== undefined,
-              )?.toolIcon ?? primarySourceEntry?.toolSource?.icon)
-            : undefined;
-          const groupToolSurface =
-            primarySourceEntry?.toolSurface ??
-            visibleGroupedEntries.findLast((entry) => entry.toolSurface !== undefined)?.toolSurface;
-          const groupToolIcon =
-            primarySourceIcon ??
-            visibleGroupedEntries.findLast((entry) => entry.toolIcon !== undefined)?.toolIcon;
-          const latestToolEntry = visibleGroupedEntries.findLast(workLogEntryIsToolLike);
-          const singleEntry =
-            visibleGroupedEntries.length === 1 ? (visibleGroupedEntries[0] ?? null) : null;
-          nextRows.push({
-            kind: "work-toggle",
-            id: `work-toggle:${timelineEntry.id}`,
-            createdAt: timelineEntry.createdAt,
-            runId: timelineEntry.entry.runId ?? null,
-            groupId,
-            hiddenCount: visibleGroupedEntries.length,
-            expanded,
-            summary:
-              singleEntry !== null && !workLogEntryIsToolLike(singleEntry)
-                ? singleEntry.label
-                : summarizeToolGroup(visibleGroupedEntries).summary,
-            summaryKind,
-            ...(groupToolSurface ? { toolSurface: groupToolSurface } : {}),
-            ...(groupToolIcon ? { toolIcon: groupToolIcon } : {}),
-            hasFailure:
-              latestToolEntry !== undefined &&
-              workEntryDisplayIndicatesToolFailure(latestToolEntry),
-          });
-          if (expanded) {
-            nextRows.push(
-              expandedWorkGroupRow(groupId, timelineEntry.createdAt, visibleGroupedEntries),
-            );
-          }
+          appendSettledGroup(timelineEntry, visibleGroupedEntries);
         }
         nextRows.push(
           ...viewedImagesRows(
@@ -2442,6 +2582,7 @@ export function deriveMessagesTimelineRows(input: {
         kind: "thinking",
         id: LIVE_ACTIVITY_ROW_ID,
         createdAt: input.activeTurnStartedAt ?? null,
+        ...(assistantRowStreams(nextRows.at(-1)) ? { writing: true as const } : {}),
       });
     }
   }
@@ -2449,7 +2590,7 @@ export function deriveMessagesTimelineRows(input: {
   const result = attachTrailingToolGroupsToAssistant(
     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
   );
-  return result.map((row, index) => {
+  const groupedRows = result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
     }
@@ -2462,6 +2603,108 @@ export function deriveMessagesTimelineRows(input: {
     if (!groupedWithNext && !groupedWithPrevious) return row;
     return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
   });
+  return macDesktop && input.isWorking
+    ? withFlightPath(groupedRows, {
+        entriesOf: (row) =>
+          row.kind === "work" || row.kind === "work-live"
+            ? row.groupedEntries
+            : groupEntriesByRowId.get(row.id),
+        isPendingApproval,
+        keepHeader: Boolean(input.worktreeSetup),
+        turnEnded: input.latestRun?.turnEnded === true,
+      })
+    : groupedRows;
+}
+
+function assistantRowStreams(row: MessagesTimelineRow | undefined): boolean {
+  return row?.kind === "message" && row.message.role === "assistant" && row.message.streaming;
+}
+
+/**
+ * Marks the rows of the running answer as one flight path: a leg for each sentence or lone step,
+ * and the craft at the step that runs or waits. The path replaces the "Working for" header.
+ */
+function withFlightPath(
+  rows: MessagesTimelineRow[],
+  input: {
+    entriesOf: (row: MessagesTimelineRow) => ReadonlyArray<WorkLogEntry> | undefined;
+    isPendingApproval: (entry: WorkLogEntry) => boolean;
+    /** The header also carries the setup of a worktree. */
+    keepHeader: boolean;
+    turnEnded: boolean;
+  },
+): MessagesTimelineRow[] {
+  const header = rows.findIndex((row) => row.kind === "working");
+  if (header === -1) return rows;
+  const asks = (row: MessagesTimelineRow) =>
+    row.kind === "work" && !row.isExpandedToolGroup && row.groupedEntries.some(input.isPendingApproval);
+  const craft = rows.findLastIndex(
+    (row, index) =>
+      index > header && (row.kind === "thinking" || (row.kind === "work-live" && row.active) || asks(row)),
+  );
+  // Without a craft only the header says that the agent works. A turn that just ended needs neither.
+  const dropsHeader = !input.keepHeader && (craft !== -1 || input.turnEnded);
+  const isSentence = (row: MessagesTimelineRow | undefined) =>
+    row?.kind === "message" && row.message.role === "assistant";
+  const isFacts = (row: MessagesTimelineRow | undefined) =>
+    row?.kind === "work-toggle" ||
+    (row?.kind === "work" && !row.isExpandedToolGroup && row.groupedEntries.every(isPlainStep));
+
+  const paths = rows.map((row, index): RowPath | undefined => {
+    if (index <= header) return undefined;
+    if (index === craft) {
+      const waits =
+        asks(row) || (row.kind === "work-live" && row.entry.itemType === "user_input_request");
+      return { mark: waits ? "ask" : "live" };
+    }
+    const entries = input.entriesOf(row);
+    if (isSentence(row)) {
+      const next = rows[index + 1];
+      const work = next && next.kind !== "thinking" ? input.entriesOf(next) : undefined;
+      return {
+        mark: "leg",
+        icon: work?.length && !work.some(stepFailed) ? stepIcon(work) : "message-circle",
+        ...(isFacts(next) ? { tight: true as const } : {}),
+      };
+    }
+    if (isFacts(row) && isSentence(rows[index - 1])) return { mark: "none" };
+    switch (row.kind) {
+      case "work":
+        if (row.isExpandedToolGroup) return { mark: "none" };
+        return entries?.some(stepFailed)
+          ? { mark: "failed", icon: "x" }
+          : {
+              mark: "leg",
+              icon: isFacts(row)
+                ? stepIcon(row.groupedEntries)
+                : workEntryIconName(row.groupedEntries[0]!),
+            };
+      case "work-toggle":
+      case "work-live":
+        return { mark: "leg", icon: stepIcon(entries ?? []) };
+      case "event":
+        return { mark: "leg", icon: "bot" };
+      case "proposed-plan":
+        return { mark: "leg", icon: "list-todo" };
+      default:
+        return { mark: "none" };
+    }
+  });
+  const last = paths.findLastIndex((path) => path !== undefined && path.mark !== "none");
+  if (last === -1) return rows;
+  const first = header + 1;
+  return rows.flatMap((row, index) => {
+    const path = paths[index];
+    if (row.kind === "working" && !row.compacting && dropsHeader) return [];
+    if (!path || index > last) return [row];
+    const edge = first === last ? "only" : index === first ? "start" : index === last ? "end" : null;
+    return [{ ...row, path: edge ? { ...path, edge } : path }];
+  });
+}
+
+/** A step of the agent that did not fail, so a facts line can carry it. */
+function isPlainStep(entry: WorkLogEntry): boolean {
+  return (entry.itemType === "reasoning" || isToolStep(entry)) && !stepFailed(entry);
 }
 
 function timelineRowIsOwnUserMessage(
@@ -2792,7 +3035,7 @@ export function computeStableMessagesTimelineRows(
 }
 
 function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean {
-  if (a.kind !== b.kind || a.id !== b.id) return false;
+  if (a.kind !== b.kind || a.id !== b.id || !shallow(a.path, b.path)) return false;
 
   switch (a.kind) {
     case "working":
@@ -2801,7 +3044,12 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       );
     case "thinking": {
       const bt = b as typeof a;
-      return a.createdAt === bt.createdAt && a.groupId === bt.groupId && a.expanded === bt.expanded;
+      return (
+        a.createdAt === bt.createdAt &&
+        a.groupId === bt.groupId &&
+        a.expanded === bt.expanded &&
+        a.writing === bt.writing
+      );
     }
     case "worktree-setup":
       return a.snapshot === (b as typeof a).snapshot;
@@ -2826,6 +3074,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bf.createdAt &&
         a.label === bf.label &&
         a.expanded === bf.expanded &&
+        (a.kind !== "turn-fold" ||
+          bf.kind !== "turn-fold" ||
+          (a.facts === bf.facts && a.problem === bf.problem && a.problemOpen === bf.problemOpen)) &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
@@ -2893,6 +3144,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.groupId === bw.groupId &&
         a.expanded === bw.expanded &&
         a.active === bw.active &&
+        a.since === bw.since &&
         Equal.equals(a.entry, bw.entry) &&
         Equal.equals(a.groupedEntries, bw.groupedEntries)
       );

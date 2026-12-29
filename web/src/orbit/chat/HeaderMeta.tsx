@@ -15,14 +15,16 @@ export function HeaderMeta({
     needsYou: needsYou || Boolean(team?.needsHelp),
     working: working || Boolean(team?.working),
   });
+  // The chat shows its own work. The header shows only what the chat cannot: the team, or a request.
+  const isQuiet = status.tone === "ok" || (status.tone === "live" && !team?.working);
   return (
     <span
       data-orbit-header-meta
-      className={status.tone === "ok" ? "sr-only" : "orbit-header-meta"}
+      className={isQuiet ? "sr-only" : "orbit-header-meta"}
       role="status"
       aria-live="polite"
     >
-      {status.tone !== "ok" && (
+      {!isQuiet && (
         <span aria-hidden className={`orbit-header-meta__dot orbit-header-meta__dot--${status.tone}`} />
       )}
       {!needsYou && team?.decision ? (team.decision.approval ? "Approval requested" : "Answer needed") : status.label}

@@ -4,14 +4,15 @@ import {
   type RuntimeRequestId,
 } from "@orbit/contracts";
 import { memo } from "react";
-import { CheckIcon, EllipsisIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
 import { Button, InlineButton } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { composerFloatingLayerProps } from "./composerEventScope";
 
 interface ComposerPendingApprovalActionsProps {
-  presentation?: "composer" | "inline" | "icon";
+  /** "card" names each answer on a button. "inline" keeps the rare answers in a menu. */
+  presentation: "card" | "inline";
   requestId: RuntimeRequestId;
   isResponding: boolean;
   canRespond: boolean;
@@ -30,8 +31,11 @@ const DEFAULT_APPROVAL_OPTIONS = [
   { decision: "accept", label: "Approve" },
 ] satisfies ReadonlyArray<ProviderApprovalOption>;
 
+const cardOrder = (decision: ProviderApprovalDecision) =>
+  decision === "accept" ? 0 : decision === "decline" ? 2 : 1;
+
 export const ComposerPendingApprovalActions = memo(function ComposerPendingApprovalActions({
-  presentation = "composer",
+  presentation,
   requestId,
   isResponding,
   canRespond,
@@ -39,12 +43,17 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   options = DEFAULT_APPROVAL_OPTIONS,
   onRespondToApproval,
 }: ComposerPendingApprovalActionsProps) {
-  const primaryOptions = options.filter(
-    (option) => option.decision === "decline" || option.decision === "accept",
-  );
-  const moreOptions = options.filter(
-    (option) => option.decision !== "decline" && option.decision !== "accept",
-  );
+  const isButton = ({ decision }: ProviderApprovalOption) =>
+    decision === "decline" ||
+    decision === "accept" ||
+    (presentation === "card" && decision.startsWith("accept"));
+  const buttons = options.filter(isButton);
+  // A card reads from the left: the answer that lets the agent go on is first.
+  const primaryOptions =
+    presentation === "card"
+      ? buttons.toSorted((a, b) => cardOrder(a.decision) - cardOrder(b.decision))
+      : buttons;
+  const moreOptions = options.filter((option) => !isButton(option));
 
   return (
     <>
@@ -58,33 +67,10 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
             }
           },
         };
-        if (presentation === "icon") {
-          const isAccept = option.decision === "accept";
-          const label = isAccept ? "Allow" : "Decline";
-          const Glyph = isAccept ? CheckIcon : XIcon;
-          return (
-            <Tooltip key={option.decision}>
-              <TooltipTrigger
-                render={
-                  <Button
-                    {...buttonProps}
-                    size="icon-xs"
-                    variant={isAccept ? "default" : "ghost"}
-                    aria-label={label}
-                    data-approval-action={option.decision}
-                  />
-                }
-              >
-                <Glyph aria-hidden className="size-3.5" />
-              </TooltipTrigger>
-              <TooltipPopup side="top">{option.warning ?? option.label}</TooltipPopup>
-            </Tooltip>
-          );
-        }
         const content = (
           <>
             {option.warning ? <TriangleAlertIcon className="size-3 shrink-0" /> : null}
-            <span className={presentation === "inline" ? "whitespace-normal" : "max-w-40 truncate"}>
+            <span className={presentation === "inline" ? "whitespace-normal" : "max-w-64 truncate"}>
               {option.label}
             </span>
           </>
@@ -102,8 +88,11 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
             <Button
               key={option.decision}
               {...buttonProps}
-              size="xs"
-              variant={option.decision === "accept" ? "default" : "outline"}
+              size="sm"
+              variant={
+                option.decision === "accept" ? "default" : option.decision === "decline" ? "ghost" : "outline"
+              }
+              data-approval-action={option.decision}
             >
               {content}
             </Button>
@@ -124,10 +113,8 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
             render={
               presentation === "inline" ? (
                 <InlineButton tone="muted" aria-label="More approval options" />
-              ) : presentation === "icon" ? (
-                <Button size="icon-xs" variant="ghost" aria-label="More approval options" />
               ) : (
-                <Button size="icon-xs" variant="outline" aria-label="More approval options" />
+                <Button size="icon-xs" variant="ghost" aria-label="More approval options" />
               )
             }
           >

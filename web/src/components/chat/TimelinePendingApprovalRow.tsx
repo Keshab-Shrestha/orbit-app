@@ -11,20 +11,30 @@ import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions
 import { TimelineRowCtx } from "./timelineRowContext";
 
 const APPROVAL_PRESENTATION = {
-  command: { label: "Command approval", detailLabel: "Command" },
-  "file-change": { label: "File change approval", detailLabel: "File change" },
-  "file-read": { label: "File read approval", detailLabel: "File to read" },
+  command: { label: "Command approval", question: "Run this command?", detailLabel: "Command" },
+  "file-change": {
+    label: "File change approval",
+    question: "Change this file?",
+    detailLabel: "File change",
+  },
+  "file-read": {
+    label: "File read approval",
+    question: "Read this file?",
+    detailLabel: "File to read",
+  },
   permission: {
     label: "App permission approval",
+    question: "Allow this app action?",
     detailLabel: "Permission request",
   },
   "mcp-elicitation": {
     label: "App access approval",
+    question: "Allow access to this app?",
     detailLabel: "App access request",
   },
 } satisfies Record<
   PendingApproval["requestKind"],
-  { label: string; detailLabel: string }
+  { label: string; question: string; detailLabel: string }
 >;
 
 export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalRow({
@@ -36,17 +46,16 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   const canRespond = approval.responseCapability === "live";
   const detail = approval.detail || presentation.label;
-  const title = detail.split("\n", 1)[0] ?? detail;
   return (
     <AskCard
       ariaLabel={presentation.label}
       dataItemType="approval_request"
-      title={title}
-      mono={approval.requestKind === "command"}
-      actions={
+      title={presentation.question}
+      defaultOpen
+      footer={
         canRespond && onRespondToApproval ? (
           <ComposerPendingApprovalActions
-            presentation="icon"
+            presentation="card"
             requestId={approval.requestId}
             disabled={!canOperateThread}
             isResponding={respondingRequestIds.includes(approval.requestId)}
