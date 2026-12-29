@@ -263,6 +263,9 @@ export function groupNotes(
 const weakness = (edge: GraphEdge) =>
   edge.similarity ? 3 : edge.topic ? 2 : edge.resolved ? 0 : 1;
 
+/** A link that the owner wrote counts more than a shared word. */
+const WRITTEN = 3;
+
 /** One line for each pair of dots. The strongest kind of link gives the line its look. */
 export function mergeLines(
   edges: ReadonlyArray<GraphEdge>,
@@ -275,7 +278,9 @@ export function mergeLines(
     if (from === undefined || to === undefined || from === to) continue;
     const key = from < to ? `${from}\n${to}` : `${to}\n${from}`;
     const known = lines.get(key);
-    if (!known || weakness(edge) < weakness(known)) lines.set(key, { ...edge, from, to });
+    const weight = (known?.weight ?? 0) + (weakness(edge) < 2 ? WRITTEN : 1);
+    const look = !known || weakness(edge) < weakness(known) ? { ...edge, from, to } : known;
+    lines.set(key, { ...look, weight });
   }
   return [...lines.values()];
 }

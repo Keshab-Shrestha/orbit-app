@@ -20,6 +20,8 @@ export interface GraphEdge extends LayoutEdge {
   readonly resolved: boolean;
   readonly topic?: string;
   readonly similarity?: number;
+  /** How strong a line of the map is. A line between folders stands for many links. */
+  readonly weight?: number;
 }
 export interface GraphModel {
   readonly nodes: ReadonlyArray<GraphNode>;

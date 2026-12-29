@@ -11,9 +11,12 @@ import {
   mergeLines,
   readingOrder,
   SMALL_LIBRARY,
+  type Folder,
   type FolderDot,
   type FolderGroups,
+  type FolderTree,
 } from "./folderGroups";
+import { findGroups, GROUP_COLORS, NAMED_DOTS, numberGroups, plainName, type Islands } from "./mapGroups";
 
 const GROUP_KEY = "orbit.memory.folders";
 /** The most linked notes to draw around one note. The note panel lists all of them. */
@@ -35,6 +38,12 @@ export interface MemoryScope {
   /** The dots and lines to draw. */
   readonly model: GraphModel;
   readonly folders: ReadonlyMap<string, FolderDot>;
+  /** The colour number of each dot: its group of linked dots, or its folder when one note is open. */
+  readonly colors: ReadonlyMap<string, number>;
+  /** The folder of each colour when one note is open. */
+  readonly colorNames: ReadonlyArray<string>;
+  /** The folder islands, when the views show every note of a large library. */
+  readonly islands: Islands | null;
   /** The open note, when the views show only this note and its links. */
   readonly center: string | null;
   readonly hits: ReadonlyArray<RagHit>;
@@ -61,6 +70,40 @@ export function linkedIds(edges: ReadonlyArray<GraphEdge>, id: string): string[]
   linked.delete(id);
   const nearest = [...linked].sort((a, b) => b[1] - a[1]).slice(0, MAX_LINKED);
   return [id, ...nearest.map(([other]) => other)];
+}
+
+/** Large folders share words by chance. The size of both folders takes this out. */
+const folderLines = (
+  edges: ReadonlyArray<GraphEdge>,
+  dotOf: ReadonlyMap<string, string>,
+  folders: ReadonlyMap<string, FolderDot>,
+): GraphEdge[] =>
+  mergeLines(edges, dotOf).map((edge) => {
+    const size = (folders.get(edge.from)?.count ?? 1) * (folders.get(edge.to)?.count ?? 1);
+    return { ...edge, weight: edge.weight! / Math.sqrt(size) };
+  });
+
+/** Every note stays with its folder, and linked folders have one colour. */
+export function findIslands(
+  tree: FolderTree,
+  nodes: ReadonlyArray<GraphNode>,
+  edges: ReadonlyArray<GraphEdge>,
+): Islands | null {
+  const { dots, dotOf, folders } = groupNotes(tree, nodes, NONE);
+  if (dots.length > NAMED_DOTS) return null;
+  const lines = folderLines(edges, dotOf, folders);
+  const groups = findGroups(dots.map(({ id }) => id), lines);
+  const members = new Map<string, string[]>(dots.map(({ id }) => [id, []]));
+  for (const [id, dot] of dotOf) members.get(dot)!.push(id);
+  return {
+    list: dots.map(({ id }) => ({
+      id,
+      name: folders.has(id) ? plainName(folders.get(id)!.name) : null,
+      group: groups.get(id),
+      notes: members.get(id)!,
+    })),
+    lines,
+  };
 }
 
 export function useMemoryScope({
@@ -158,14 +201,41 @@ export function useMemoryScope({
       const dot = isAlone ? id : (groups?.dotOf.get(id) ?? id);
       if (byId.has(dot)) dotOf.set(id, dot);
     }
+    const lines = folderLines(model.edges, dotOf, folders);
+    const islands =
+      !isAlone && !groups && folderTree && dots.length > NAMED_DOTS
+        ? findIslands(folderTree, nodes, model.edges)
+        : null;
+    let colors: ReadonlyMap<string, number> = new Map();
+    let colorNames: string[] = [];
+    if (isAlone && tree) {
+      const holders = new Map<Folder, string[]>();
+      for (const { id } of dots) {
+        const folder = tree.folderOf.get(id)!;
+        holders.set(folder, [...(holders.get(folder) ?? []), id]);
+      }
+      colors = numberGroups([...holders.values()], 1);
+      colorNames = [...holders].toSorted((a, b) => b[1].length - a[1].length).map(([{ name }]) => plainName(name)).slice(0, GROUP_COLORS.dark.length);
+    } else if (!isAlone && dots.length <= NAMED_DOTS) {
+      colors = findGroups(dots.map(({ id }) => id), lines);
+    } else if (islands) {
+      colors = new Map(
+        islands.list.flatMap(({ group, notes }) =>
+          group === undefined ? [] : notes.map((id) => [id, group] as const),
+        ),
+      );
+    }
     return {
+      islands,
+      colors,
+      colorNames,
       key: isAlone ? `note:${selectedId}` : (inner ?? "all"),
-      model: { nodes: dots, edges: mergeLines(model.edges, dotOf), byId },
+      model: { nodes: dots, edges: lines, byId },
       folders: folders.size ? folders : NO_FOLDERS,
       center: isAlone ? selectedId : null,
       dotOf,
     };
-  }, [model, nodes, groups, selectedId]);
+  }, [model, nodes, groups, tree, folderTree, selectedId]);
 
   const hits = useMemo(
     () => ragHits.map((hit) => ({ ...hit, nodeId: shown?.dotOf.get(hit.nodeId) ?? hit.nodeId })),
@@ -176,7 +246,10 @@ export function useMemoryScope({
     key: shown.key,
     model: shown.model,
     folders: shown.folders,
+    islands: shown.islands,
     center: shown.center,
+    colors: shown.colors,
+    colorNames: shown.colorNames,
     hits,
     groups,
     trail: groups ? [...groups.opened.keys()].map((id) => groups.folders.get(id)!) : [],

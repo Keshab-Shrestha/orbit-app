@@ -12,7 +12,10 @@ import type { GraphKind, GraphModel, GraphNode } from "./brainModel";
 import { KIND_LABEL } from "./brainModel";
 import type { FolderDot } from "./folderGroups";
 import { placeLabels } from "./mapForces";
-import { clusterPlaces, clusterRadius, drawClusterLines, drawStarClusters, FRONT, restLines, starClusters } from "./starClusters";
+import { clusterPlaces, clusterRadius, drawClusterLines, drawStarClusters, drawIslandNames, FRONT, groupTone, islandPlaces, starClusters, type Point } from "./starClusters";
+import { GroupKey } from "./GroupKey";
+import { degrees } from "./forceLayout";
+import { NAMED_DOTS, strongestLines, type Islands } from "./mapGroups";
 
 export interface UltraOrbViewProps {
   readonly studioVariant?: "original"|"quiet";
@@ -30,7 +33,14 @@ export interface UltraOrbViewProps {
   readonly folders?: ReadonlyMap<string, FolderDot>;
   /** The open note, when the orb shows only this note and its links. */
   readonly center?: string | null;
+  /** The colour number of each dot, and what each colour stands for. The flat map has the same colours. */
+  readonly colors?: ReadonlyMap<string, number>;
+  readonly colorNames?: ReadonlyArray<string>;
+  /** Every note of a large library, folder by folder. */
+  readonly islands?: Islands | null;
 }
+const NO_COLORS: ReadonlyMap<string, number> = new Map();
+const NO_NAMES: ReadonlyArray<string> = [];
 
 const KIND_RGB_DARK: Record<GraphKind, [number, number, number]> = {
   note: [0.37, 0.84, 0.96],
@@ -97,8 +107,6 @@ function programLocations(gl: WebGLRenderingContext, program: WebGLProgram, unif
 
 /** An orb with more lines draws only the lines of the note under the pointer or the open note. */
 const QUIET_LINES = 60;
-/** An orb with this many dots or fewer shows named star clusters. */
-const NAMED_DOTS = 200;
 /** Above this count the overlay stops drawing details for every note. */
 const DENSE_NODES = 350;
 /** Seconds for the camera to cover 63% of the way to its target. */
@@ -172,6 +180,9 @@ export function UltraOrbView({
   ragHits = [],
   folders,
   center = null,
+  colors = NO_COLORS,
+  colorNames = NO_NAMES,
+  islands = null,
 }: UltraOrbViewProps) {
   const orbShader=studioVariant==="quiet"?quietOrbShader:originalOrbShader;
   const ready=useRef(onFirstFrame);
@@ -254,11 +265,17 @@ export function UltraOrbView({
 
   const clusters = useMemo(
     () => macDesktop && model.nodes.length <= NAMED_DOTS
-      ? new Map(starClusters(model, folders, center).map((cluster) => [cluster.id, cluster])) : null,
-    [model, folders, center],
+      ? new Map(starClusters(model, folders, center, colors).map((cluster) => [cluster.id, cluster])) : null,
+    [model, folders, center, colors],
+  );
+  const strongest = useMemo(() => (clusters ? strongestLines(model.edges) : []), [clusters, model.edges]);
+  const isles = useMemo(
+    () => islands && macDesktop ? islandPlaces(islands, degrees(model.nodes.map(({ id }) => id), model.edges)) : null,
+    [islands, model],
   );
   const nodePositions3D = useMemo(() => {
-    if(macDesktop)return model.nodes.length <= NAMED_DOTS ? clusterPlaces(model, center) : landmarks(model);
+    if (isles) return isles.places;
+    if(macDesktop)return model.nodes.length <= NAMED_DOTS ? clusterPlaces(model, center, colors, strongest) : landmarks(model);
     const map = new Map<string, [number, number, number]>();
     const count = Math.max(1, visibleNodes.length);
     visibleNodes.forEach((node, idx) => {
@@ -269,7 +286,7 @@ export function UltraOrbView({
       map.set(node.id, [Math.cos(golden) * radY * r, y * r, Math.sin(golden) * radY * r]);
     });
     return map;
-  }, [visibleNodes,model,center]);
+  }, [visibleNodes,model,center,colors,strongest,isles]);
   useEffect(() => {
     if (center !== null) Object.assign(camRef.current, { targetTheta: FRONT.theta, targetPhi: FRONT.phi });
   }, [center]);
@@ -370,22 +387,32 @@ export function UltraOrbView({
        uniform mat4 uView;
        uniform float uRotY;
        uniform float uDpr;
+       uniform mediump float uFlat;
        varying vec4 vColor;
        void main() {
          float c = cos(uRotY), s = sin(uRotY);
          vec3 p = vec3(aPos.x * c - aPos.z * s, aPos.y, aPos.x * s + aPos.z * c);
          vColor = aColor;
          vec4 mv = uView * vec4(p, 1.0);
+         // On a map of islands, the dots at the back are faint.
+         float front = (uView * vec4(p, 0.0)).z / length(p);
+         vColor.a *= mix(1.0, mix(0.1, 1.0, smoothstep(-0.05, 0.4, front)), uFlat);
          gl_PointSize = aSize * uDpr;
          gl_Position = uProj * mv;
        }`,
       `precision mediump float;
        uniform float uDark;
+       uniform float uFlat;
        varying vec4 vColor;
        void main() {
          vec2 d = gl_PointCoord - vec2(0.5);
          float len = length(d);
          if (len > 0.5) discard;
+         if (uFlat > 0.5) {
+           float disc = (1.0 - smoothstep(0.2, 0.32, len)) * vColor.a;
+           gl_FragColor = vec4(vColor.rgb * disc, disc);
+           return;
+         }
          float core = 1.0 - smoothstep(0.13, 0.18, len);
          float ring = 1.0 - smoothstep(0.014, 0.075, abs(len - 0.275));
          float halo = 0.18 * (1.0 - smoothstep(0.18, 0.49, len));
@@ -430,7 +457,7 @@ export function UltraOrbView({
     const moving = orbiters.current?.getContext("2d");
     const crowded = visibleNodes.length > DENSE_NODES;
     const quiet = !!ink && visibleEdges.length > QUIET_LINES;
-    const rest = clusters ? restLines(visibleEdges, nodePositions3D) : [];
+    const rest = strongest.filter(({ from, to }) => shownIds.has(from) && shownIds.has(to));
     const edgeDataList: number[] = [];
     const [er, eg, eb, ea]: [number, number, number, number] = isDark
       ? [0.45, 0.84, 0.98, 0.45]
@@ -476,7 +503,7 @@ export function UltraOrbView({
     const halo = programLocations(gl, haloProg, ["uProj", "uInk", "uDist", "uDark", "uTime", "uView"], ["aQuad"]);
     const line = programLocations(gl, lineProg, ["uProj", "uView", "uRotY"], ["aPos", "aColor"]);
     const shell = programLocations(gl, pointProg, ["uProj", "uView", "uTime", "uStrength", "uDpr", "uDark"], ["aSeed"]);
-    const marks = programLocations(gl, nodeProg, ["uProj", "uView", "uRotY", "uDpr", "uDark"], ["aPos", "aColor", "aSize"]);
+    const marks = programLocations(gl, nodeProg, ["uProj", "uView", "uRotY", "uDpr", "uDark", "uFlat"], ["aPos", "aColor", "aSize"]);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -592,7 +619,8 @@ export function UltraOrbView({
       gl.uniform1f(shell.u.uDpr!, dpr);
       gl.uniform1f(shell.u.uDark!, uDarkVal);
       const pSeedLoc = shell.a.aSeed!;
-      if (pSeedLoc >= 0) {
+      // The waves of the shell cross the lines and the names. Only an orb without named dots shows them.
+      if (pSeedLoc >= 0 && !((clusters || isles) && visibleNodes.length)) {
         gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
         gl.enableVertexAttribArray(pSeedLoc);
         gl.vertexAttribPointer(pSeedLoc, 3, gl.FLOAT, false, 0, 0);
@@ -603,15 +631,16 @@ export function UltraOrbView({
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       bindProgram(gl, lineProg);
       drawLines(edgeBuf, edgeData.length / 7, 0);
-      const project = (node: GraphNode) => {
-        const base = nodePositions3D.get(node.id);
-        if (!base) return null;
-        const [x, y, z] = base;
+      const projectPlace = ([x, y, z]: Point) => {
         const depth = -(view[2]! * x + view[6]! * y + view[10]! * z + view[14]!);
         if (depth <= 0.1) return null;
         const vx = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
         const vy = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
         return { front: (view[2]! * x + view[6]! * y + view[10]! * z) / (Math.hypot(x, y, z) || 1), near: view[2]! * x + view[6]! * y + view[10]! * z > 0, sx: ((proj[0]! * vx) / depth * 0.5 + 0.5) * w, sy: (0.5 - (proj[5]! * vy) / depth * 0.5) * h };
+      };
+      const project = (node: GraphNode) => {
+        const base = nodePositions3D.get(node.id);
+        return base ? projectPlace(base) : null;
       };
       pickRef.current = (x, y) => {
         let best: GraphNode | null = null;
@@ -646,7 +675,7 @@ export function UltraOrbView({
           const isSel = node.id === sel;
           const alpha = macDesktop ? (node.kind === "ghost" ? 0.7 : 1) : sel && !isSel && !neighbors.get(sel)?.has(node.id) && !ragRank ? 0.16 : rag.size > 0 && !ragRank && !isSel ? 0.35 : node.kind === "ghost" ? 0.65 : 0.98;
           const size = isSel || node.id === hover.current ? 20 : ragRank ? 16 : nodeSize + (folders?.has(node.id) ? 5 : Math.min(2, (neighbors.get(node.id)?.size ?? 0) * 0.5));
-          nodeVerts.set([...base, ...palette[folders?.has(node.id) ? "source" : node.kind], alpha, size], index * 8);
+          nodeVerts.set([...base, ...(node.kind === "note" && groupTone(colors.get(node.id), isDark) || palette[folders?.has(node.id) ? "source" : node.kind]), alpha, size], index * 8);
         });
         gl.bindBuffer(gl.ARRAY_BUFFER, nodeBuf);
         gl.bufferData(gl.ARRAY_BUFFER, nodeVerts, gl.DYNAMIC_DRAW);
@@ -700,7 +729,7 @@ export function UltraOrbView({
             ink.restore();
           }
         }
-        if (clusters) drawClusterLines(ink, { rest, all: visibleEdges }, points, { dark: isDark, active });
+        if (clusters) drawClusterLines(ink, { rest, all: visibleEdges }, clusters, nodePositions3D, projectPlace, { dark: isDark, active });
         else for (const edge of quiet && !active ? [] : visibleEdges) {
           const lit = edge.from === active || edge.to === active;
           if (!lit && !edge.topic) continue;
@@ -733,6 +762,8 @@ export function UltraOrbView({
         if (clusters) {
           const lit = new Set([...(active ? neighbors.get(active) ?? [] : []), ...rag.keys()]);
           drawStarClusters(ink, [...clusters.values()], points, { dark: isDark, active, lit });
+        } else if (isles && !active) {
+          drawIslandNames(ink, isles.islands, projectPlace, isDark);
         } else if (macDesktop && active) {
           ink.font = "500 11px -apple-system, BlinkMacSystemFont, sans-serif";
           ink.textAlign = "center";
@@ -764,6 +795,7 @@ export function UltraOrbView({
       gl.uniform1f(marks.u.uRotY!, 0);
       gl.uniform1f(marks.u.uDpr!, dpr);
       gl.uniform1f(marks.u.uDark!, uDarkVal);
+      gl.uniform1f(marks.u.uFlat!, isles ? 1 : 0);
       const nPosLoc = marks.a.aPos!;
       const nColLoc = marks.a.aColor!;
       const nSizeLoc = marks.a.aSize!;
@@ -816,7 +848,7 @@ export function UltraOrbView({
       gl.deleteProgram(pointProg);
       gl.deleteProgram(nodeProg);
     };
-  }, [visibleNodes, visibleEdges, nodePositions3D, isDark, orbShader, folders, clusters]);
+  }, [visibleNodes, visibleEdges, shownIds, nodePositions3D, isDark, orbShader, folders, clusters, strongest, isles, colors]);
 
   useEffect(() => {
     if (!focus) return;
@@ -893,8 +925,9 @@ export function UltraOrbView({
         <span className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
           {model.nodes.length ? `Drag to rotate · Scroll to zoom · ${folders?.size ? "Click a folder to open it" : "Click a note to read it"}` : "Add a note or import a file to start your map."}
         </span>
-        {visibleEdges.some(e=>e.topic && !e.similarity) && <span className="flex items-center gap-1 text-xs text-violet-700 dark:text-violet-300"><span className={`w-5 border-t-2 ${clusters ? "" : "border-dashed"}`}/>Shared topic</span>}
-        {visibleEdges.some(e=>e.similarity) && <span className="flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300"><span className={`w-5 border-t-2 ${clusters ? "" : "border-dashed"}`}/>Similar meaning</span>}
+        {colors.size > 0 && <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]"><GroupKey names={colorNames} /></span>}
+        {!colors.size && visibleEdges.some(e=>e.topic && !e.similarity) && <span className="flex items-center gap-1 text-xs text-violet-700 dark:text-violet-300"><span className={`w-5 border-t-2 ${clusters ? "" : "border-dashed"}`}/>Shared topic</span>}
+        {!colors.size && visibleEdges.some(e=>e.similarity) && <span className="flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300"><span className={`w-5 border-t-2 ${clusters ? "" : "border-dashed"}`}/>Similar meaning</span>}
         {ragHits.length > 0 ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[length:var(--orbit-text-caption)] font-medium text-sky-700 backdrop-blur-md dark:text-sky-300">
             <Sparkles className="size-3" />

@@ -55,16 +55,28 @@ html:not([data-theme-id]) .orbit-sky { --planet: #c08c50; --belt: #edc784; }
   border-radius: 50%;
   background: radial-gradient(circle at 72% 25%, #fafaff, var(--planet) 32%, #20283e 62%, #121722);
   box-shadow: 0 0 14px color-mix(in srgb, var(--planet) 35%, transparent);
-  offset-path: ellipse(50% 50% at 50% 50%);
-  offset-distance: 79%;
-  offset-rotate: 0deg;
+  left: 50%;
+  top: 50%;
+  margin: calc(-.08 * var(--radius));
+  translate: calc(.47 * var(--radius)) 0;
+  transform: translateY(calc(-1.18 * var(--radius)));
 }
+/* Two sine sweeps a quarter lap apart draw the ellipse. The compositor can run them.
+   offset-distance cannot run there: it made WebKit lay out the page on every frame. */
 @media (prefers-reduced-motion: no-preference) {
-  .orbit-sky .moon-path span { animation: lunar-orbit 95s linear -75s infinite; }
+  .orbit-sky .moon-path span {
+    animation:
+      moon-x 47.5s cubic-bezier(.364, 0, .636, 1) -74s infinite alternate,
+      moon-y 47.5s cubic-bezier(.364, 0, .636, 1) -2.75s infinite alternate;
+  }
 }
-@keyframes lunar-orbit {
-  from { offset-distance: 0%; }
-  to { offset-distance: 100%; }
+@keyframes moon-x {
+  from { translate: calc(2.6 * var(--radius)) 0; }
+  to { translate: calc(-2.6 * var(--radius)) 0; }
+}
+@keyframes moon-y {
+  from { transform: translateY(calc(-1.2 * var(--radius))); }
+  to { transform: translateY(calc(1.2 * var(--radius))); }
 }
 #root:has([data-draft-hero]) .orbit-sky { opacity: .72; }
 .dark #root:has([data-draft-hero]) .orbit-sky { opacity: 1; }

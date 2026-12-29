@@ -52,10 +52,10 @@ export function stepForces(
   { repel, distance, pull }: Spacing,
   heat: number,
   held: string | null,
-  world: { readonly width: number; readonly height: number },
+  world: { readonly width: number; readonly height: number; readonly gap?: number },
 ) {
   const nodes = [...notes.values()];
-  const separation = noteGap(nodes.length) * Math.sqrt(repel / DEFAULT_SPACING.repel);
+  const separation = (world.gap ?? noteGap(nodes.length)) * Math.sqrt(repel / DEFAULT_SPACING.repel);
   const local = nodes.every((node) => node.home);
   if (local) nodes.sort((a, b) => a.x - b.x);
   nodes.forEach((a, i) => {

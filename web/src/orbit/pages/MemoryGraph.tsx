@@ -961,11 +961,14 @@ export function MemoryGraphTab({
       >
         {scope && <MemoryFolders model={model} scope={scope} selectedId={selectedId} onSelect={(id) => select(id, true)}>
           {orb ? <UltraOrbView panelOpen={macDesktop && !!panel} model={scope.model} folders={scope.folders}
-            center={scope.center}
+            center={scope.center} colors={scope.colors} colorNames={scope.colorNames} islands={scope.islands}
             hiddenKinds={NO_KINDS} selectedId={selectedId} onSelect={selectDot} focus={focus}
             ragHits={scope.hits} onUnavailable={() => chooseView(false)} /> : <MemoryMap
             model={scope.model}
             folders={scope.folders}
+            colors={scope.colors}
+            colorNames={scope.colorNames}
+            islands={scope.islands}
             scope={scope.key}
             grouped={scope.grouped}
             onGrouped={scope.setGrouped}

@@ -125,18 +125,6 @@ export function roundMap(
   return { points, degree };
 }
 
-/** The first note in the center and its links around it. A long ring gets a second, inner ring. */
-export function starMap([center, ...around]: readonly string[]) {
-  const points = new Map<string, Point>();
-  if (center !== undefined) points.set(center, polar(0, 0));
-  for (const [i, id] of around.entries()) {
-    const inner = around.length > 12 && i % 2 === 1;
-    const angle = (TAU * i) / around.length - Math.PI / 2;
-    points.set(id, polar(angle, MAP_RADIUS * (inner ? 0.58 : 0.95)));
-  }
-  return points;
-}
-
 export function fitDisk(
   width: number,
   height: number,
