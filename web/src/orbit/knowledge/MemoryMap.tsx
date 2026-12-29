@@ -1,4 +1,4 @@
-import { Maximize, Minus, Plus, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -13,14 +13,11 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useTheme } from "../../hooks/useTheme";
 import { macDesktop } from "../../lib/macDefaults";
 import type { RagHit } from "../api";
-import { IconButton } from "../ui";
-import { useVoiceActions } from "../voice/voiceActions";
 import { KIND_LABEL, type GraphKind, type GraphModel } from "./brainModel";
-import type { FolderDot } from "./folderGroups";
 import { GroupKey } from "./GroupKey";
 import { groupMap, islandMap, noteMap, type DotBox, type IslandPlace } from "./groupMap";
-import { drawCluster } from "./starClusters";
-import { GROUP_COLORS, NAMED_DOTS, plainName, strongestLines, type Islands } from "./mapGroups";
+import { MapControls, type NameMode } from "./MapControls";
+import { GROUP_COLORS, NAMED_DOTS, strongestLines, type Islands } from "./mapGroups";
 import {
   centerOn,
   degrees,
@@ -51,8 +48,6 @@ export interface MemoryMapProps {
   readonly onSelect: (id: string | null) => void;
   readonly focus: { readonly id: string; readonly tick: number } | null;
   readonly ragHits?: ReadonlyArray<RagHit>;
-  /** Dots that stand for a folder. */
-  readonly folders?: ReadonlyMap<string, FolderDot>;
   /** The colour number of each dot. A dot without a number has the colour of its kind. */
   readonly colors?: ReadonlyMap<string, number>;
   /** What each colour stands for. Without names, a colour is a group of linked dots. */
@@ -67,6 +62,7 @@ export interface MemoryMapProps {
 }
 
 const DRAG_THRESHOLD = 4;
+const REACH = 12;
 const FOCUS_ZOOM = 1.25;
 const FONT = "-apple-system, BlinkMacSystemFont, sans-serif";
 /** The heat of the layout falls each frame. The map stops drawing when the heat is gone. */
@@ -74,23 +70,19 @@ const COOLING = 0.975;
 const COLD = 0.02;
 const DRAG_HEAT = 0.35;
 const EMPTY: ReadonlyArray<RagHit> = [];
-const NO_FOLDERS: ReadonlyMap<string, FolderDot> = new Map();
 const NO_ISLES = { places: [], gap: 0 };
 const NO_COLORS: ReadonlyMap<string, number> = new Map();
 const NO_NAMES: ReadonlyArray<string> = [];
-/** The share of the map that clusters and names can take. The rest is space between the islands. */
-const FULL = 0.5;
-/** The space for one note in the cluster of its folder. */
-const STAR_ROOM = { least: 2.9, most: 4.6 };
 /** The clear space at the top, the sides and the bottom of a map with names. */
-const EDGE = { top: macDesktop ? 78 : 30, side: 70, bottom: 84 };
+const EDGE = { top: 30, side: 70, bottom: 84 };
+/** The names of the Memory tools need this space at the right. A narrow map or an open note shows only their icons. */
+const TOOLS = { width: 175, least: 600 };
 /** The least space between two dots of a map with names, when the owner did not change it. */
 const NAMED_GAP = 20;
 const NAME_LENGTH = 26;
 const shortName = (name: string) =>
   name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1)}…` : name;
-const PANEL =
-  "absolute right-3 bottom-16 z-20 flex w-64 flex-col rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)] shadow-[var(--orbit-shadow-float)]";
+const nameFont = (strong: boolean) => `${strong ? 600 : 500} 11px ${FONT}`;
 const PALETTE = {
   light: {
     note: "#414853",
@@ -137,7 +129,6 @@ export function MemoryMap({
   onSelect,
   focus,
   ragHits = EMPTY,
-  folders = NO_FOLDERS,
   colors: colorOf = NO_COLORS,
   colorNames = NO_NAMES,
   islands = null,
@@ -147,8 +138,7 @@ export function MemoryMap({
 }: MemoryMapProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const [panel, setPanel] = useState(false);
-  const [names, setNames] = useState("auto");
+  const [names, setNames] = useState<NameMode>("auto");
   const [showTopics, setShowTopics] = useState(true);
   const [spacing, setSpacing] = useState<Spacing>(DEFAULT_SPACING);
   // Only a reason to draw again. The class on the page tells which theme it shows.
@@ -221,12 +211,15 @@ export function MemoryMap({
     const canvas = canvasRef.current;
     return { width: canvas?.clientWidth || 1, height: canvas?.clientHeight || 1 };
   };
+  const rightOf = (width: number) =>
+    macDesktop && selectedId === null && width > TOOLS.least ? TOOLS.width : EDGE.side;
   const whole = () => {
     const { width, height } = box();
+    const right = rightOf(width);
     if (sim.current.size > 1 && (sim.current.size <= NAMED_DOTS || isles.current.places.length)) {
       const { top, side, bottom } = EDGE;
       const points = [...sim.current.values()].map((p) => p.home ?? p);
-      const fitted = fitView(points, width - 2 * side, Math.max(1, height - top - bottom), 0);
+      const fitted = fitView(points, width - side - right, Math.max(1, height - top - bottom), 0);
       return { ...fitted, x: fitted.x + side, y: fitted.y + top };
     }
     let extent = MAP_RADIUS;
@@ -257,31 +250,19 @@ export function MemoryMap({
     const mostLinks = Math.max(1, ...Object.values(degree));
     const { width, height } = box();
     const area = {
-      width: Math.max(280, width - 2 * EDGE.side),
+      width: Math.max(280, width - EDGE.side - rightOf(width)),
       height: Math.max(220, height - EDGE.top - EDGE.bottom),
     };
-    // Many folders have smaller clusters, so that all of them fit with their names.
-    const counts = [...folders.values()].map((folder) => folder.count);
-    let starRoom = STAR_ROOM.most;
-    const needed = () =>
-      counts.reduce((sum, count) => {
-        const size = 2 * starRoom * Math.sqrt(count);
-        return sum + Math.max(110, size) * (size + 24);
-      }, 0);
-    while (starRoom > STAR_ROOM.least && needed() > FULL * area.width * area.height) starRoom -= 0.1;
     const radiusOf = (id: string) => {
-      const count = folders.get(id)?.count;
-      if (count !== undefined) return Math.max(7, starRoom * Math.sqrt(count));
       return isNamed
         ? 3.5 + 4.5 * Math.sqrt((degree[id] ?? 0) / mostLinks)
         : Math.min(8, 2.25 + Math.sqrt(degree[id] ?? 0) * 0.84);
     };
     const boxes = nodes.map((node): DotBox => {
-      const name = folders.has(node.id) ? plainName(folders.get(node.id)!.name) : node.title;
       return {
         id: node.id,
         radius: radiusOf(node.id),
-        width: shortName(name).length * 6.6,
+        width: shortName(node.title).length * 6.6,
         group: colorOf.get(node.id),
       };
     });
@@ -324,7 +305,7 @@ export function MemoryMap({
     );
     heat.current = nodes.length > 1 && (!still || spacing !== DEFAULT_SPACING) ? 1 : 0;
     redraw();
-  }, [nodes, edges, model.edges, folders, colorOf, islands, isNamed, scope, spacing, still, redraw]);
+  }, [nodes, edges, model.edges, colorOf, islands, isNamed, scope, spacing, still, redraw]);
 
   useLayoutEffect(() => {
     paint.current = () => {
@@ -468,18 +449,15 @@ export function MemoryMap({
         width: number;
         strong: boolean;
         weight: number;
-        /** The second place for the name of a folder. */
+        /** The second place for the name of an island. */
         above: number | null;
       }[] = [];
       for (const node of sim.current.values()) {
         const rank = ranks.get(node.id);
-        const folder = folders.get(node.id);
         const strong = node.id === active || node.id === selectedId || rank !== undefined;
         const p = at(node);
         const size = node.radius * (isNamed ? 1 : 0.45 + 0.55 * density) * Math.sqrt(k);
-        const r = folder
-          ? node.radius * k
-          : Math.min(isNamed ? 12 : 7, Math.max(strong ? 4 : 1.65, size));
+        const r = Math.min(isNamed ? 12 : 7, Math.max(strong ? 4 : 1.65, size));
         if (p.x < -80 || p.y < -40 || p.x > width + 80 || p.y > height + 40) continue;
         ctx.globalAlpha = isLit(node.id) ? 1 : 0.18;
         const paint = rank === undefined ? paintOf(node) : colors.hit;
@@ -489,49 +467,36 @@ export function MemoryMap({
           ctx.strokeStyle = colors.ghost;
           ctx.lineWidth = 1.4;
           ctx.stroke();
-        } else if (folder) {
-          // A folder is a cluster with one star for each note.
-          const cluster = {
-            id: node.id,
-            name: folder.name,
-            tone: "folder",
-            group: colorOf.get(node.id),
-            isNote: false,
-            stars: folder.count,
-            radius: node.radius,
-          } as const;
-          drawCluster(ctx, cluster, p.x, p.y, r / node.radius, node.id === active, dark);
         } else {
           ctx.fillStyle = paint;
           ctx.fill();
         }
         if (strong) {
           ctx.beginPath();
-          ctx.arc(p.x, p.y, r * (folder ? 1.12 : 1) + 3.5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, r + 3.5, 0, Math.PI * 2);
           ctx.strokeStyle = rank === undefined ? text : colors.hit;
           ctx.lineWidth = 1.6;
           ctx.stroke();
         }
         if (
-          ((showNames && isLit(node.id)) || strong || folder) &&
+          ((showNames && isLit(node.id)) || strong) &&
           p.x >= 0 &&
           p.x <= width &&
           p.y >= 0 &&
           p.y <= height
         ) {
-          const name = folder ? plainName(folder.name) : node.title;
-          const short = shortName(rank === undefined || folder ? name : `#${rank} ${name}`);
-          ctx.font = `${strong ? 600 : 500} 11px ${FONT}`;
+          const short = shortName(rank === undefined ? node.title : `#${rank} ${node.title}`);
+          ctx.font = nameFont(strong);
           const half = ctx.measureText(short).width / 2 + 4;
           labels.push({
             id: node.id,
             text: short,
             x: Math.max(half, Math.min(width - half, p.x)),
-            y: p.y + r + 19 > height ? p.y - r - 18 : p.y + r + (folder ? 7 : 5),
+            y: p.y + r + 19 > height ? p.y - r - 18 : p.y + r + 5,
             strong,
             width: half * 2,
-            weight: (node.id === active ? 2000 : strong ? 1000 : folder ? 100 : 0) + node.radius,
-            above: folder ? p.y - r - 18 : null,
+            weight: (node.id === active ? 2000 : strong ? 1000 : 0) + node.radius,
+            above: null,
           });
         }
       }
@@ -565,7 +530,7 @@ export function MemoryMap({
         : below;
       for (const label of named) {
         ctx.globalAlpha = label.strong ? 1 : 0.78;
-        ctx.font = `${label.strong ? 600 : 500} 11px ${FONT}`;
+        ctx.font = nameFont(label.strong);
         if (label.strong) {
           ctx.save();
           ctx.fillStyle = dark ? "rgba(16,17,20,0.95)" : "rgba(255,255,255,0.95)";
@@ -586,12 +551,12 @@ export function MemoryMap({
       if (moving || !arrived) redraw();
     };
     redraw();
-  }, [edges, restLines, isNamed, colorOf, folders, spacing, hoverId, selectedId, ranks, names, resolvedTheme, still, redraw]);
+  }, [edges, restLines, isNamed, colorOf, spacing, hoverId, selectedId, ranks, names, resolvedTheme, still, redraw]);
 
   useEffect(() => {
     if (!focus || focus.tick === handledTick.current) return;
     handledTick.current = focus.tick;
-    // A folder or one note with its links already fits.
+    // One note with its links already fits.
     if (scope !== "all") return;
     const node = sim.current.get(focus.id);
     if (!node) return;
@@ -641,42 +606,11 @@ export function MemoryMap({
     following.current = true;
     glide.current = null;
     redraw();
-    return "Showing the whole memory map.";
   };
-  const space = (next: Partial<Spacing>) => {
-    setSpacing({ ...spacing, ...next });
+  const space = (next: Spacing) => {
+    setSpacing(next);
     heat.current = 1;
   };
-  useVoiceActions(
-    macDesktop
-      ? [
-          {
-            phrases: [
-              "fit memory map",
-              "show whole map",
-              "fit memory orb",
-              "show whole orb",
-              "expand memory orb",
-            ],
-            run: fit,
-          },
-          {
-            phrases: ["zoom memory in"],
-            run: () => {
-              zoom(1.25);
-              return "Zoomed in.";
-            },
-          },
-          {
-            phrases: ["zoom memory out"],
-            run: () => {
-              zoom(0.8);
-              return "Zoomed out.";
-            },
-          },
-        ]
-      : [],
-  );
 
   const hit = (clientX: number, clientY: number): MapNode | null => {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -688,8 +622,7 @@ export function MemoryMap({
     let best = Infinity;
     for (const node of sim.current.values()) {
       const distance = Math.hypot(node.x - wx, node.y - wy);
-      const reach = folders.has(node.id) ? Math.max(12, node.radius * k) : 12;
-      if (distance <= reach / k && distance < best) {
+      if (distance <= REACH / k && distance < best) {
         best = distance;
         found = node;
       }
@@ -734,8 +667,6 @@ export function MemoryMap({
   };
 
   const hovered = hoverId ? model.byId.get(hoverId) : undefined;
-  const hoveredFolder = hoverId ? folders.get(hoverId) : undefined;
-  const count = nodes.reduce((sum, { id }) => sum + (folders.get(id)?.count ?? 1), 0);
   return (
     <div
       data-testid="memory-map"
@@ -743,7 +674,7 @@ export function MemoryMap({
     >
       <canvas
         ref={canvasRef}
-        aria-label={`Memory map of ${notesLabel(count)}${folders.size ? ` in ${folders.size} ${folders.size === 1 ? "folder" : "folders"}` : ""} and ${edges.length} ${edges.length === 1 ? "link" : "links"}`}
+        aria-label={`Memory map of ${notesLabel(nodes.length)} and ${edges.length} ${edges.length === 1 ? "link" : "links"}`}
         className={`block h-full w-full touch-none text-foreground active:cursor-grabbing ${hoverId ? "cursor-pointer" : "cursor-grab"}`}
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={(event) => {
@@ -771,12 +702,7 @@ export function MemoryMap({
       />
 
       <div className="orbit-memory-hint pointer-events-none absolute bottom-3 left-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
-        {hoveredFolder ? (
-          <span>
-            <span className="font-medium text-[var(--orbit-fg)]">{hoveredFolder.name}</span> ·{" "}
-            {notesLabel(hoveredFolder.count)} · Click to open
-          </span>
-        ) : hovered ? (
+        {hovered ? (
           <span>
             <span className="font-medium text-[var(--orbit-fg)]">{hovered.title}</span> ·{" "}
             {KIND_LABEL[hovered.kind]}
@@ -784,7 +710,7 @@ export function MemoryMap({
         ) : (
           <span>
             {model.nodes.length
-              ? `${folders.size ? "Click a folder to open it" : "Click a note to see its links"} · Scroll to zoom`
+              ? "Click a note to see its links · Scroll to zoom"
               : "Add a note or import a file to start your map."}
           </span>
         )}
@@ -809,81 +735,19 @@ export function MemoryMap({
         )}
       </div>
 
-      {panel && (
-        <div role="group" aria-label="Map spacing" className={`${PANEL} gap-3 p-3.5`}>
-          {(
-            [
-              ["Space between notes", "repel", 400, 3200, 50],
-              ["Link length", "distance", 55, 220, 5],
-              ["Pull to center", "pull", 0.004, 0.06, 0.002],
-            ] as const
-          ).map(([label, key, min, max, step]) => (
-            <label key={key} className="flex flex-col gap-1">
-              {label}
-              <input
-                type="range"
-                min={min}
-                max={max}
-                step={step}
-                value={spacing[key]}
-                className="accent-[var(--orbit-accent)]"
-                onChange={(event) => space({ [key]: Number(event.target.value) })}
-              />
-            </label>
-          ))}
-          {onGrouped && (
-            <label className="flex cursor-pointer items-center justify-between">
-              Group by folder
-              <input
-                type="checkbox"
-                checked={grouped}
-                onChange={(event) => onGrouped(event.target.checked)}
-              />
-            </label>
-          )}
-          {hasTopics && (
-            <label className="flex cursor-pointer items-center justify-between">
-              Shared topics
-              <input
-                type="checkbox"
-                checked={showTopics}
-                onChange={(event) => setShowTopics(event.target.checked)}
-              />
-            </label>
-          )}
-          <label className="flex cursor-pointer items-center justify-between">
-            Names
-            <select
-              className="rounded-md border bg-background px-2 py-1"
-              value={names}
-              onChange={(event) => setNames(event.target.value)}
-            >
-              <option value="auto">Automatic</option>
-              <option value="always">Always</option>
-              <option value="focus">On focus</option>
-            </select>
-          </label>
-        </div>
-      )}
-
-      <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-full border border-[var(--orbit-border)] bg-[var(--orbit-float-bg)] p-1 shadow-[var(--orbit-shadow-sm)]">
-        <IconButton
-          label="Map spacing"
-          aria-expanded={panel}
-          onClick={() => setPanel(!panel)}
-        >
-          <SlidersHorizontal aria-hidden="true" />
-        </IconButton>
-        <IconButton label="Zoom out" onClick={() => zoom(0.8)}>
-          <Minus aria-hidden="true" />
-        </IconButton>
-        <IconButton label="Zoom in" onClick={() => zoom(1.25)}>
-          <Plus aria-hidden="true" />
-        </IconButton>
-        <IconButton label="Show the whole map" onClick={fit}>
-          <Maximize aria-hidden="true" />
-        </IconButton>
-      </div>
+      <MapControls
+        zoom={zoom}
+        fit={fit}
+        spacing={spacing}
+        onSpacing={space}
+        grouped={grouped}
+        onGrouped={onGrouped}
+        hasTopics={hasTopics}
+        showTopics={showTopics}
+        onShowTopics={setShowTopics}
+        names={names}
+        onNames={setNames}
+      />
     </div>
   );
 }

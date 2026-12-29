@@ -1,14 +1,18 @@
 // The folder list, the path and the note stepper around the memory map and the memory orb.
-import { ChevronLeft, ChevronRight, Folder, FolderOpen, PanelLeft } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Folder, FolderOpen, PanelLeft } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { macDesktop } from "../../lib/macDefaults";
 import { IconButton } from "../ui";
 import type { GraphModel } from "./brainModel";
 import { notesLabel } from "./MemoryMap";
-import type { MemoryScope, NotePlace } from "./useMemoryScope";
+import type { MemoryScope, MemoryView, NotePlace } from "./useMemoryScope";
 
 const LIST_KEY = "orbit.memory.list";
+/** In less space than this, an open note leaves no room for the list beside the map. */
+const CROWDED = 960;
+/** The number of earlier views that Back remembers. */
+const MOST_VIEWS = 50;
 const CRUMB =
   "max-w-40 cursor-pointer truncate rounded-md px-1.5 py-0.5 hover:bg-[var(--orbit-surface-2)] hover:text-[var(--orbit-fg)] focus-visible:ring-2 focus-visible:ring-[var(--orbit-fg)]";
 const ROW =
@@ -24,9 +28,9 @@ interface MemoryFoldersProps {
   readonly children: ReactNode;
 }
 
-/** The folders as buttons. An open folder keeps its row, so the keyboard focus stays in place. */
+/** The folders with their notes. An open row keeps its row, so the keyboard focus stays in place. */
 function FolderList({ model, scope, selectedId, onSelect }: Omit<MemoryFoldersProps, "children">) {
-  const { groups, trail } = scope;
+  const { groups } = scope;
   const list = useRef<HTMLElement>(null);
   useEffect(() => {
     // Only the list may scroll here, so this does not use scrollIntoView.
@@ -38,10 +42,9 @@ function FolderList({ model, scope, selectedId, onSelect }: Omit<MemoryFoldersPr
   }, [selectedId, groups]);
   if (!groups) return null;
 
-  const toggle = (id: string, isOpen: boolean) => {
+  const toggle = (id: string) => {
     if (selectedId !== null) onSelect(null);
-    const outer = trail[trail.findIndex((folder) => folder.id === id) - 1];
-    scope.open(isOpen ? (outer?.id ?? null) : id);
+    scope.toggle(id);
   };
   // Folders come first. Single notes follow them.
   const rows = (ids: ReadonlyArray<string>, depth: number) => [
@@ -50,30 +53,35 @@ function FolderList({ model, scope, selectedId, onSelect }: Omit<MemoryFoldersPr
   ];
   const row = (id: string, depth: number): ReactNode => {
     const folder = groups.folders.get(id);
-    const members = groups.opened.get(id);
-    const title = folder?.name ?? model.byId.get(id)?.title;
+    const items = groups.opened.get(id);
+    const isOpen = items !== undefined;
+    const title = folder?.name ?? model.byId.get(id)?.title ?? "";
+    const course = scope.courses.get(id);
     return (
       <li key={id}>
         <button
           type="button"
-          aria-expanded={folder && members !== undefined}
-          aria-label={folder && `${folder.name}, ${notesLabel(folder.count)}`}
+          aria-expanded={folder && isOpen}
+          aria-label={folder && `${title}${course ? `, ${course}` : ""}, ${notesLabel(folder.count)}`}
           aria-current={id === selectedId || undefined}
-          title={title}
-          onClick={() => (folder ? toggle(id, members !== undefined) : onSelect(id))}
+          title={course ? `${title} · ${course}` : title}
+          onClick={() => (folder ? toggle(id) : onSelect(id))}
           style={{ paddingInlineStart: 8 + depth * 14 }}
           className={ROW}
         >
           {folder &&
-            (members ? (
+            (isOpen ? (
               <FolderOpen aria-hidden="true" className="size-3.5 shrink-0" />
             ) : (
               <Folder aria-hidden="true" className="size-3.5 shrink-0" />
             ))}
-          <span className="min-w-0 flex-1 truncate">{title}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {title}
+            {course && <span className="ms-2 text-[var(--orbit-fg-3)]">{course}</span>}
+          </span>
           {folder && <span className="tabular-nums">{folder.count}</span>}
         </button>
-        {members && <ul>{rows(members, depth + 1)}</ul>}
+        {items && <ul>{rows(items, depth + 1)}</ul>}
       </li>
     );
   };
@@ -87,6 +95,17 @@ function FolderList({ model, scope, selectedId, onSelect }: Omit<MemoryFoldersPr
 /** Puts the folder list and the path around the map or the orb. A small library shows only its notes. */
 export function MemoryFolders({ children, ...props }: MemoryFoldersProps) {
   const { scope, selectedId, onSelect } = props;
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const [isNarrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (!root) return;
+    const observer = new ResizeObserver(() => setNarrow(root.clientWidth < CROWDED));
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [root]);
+  /** Shows the list over the map while a note is open in a narrow window. */
+  const [isOver, setOver] = useState(false);
+  const back = useBack(scope, onSelect);
   const [isListed, setListed] = useState(
     () => (localStorage.getItem(LIST_KEY) ?? (macDesktop ? "on" : "off")) === "on",
   );
@@ -97,25 +116,32 @@ export function MemoryFolders({ children, ...props }: MemoryFoldersProps) {
     if (selectedId !== null) onSelect(null);
     scope.open(id);
   };
+  const isCrowded = isNarrow && selectedId !== null;
+  const isShown = isCrowded ? isOver : isListed;
   // With an open note, each folder of the path is a way back.
   const here = selectedId === null ? trail.length - 1 : trail.length;
   return (
     <div
+      ref={setRoot}
       className="memory-explorer min-w-0"
-      data-list={isListed || undefined}
+      data-list={isShown ? (isCrowded ? "over" : "beside") : undefined}
       data-note={selectedId === null ? undefined : ""}
     >
       {children}
       <nav aria-label="Memory path" className="memory-path">
         <IconButton
-          label={isListed ? "Hide the folder list" : "Show the folder list"}
-          aria-expanded={isListed}
+          label={isShown ? "Hide the folder list" : "Show the folder list"}
+          aria-expanded={isShown}
           onClick={() => {
+            if (isCrowded) return setOver(!isOver);
             setListed(!isListed);
             localStorage.setItem(LIST_KEY, isListed ? "off" : "on");
           }}
         >
           <PanelLeft aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Back to the previous view" disabled={!back} onClick={() => back?.()}>
+          <ArrowLeft aria-hidden="true" />
         </IconButton>
         <button type="button" className={CRUMB} onClick={() => go(null)}>
           All folders
@@ -138,9 +164,24 @@ export function MemoryFolders({ children, ...props }: MemoryFoldersProps) {
           </Fragment>
         ))}
       </nav>
-      {isListed && <FolderList {...props} />}
+      {isShown && <FolderList {...props} />}
     </div>
   );
+}
+
+/** Remembers each view, and gives a function that shows the one before. */
+function useBack(scope: MemoryScope, onSelect: (id: string | null) => void): (() => void) | null {
+  const key = JSON.stringify(scope.view);
+  const [trace, setTrace] = useState({ key, view: scope.view, past: [] as ReadonlyArray<MemoryView> });
+  if (trace.key !== key)
+    setTrace({ key, view: scope.view, past: [...trace.past, trace.view].slice(-MOST_VIEWS) });
+  const last = trace.past.at(-1);
+  if (!last) return null;
+  return () => {
+    setTrace({ key: JSON.stringify(last), view: last, past: trace.past.slice(0, -1) });
+    onSelect(last.selectedId);
+    scope.show(last);
+  };
 }
 
 /** Goes through the notes one by one. The left and right arrow keys do the same. */

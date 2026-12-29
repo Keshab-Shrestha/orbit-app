@@ -37,6 +37,8 @@ import { Dialog } from "../knowledge/Dialog";
 import { UltraOrbView } from "../knowledge/UltraOrbView";
 import { MemoryFolders, NoteStepper } from "../knowledge/MemoryFolders";
 import { MemoryMap } from "../knowledge/MemoryMap";
+import { MemoryOrb } from "../knowledge/MemoryOrb";
+import { MemoryWeb } from "../knowledge/MemoryWeb";
 import { useMemoryScope } from "../knowledge/useMemoryScope";
 import { MemoryRailList, useMemoryBrowser } from "../knowledge/MemoryRailList";
 import { CloudEmbeddingsToggle } from "../knowledge/CloudEmbeddingsToggle";
@@ -269,10 +271,11 @@ export function MemoryGraphTab({
     const kind = id ? model?.byId.get(id)?.kind : undefined;
     if (kind && hidden.has(kind)) setHidden(new Set([...hidden].filter((item) => item !== kind)));
   };
-  /** A dot on the map or the orb is a note or a folder. */
-  const selectDot = (id: string | null) => {
-    if (id && scope?.folders.has(id)) scope.open(id);
-    else select(id);
+  /** A click on a star of the map or the orb. With an open note, it goes back to the whole folder. */
+  const openStar = (id: string | null) => {
+    if (selectedId !== null || !id) select(null);
+    if (selectedId !== null || !id) scope?.open(id);
+    else scope?.toggle(id);
   };
   const [images,setImages]=useState<File[]|null>(null);
   const cancelImages=()=>{setImages(null);if(fileInputRef.current)fileInputRef.current.value=""};
@@ -616,6 +619,17 @@ export function MemoryGraphTab({
         </Section>
       </details>
   );
+  /** With folders: the web of all notes, on the map or on the orb. */
+  const webProps = scope && {
+    model, courses: scope.courses, filtered, hiddenKinds: hidden, selectedId, onSelect: select,
+    openId: scope.trail.at(-1)?.id ?? null, onOpen: openStar, ragHits: ragResult?.items ?? NO_HITS,
+    grouped: scope.grouped, onGrouped: scope.setGrouped,
+  };
+  /** Without folders. */
+  const plainProps = scope && {
+    model: scope.model, colors: scope.colors, colorNames: scope.colorNames, islands: scope.islands,
+    hiddenKinds: NO_KINDS, selectedId, onSelect: select, focus, ragHits: ragResult?.items ?? NO_HITS,
+  };
   return (
     <OrbitPage
       title={MEMORY_PAGE_TITLE}
@@ -626,7 +640,7 @@ export function MemoryGraphTab({
       width="wide"
     >
       {!macDesktop && memoryList}
-      {macDesktop && <div className="memory-bar" role="group" aria-label="Memory tools" onKeyDown={e=>{if(e.key==="Escape") showPanel(null)}}>
+      {macDesktop && <div className="memory-bar" data-compact={selected || panel ? "" : undefined} role="group" aria-label="Memory tools" onKeyDown={e=>{if(e.key==="Escape") showPanel(null)}}>
         <Button size="orbit" variant="outline" className="memory-find" aria-label="Search memory" title="Search memory"
           aria-expanded={panel==="search"} onClick={()=>showPanel(panel==="search"?null:"search")}>
           <Search aria-hidden/><span>Search</span>
@@ -639,7 +653,7 @@ export function MemoryGraphTab({
           aria-expanded={panel==="facts"} onClick={()=>showPanel(panel==="facts"?null:"facts")}>
           <BookOpen aria-hidden/><span>Facts</span>
         </Button>
-        <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border"/>
+        <span aria-hidden className="mx-2 my-1 h-px shrink-0 bg-border"/>
         {toolbar}
       </div>}
       <div ref={panelRef} data-memory-panel={panel ?? undefined} className={macDesktop ? "memory-drawer" : "contents"} hidden={macDesktop && !panel}
@@ -959,25 +973,11 @@ export function MemoryGraphTab({
           macDesktop ? "memory-world" : selected ? "orbit-memory-selection grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-4" : "min-w-0"
         }
       >
-        {scope && <MemoryFolders model={model} scope={scope} selectedId={selectedId} onSelect={(id) => select(id, true)}>
-          {orb ? <UltraOrbView panelOpen={macDesktop && !!panel} model={scope.model} folders={scope.folders}
-            center={scope.center} colors={scope.colors} colorNames={scope.colorNames} islands={scope.islands}
-            hiddenKinds={NO_KINDS} selectedId={selectedId} onSelect={selectDot} focus={focus}
-            ragHits={scope.hits} onUnavailable={() => chooseView(false)} /> : <MemoryMap
-            model={scope.model}
-            folders={scope.folders}
-            colors={scope.colors}
-            colorNames={scope.colorNames}
-            islands={scope.islands}
-            scope={scope.key}
-            grouped={scope.grouped}
-            onGrouped={scope.setGrouped}
-            hiddenKinds={NO_KINDS}
-            selectedId={selectedId}
-            onSelect={selectDot}
-            focus={focus}
-            ragHits={scope.hits}
-          />}
+        {scope && webProps && plainProps && <MemoryFolders model={model} scope={scope} selectedId={selectedId} onSelect={(id) => select(id, true)}>
+          {scope.tree ? orb ? <MemoryOrb {...webProps} tree={scope.tree} panelOpen={macDesktop && !!panel} onUnavailable={() => chooseView(false)} />
+            : <MemoryWeb {...webProps} tree={scope.tree} />
+          : orb ? <UltraOrbView {...plainProps} panelOpen={macDesktop && !!panel} center={scope.center} onUnavailable={() => chooseView(false)} />
+          : <MemoryMap {...plainProps} scope={scope.key} grouped={scope.grouped} onGrouped={scope.setGrouped} />}
         </MemoryFolders>}
         {selected && (
           <div

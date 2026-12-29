@@ -1,7 +1,8 @@
-// One part of the memory graph at a time: all folders, one folder, or one note with its links.
+// What the Memory page shows: the open folders and the open note, and the dots of the views without folders.
 import { useMemo, useState } from "react";
 
 import type { RagHit } from "../api";
+import { courseNames } from "./webModel";
 import type { GraphEdge, GraphKind, GraphModel, GraphNode } from "./brainModel";
 import {
   buildFolderTree,
@@ -16,12 +17,19 @@ import {
   type FolderGroups,
   type FolderTree,
 } from "./folderGroups";
-import { findGroups, GROUP_COLORS, NAMED_DOTS, numberGroups, plainName, type Islands } from "./mapGroups";
+import {
+  findGroups,
+  GROUP_COLORS,
+  NAMED_DOTS,
+  numberGroups,
+  plainName,
+  type Islands,
+} from "./mapGroups";
 
+const NO_COURSES: ReadonlyMap<string, string> = new Map();
 const GROUP_KEY = "orbit.memory.folders";
 /** The most linked notes to draw around one note. The note panel lists all of them. */
 export const MAX_LINKED = 40;
-const NO_FOLDERS: ReadonlyMap<string, FolderDot> = new Map();
 const NONE: ReadonlySet<string> = new Set();
 
 export interface NotePlace {
@@ -32,12 +40,20 @@ export interface NotePlace {
   readonly next: string | null;
 }
 
+/** What is open, so that Back can show it again. */
+export interface MemoryView {
+  readonly selectedId: string | null;
+  readonly openId: string | null;
+}
+
 export interface MemoryScope {
+  readonly view: MemoryView;
+  /** Shows an earlier view. The caller also selects its note. */
+  readonly show: (view: MemoryView) => void;
   /** Changes when the views must show another part. */
   readonly key: string;
-  /** The dots and lines to draw. */
+  /** The dots and lines of the views without folders. It is empty when folders are on. */
   readonly model: GraphModel;
-  readonly folders: ReadonlyMap<string, FolderDot>;
   /** The colour number of each dot: its group of linked dots, or its folder when one note is open. */
   readonly colors: ReadonlyMap<string, number>;
   /** The folder of each colour when one note is open. */
@@ -46,13 +62,19 @@ export interface MemoryScope {
   readonly islands: Islands | null;
   /** The open note, when the views show only this note and its links. */
   readonly center: string | null;
-  readonly hits: ReadonlyArray<RagHit>;
   /** Null when the library is small or the owner turned folders off. */
   readonly groups: FolderGroups | null;
+  /** All folders. Null when the library is small or the owner turned folders off. */
+  readonly tree: FolderTree | null;
+  /** The course names of folders that have a course code as their name. */
+  readonly courses: ReadonlyMap<string, string>;
   /** The open folders, outer first. */
   readonly trail: ReadonlyArray<FolderDot>;
   readonly place: NotePlace | null;
-  readonly open: (folderId: string | null) => void;
+  /** Opens a folder and the folders around it. Null closes all of them. */
+  readonly open: (id: string | null) => void;
+  /** Opens or closes a folder. The folders around it stay open. */
+  readonly toggle: (id: string) => void;
   readonly grouped: boolean;
   readonly setGrouped: ((grouped: boolean) => void) | undefined;
 }
@@ -88,11 +110,10 @@ export function findIslands(
   tree: FolderTree,
   nodes: ReadonlyArray<GraphNode>,
   edges: ReadonlyArray<GraphEdge>,
-): Islands | null {
+): Islands {
   const { dots, dotOf, folders } = groupNotes(tree, nodes, NONE);
-  if (dots.length > NAMED_DOTS) return null;
   const lines = folderLines(edges, dotOf, folders);
-  const groups = findGroups(dots.map(({ id }) => id), lines);
+  const groups = dots.length > NAMED_DOTS ? new Map<string, number>() : findGroups(dots.map(({ id }) => id), lines);
   const members = new Map<string, string[]>(dots.map(({ id }) => [id, []]));
   for (const [id, dot] of dotOf) members.get(dot)!.push(id);
   return {
@@ -104,6 +125,53 @@ export function findIslands(
     })),
     lines,
   };
+}
+
+interface PlainView {
+  readonly key: string;
+  readonly model: GraphModel;
+  readonly colors: ReadonlyMap<string, number>;
+  readonly colorNames: ReadonlyArray<string>;
+  readonly islands: Islands | null;
+  readonly center: string | null;
+}
+const NOTHING: PlainView = { key: "web", model: { nodes: [], edges: [], byId: new Map() }, colors: new Map(), colorNames: [], islands: null, center: null };
+
+/** The views without folders: all notes, or the open note of a large library with its links. */
+function plainView(model: GraphModel, tree: FolderTree | null, nodes: ReadonlyArray<GraphNode>, selectedId: string | null): PlainView {
+  const visible = new Map(nodes.map((node) => [node.id, node]));
+  const center = selectedId !== null && nodes.length > SMALL_LIBRARY && visible.has(selectedId) ? selectedId : null;
+  const dots =
+    center === null
+      ? [...nodes]
+      : linkedIds(
+          model.edges.filter((edge) => visible.has(edge.from) && visible.has(edge.to)),
+          center,
+        ).map((id) => visible.get(id)!);
+  const byId = new Map(dots.map((dot) => [dot.id, dot]));
+  const edges = mergeLines(model.edges, new Map(dots.map(({ id }) => [id, id])));
+  const islands = tree && center === null && dots.length > NAMED_DOTS ? findIslands(tree, nodes, model.edges) : null;
+  let colors: ReadonlyMap<string, number> = new Map();
+  let colorNames: string[] = [];
+  if (center !== null && tree) {
+    const holders = new Map<Folder, string[]>();
+    for (const { id } of dots) {
+      const folder = tree.folderOf.get(id)!;
+      holders.set(folder, [...(holders.get(folder) ?? []), id]);
+    }
+    colors = numberGroups([...holders.values()], 1);
+    colorNames = [...holders]
+      .toSorted((a, b) => b[1].length - a[1].length)
+      .map(([{ name }]) => plainName(name))
+      .slice(0, GROUP_COLORS.dark.length);
+  } else if (center === null && dots.length <= NAMED_DOTS) {
+    colors = findGroups(dots.map(({ id }) => id), edges);
+  } else if (islands) {
+    colors = new Map(
+      islands.list.flatMap(({ group, notes }) => (group === undefined ? [] : notes.map((id) => [id, group] as const))),
+    );
+  }
+  return { key: center === null ? "all" : `note:${center}`, model: { nodes: dots, edges, byId }, colors, colorNames, islands, center };
 }
 
 export function useMemoryScope({
@@ -133,6 +201,7 @@ export function useMemoryScope({
   );
   const folderTree = useMemo(() => model && buildFolderTree(model), [model]);
   const tree = grouped ? folderTree : null;
+  const courses = useMemo(() => (model && tree ? courseNames(model, tree) : NO_COURSES), [model, tree]);
   const groups = useMemo(() => {
     if (!tree) return null;
     const open = folderPath(tree, openId);
@@ -172,89 +241,37 @@ export function useMemoryScope({
     };
   }, [order, selectedId, tree]);
 
-  const shown = useMemo(() => {
-    if (!model) return null;
-    const visible = new Map<string, GraphNode>(nodes.map((node) => [node.id, node]));
-    const inner = groups && [...groups.opened.keys()].at(-1);
-    const isAlone = selectedId !== null && nodes.length > SMALL_LIBRARY && visible.has(selectedId);
-    const ids = isAlone
-      ? linkedIds(
-          model.edges.filter((edge) => visible.has(edge.from) && visible.has(edge.to)),
-          selectedId,
-        )
-      : inner
-        ? groups.opened.get(inner)!
-        : (groups?.top ?? nodes.map((node) => node.id));
-
-    const folders = new Map<string, FolderDot>();
-    const dots = ids.flatMap((id): GraphNode[] => {
-      const node = visible.get(id);
-      if (node) return [node];
-      const folder = groups?.folders.get(id);
-      if (!folder) return [];
-      folders.set(id, folder);
-      return [{ id, kind: "note", title: folder.title, body: "", updatedAt: null }];
-    });
-    const byId = new Map(dots.map((dot) => [dot.id, dot]));
-    const dotOf = new Map<string, string>();
-    for (const { id } of nodes) {
-      const dot = isAlone ? id : (groups?.dotOf.get(id) ?? id);
-      if (byId.has(dot)) dotOf.set(id, dot);
-    }
-    const lines = folderLines(model.edges, dotOf, folders);
-    const islands =
-      !isAlone && !groups && folderTree && dots.length > NAMED_DOTS
-        ? findIslands(folderTree, nodes, model.edges)
-        : null;
-    let colors: ReadonlyMap<string, number> = new Map();
-    let colorNames: string[] = [];
-    if (isAlone && tree) {
-      const holders = new Map<Folder, string[]>();
-      for (const { id } of dots) {
-        const folder = tree.folderOf.get(id)!;
-        holders.set(folder, [...(holders.get(folder) ?? []), id]);
-      }
-      colors = numberGroups([...holders.values()], 1);
-      colorNames = [...holders].toSorted((a, b) => b[1].length - a[1].length).map(([{ name }]) => plainName(name)).slice(0, GROUP_COLORS.dark.length);
-    } else if (!isAlone && dots.length <= NAMED_DOTS) {
-      colors = findGroups(dots.map(({ id }) => id), lines);
-    } else if (islands) {
-      colors = new Map(
-        islands.list.flatMap(({ group, notes }) =>
-          group === undefined ? [] : notes.map((id) => [id, group] as const),
-        ),
-      );
-    }
-    return {
-      islands,
-      colors,
-      colorNames,
-      key: isAlone ? `note:${selectedId}` : (inner ?? "all"),
-      model: { nodes: dots, edges: lines, byId },
-      folders: folders.size ? folders : NO_FOLDERS,
-      center: isAlone ? selectedId : null,
-      dotOf,
-    };
-  }, [model, nodes, groups, tree, folderTree, selectedId]);
-
-  const hits = useMemo(
-    () => ragHits.map((hit) => ({ ...hit, nodeId: shown?.dotOf.get(hit.nodeId) ?? hit.nodeId })),
-    [ragHits, shown],
+  const shown = useMemo(
+    () => (model && !tree ? plainView(model, folderTree, nodes, selectedId) : NOTHING),
+    [model, tree, folderTree, nodes, selectedId],
   );
-  if (!shown) return null;
+  if (!model) return null;
+  const trail = groups ? [...groups.opened.keys()].map((id) => groups.folders.get(id)!) : [];
+  const toggle = (id: string) => {
+    const at = trail.findIndex((folder) => folder.id === id);
+    setOpenId(at < 0 ? id : (trail[at - 1]?.id ?? null));
+  };
+  const show = (view: MemoryView) => {
+    // The note of an earlier view must not open its folder again.
+    setSeen({ selectedId: view.selectedId, hits: hitsKey });
+    setOpenId(view.openId);
+  };
   return {
+    view: { selectedId, openId },
+    show,
     key: shown.key,
     model: shown.model,
-    folders: shown.folders,
     islands: shown.islands,
     center: shown.center,
     colors: shown.colors,
     colorNames: shown.colorNames,
-    hits,
     groups,
-    trail: groups ? [...groups.opened.keys()].map((id) => groups.folders.get(id)!) : [],
+    tree,
+    courses,
+    trail,
     place,
     open: setOpenId,
+    toggle,
     grouped,
     setGrouped: folderTree
       ? (next) => {

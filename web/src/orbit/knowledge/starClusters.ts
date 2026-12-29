@@ -1,10 +1,8 @@
 // The dots of the memory orb as small star clusters, with the rules of the Obsidian graph view:
 // linked dots are near each other, thin lines join them, and a dot under the pointer fades the rest.
 // A colour is a group of linked dots, the same as on the flat map.
-// A folder has one star for each note.
 // A note has a bright core, and more stars when it has more text.
 import type { GraphEdge, GraphKind, GraphModel } from "./brainModel";
-import type { FolderDot } from "./folderGroups";
 import { placeLabels } from "./mapForces";
 import { byLinks, GROUP_COLORS, plainName, strongestLines, type Islands } from "./mapGroups";
 
@@ -19,21 +17,18 @@ export interface OrbPoint {
 export interface StarCluster {
   readonly id: string;
   readonly name: string;
-  readonly tone: "folder" | GraphKind;
+  readonly tone: GraphKind;
   /** The colour number of its group. */
   readonly group: number | undefined;
-  readonly isNote: boolean;
   readonly stars: number;
   readonly radius: number;
 }
 
 /** The camera angles that put the open note in front. */
 export const FRONT = { theta: 0.4, phi: 0.14 };
-const SHELL = 1.7;
+export const SHELL = 1.7;
 const GOLDEN = 2.39996323;
 const RING = 12;
-/** More stars than this look like a solid disc. */
-const MAX_FOLDER_STARS = 400;
 const NOTE_STARS = { least: 8, most: 90, letters: 14 };
 const GLOW = 1.5;
 const LABEL = 24;
@@ -148,7 +143,6 @@ export function clusterPlaces(
 
 export function starClusters(
   model: GraphModel,
-  folders: ReadonlyMap<string, FolderDot> | undefined,
   center: string | null,
   groups: ReadonlyMap<string, number> = new Map(),
 ): StarCluster[] {
@@ -157,19 +151,11 @@ export function starClusters(
   const mostLinks = Math.max(1, ...links.values());
   // Fewer dots have more space, so their clusters are larger.
   const room = Math.min(30, Math.max(13, 190 / Math.sqrt(model.nodes.length)));
-  const most = Math.max(1, ...[...(folders?.values() ?? [])].map(({ count }) => count));
   return model.nodes.map(({ id, title, kind, body }) => {
-    const folder = folders?.get(id);
-    if (folder)
-      return {
-        id, name: plainName(folder.name), tone: "folder", group: groups.get(id), isNote: false,
-        stars: Math.min(MAX_FOLDER_STARS, folder.count),
-        radius: 13 + 23 * Math.sqrt(folder.count / most),
-      };
     const { least, most: limit, letters } = NOTE_STARS;
     const stars = Math.min(limit, least + Math.round(body.length / letters));
     const size = 0.62 + 0.5 * Math.sqrt((links.get(id) ?? 0) / mostLinks);
-    return { id, name: title, tone: kind, group: kind === "note" ? groups.get(id) : undefined, isNote: true, stars, radius: id === center ? 42 : size * room };
+    return { id, name: title, tone: kind, group: kind === "note" ? groups.get(id) : undefined, stars, radius: id === center ? 42 : size * room };
   });
 }
 
@@ -180,14 +166,12 @@ export const clusterRadius = (cluster: StarCluster, point: OrbPoint): number =>
 type Look = { glow: string; star: string; core: string };
 const LOOKS: Record<"dark" | "light", Record<StarCluster["tone"], Look>> = {
   dark: {
-    folder: { glow: "255,190,90", star: "#ffd58c", core: "#fff3d6" },
     note: { glow: "80,190,255", star: "#a5e3ff", core: "#ffffff" },
     fact: { glow: "255,150,90", star: "#ffbd94", core: "#fff1e6" },
     source: { glow: "255,190,90", star: "#ffd58c", core: "#fff3d6" },
     ghost: { glow: "160,175,200", star: "#b4bfd0", core: "#dfe5ee" },
   },
   light: {
-    folder: { glow: "224,140,30", star: "#955403", core: "#6d3b00" },
     note: { glow: "40,140,230", star: "#0f63a8", core: "#083d6d" },
     fact: { glow: "230,100,40", star: "#ab4310", core: "#7c2c05" },
     source: { glow: "224,140,30", star: "#955403", core: "#6d3b00" },
@@ -200,7 +184,7 @@ const blend = (hex: string, other: number, amount: number) =>
   `rgb(${rgb(hex).map((v) => Math.round(v + (other - v) * amount)).join(",")})`;
 function lookOf({ tone, group }: StarCluster, dark: boolean): Look {
   const color = group === undefined ? undefined : GROUP_COLORS[dark ? "dark" : "light"][group];
-  if (!color) return LOOKS[dark ? "dark" : "light"][tone === "folder" ? "ghost" : tone];
+  if (!color) return LOOKS[dark ? "dark" : "light"][tone];
   // Stars are paler than the group on a dark page and deeper on a light page.
   return { glow: rgb(color).join(","), star: blend(color, dark ? 255 : 0, dark ? 0.35 : 0.12), core: blend(color, dark ? 255 : 0, dark ? 0.85 : 0.4) };
 }
@@ -218,8 +202,8 @@ const MAX_SPRITES = 500;
 /** Above this zoom a picture is not sharp, and few clusters are in view. Then the stars are painted again. */
 const SHARP_ZOOM = 1.4;
 function sprite(cluster: StarCluster, isActive: boolean, dark: boolean): HTMLCanvasElement {
-  const { stars, radius, isNote, tone, group } = cluster;
-  const key = [tone, group, isActive, isNote, stars, radius.toFixed(1), dark].join();
+  const { stars, radius, tone, group } = cluster;
+  const key = [tone, group, isActive, stars, radius.toFixed(1), dark].join();
   const ready = sprites.get(key);
   if (ready) return ready;
   const canvas = document.createElement("canvas");
@@ -234,8 +218,7 @@ function sprite(cluster: StarCluster, isActive: boolean, dark: boolean): HTMLCan
   return canvas;
 }
 
-/** The flat map also uses this. A cluster has the same look in both views. */
-export function drawCluster(ink: CanvasRenderingContext2D, cluster: StarCluster, x: number, y: number, scale: number, isActive: boolean, dark: boolean): void {
+function drawCluster(ink: CanvasRenderingContext2D, cluster: StarCluster, x: number, y: number, scale: number, isActive: boolean, dark: boolean): void {
   if (scale > SHARP_ZOOM) {
     ink.save();
     ink.translate(x, y);
@@ -250,7 +233,7 @@ export function drawCluster(ink: CanvasRenderingContext2D, cluster: StarCluster,
 }
 
 function paintCluster(ctx: CanvasRenderingContext2D, cluster: StarCluster, isActive: boolean, dark: boolean): void {
-  const { stars, radius, isNote } = cluster;
+  const { stars, radius } = cluster;
   const half = radius * GLOW;
   const alpha = ctx.globalAlpha;
   const look = lookOf(cluster, dark);
@@ -261,8 +244,8 @@ function paintCluster(ctx: CanvasRenderingContext2D, cluster: StarCluster, isAct
   glow.addColorStop(1, `rgba(${look.glow},0)`);
   ctx.fillStyle = glow;
   ctx.fillRect(-half, -half, half * 2, half * 2);
-  const core = isNote ? Math.max(2.4, radius * 0.17) : 0;
-  const dot = isNote ? Math.max(0.6, radius * 0.032) : Math.max(0.8, Math.min(2, (radius / Math.sqrt(stars)) * 0.36));
+  const core = Math.max(2.4, radius * 0.17);
+  const dot = Math.max(0.6, radius * 0.032);
   // Two passes: faint stars, then bright ones. A real cluster is dense in the middle and thin at the edge.
   for (const isBright of [false, true]) {
     ctx.fillStyle = isBright ? look.core : look.star;
@@ -271,7 +254,7 @@ function paintCluster(ctx: CanvasRenderingContext2D, cluster: StarCluster, isAct
     for (let i = 0; i < stars; i++) {
       if (chance(i + 7) > 0.82 !== isBright) continue;
       const way = ((i + 0.5) / stars) ** 0.72;
-      const r = (isNote ? core * 1.7 + (radius - core * 1.7) * way : radius * way) * (0.9 + 0.2 * chance(i + 300));
+      const r = (core * 1.7 + (radius - core * 1.7) * way) * (0.9 + 0.2 * chance(i + 300));
       const turn = i * GOLDEN + (chance(i + 90) - 0.5) * 0.7;
       const x = Math.cos(turn) * r;
       const y = Math.sin(turn) * r;
@@ -282,15 +265,21 @@ function paintCluster(ctx: CanvasRenderingContext2D, cluster: StarCluster, isAct
     ctx.fill();
   }
   ctx.globalAlpha = alpha;
-  if (core) {
-    ctx.fillStyle = look.core;
-    ctx.shadowColor = `rgb(${look.glow})`;
-    ctx.shadowBlur = dark ? core * 3 : 0;
-    ctx.beginPath();
-    ctx.arc(0, 0, core, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
+  ctx.fillStyle = look.core;
+  ctx.shadowColor = `rgb(${look.glow})`;
+  ctx.shadowBlur = dark ? core * 3 : 0;
+  ctx.beginPath();
+  ctx.arc(0, 0, core, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+/** The point at an angle from a direction. A turn of 0 is to the right and a quarter turn is up. */
+function spotOn(out: Point, tilt: number, turn: number): Point {
+  const flat = Math.hypot(out[0], out[2]) || 1;
+  const right: Point = [out[2] / flat, 0, -out[0] / flat];
+  const up: Point = [out[1] * right[2] - out[2] * right[1], out[2] * right[0] - out[0] * right[2], out[0] * right[1] - out[1] * right[0]];
+  return out.map((v, k) => v * Math.cos(tilt) + Math.sin(tilt) * (right[k]! * Math.cos(turn) + up[k]! * Math.sin(turn))) as Point;
 }
 
 const ARC_STEPS = 10;
@@ -437,12 +426,8 @@ export function islandPlaces(
   const islands = list.map(({ id, name, notes }): OrbIsland => {
     const place = centers.get(id)!;
     const out = place.map((v) => v / SHELL) as Point;
-    const flat = Math.hypot(out[0], out[2]) || 1;
-    const right: Point = [out[2] / flat, 0, -out[0] / flat];
-    const up: Point = [out[1] * right[2] - out[2] * right[1], out[2] * right[0] - out[0] * right[2], out[0] * right[1] - out[1] * right[0]];
     const spread = Math.sqrt((4 * NOTES_SHARE * notes.length) / Math.max(1, total));
-    const spot = (tilt: number, turn: number) =>
-      out.map((v, k) => SHELL * (v * Math.cos(tilt) + Math.sin(tilt) * (right[k as 0]! * Math.cos(turn) + up[k as 0]! * Math.sin(turn)))) as Point;
+    const spot = (tilt: number, turn: number) => spotOn(out, tilt, turn).map((v) => v * SHELL) as Point;
     byLinks(notes, degree).forEach((note, i) =>
       places.set(note, notes.length > 1 ? spot(spread * Math.sqrt((i + 0.5) / notes.length), i * GOLDEN) : place),
     );

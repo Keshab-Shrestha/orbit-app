@@ -1,6 +1,7 @@
 // The places of the dots on the flat map. Each group of linked dots is an island with clear space around it. Pure.
 import type { Point } from "./forceLayout";
-import { byLinks, type Islands } from "./mapGroups";
+export type { Point };
+import { byLinks, NAMED_DOTS, type Islands } from "./mapGroups";
 import { MAP_RADIUS } from "./roundMap";
 
 export interface DotBox {
@@ -65,6 +66,7 @@ function separate(sizes: ReadonlyArray<Size>, places: ReadonlyArray<Point>, { ma
 
 /** Linked items near each other in a space where each item needs about one unit. */
 function relax(count: number, links: ReadonlyArray<Link>): Point[] {
+  if (count > NAMED_DOTS) return Array.from({ length: count }, (_, i) => spiral(i, 1));
   let now = Array.from({ length: count }, (_, i): Point => {
     const r = 0.8 * Math.sqrt(i + 0.5);
     return { x: Math.cos(i * GOLDEN) * r, y: Math.sin(i * GOLDEN) * r };
@@ -102,8 +104,21 @@ function relax(count: number, links: ReadonlyArray<Link>): Point[] {
 function pack(sizes: ReadonlyArray<Size>, relaxed: ReadonlyArray<Point>, aspect: number, margin: number): Point[] {
   const area = sizes.reduce((sum, { width, height }) => sum + (width + margin) * (height + margin), 0);
   const unit = Math.sqrt(area / sizes.length / aspect) * 1.15;
-  let now = relaxed.map(({ x, y }) => ({ x: x * unit * aspect, y: y * unit }));
-  now = separate(sizes, now, { margin, aspect, passes: 30 });
+  // Too many boxes to compare each pair: a spiral has space for each of them.
+  if (sizes.length > NAMED_DOTS) return sizes.map((_, i) => spiral(i, unit * 0.62));
+  const start = relaxed.map(({ x, y }) => ({ x: x * unit * aspect, y: y * unit }));
+  return compact(sizes, start, aspect, margin);
+}
+
+const spiral = (i: number, step: number): Point => ({
+  x: Math.cos(i * GOLDEN) * step * Math.sqrt(i),
+  y: Math.sin(i * GOLDEN) * step * Math.sqrt(i),
+});
+
+/** Moves boxes apart and then together. They keep their places relative to each other. */
+function compact(sizes: ReadonlyArray<Size>, start: ReadonlyArray<Point>, aspect: number, margin: number): Point[] {
+  if (sizes.length > NAMED_DOTS) return [...start];
+  let now = separate(sizes, start, { margin, aspect, passes: 30 });
   // Pull in the side that is too long for the window. The boxes then fill its shape without large holes.
   for (let i = 0; i < PULLS; i++) {
     const pull = 0.09 * (1 - i / PULLS);
@@ -123,6 +138,27 @@ function bounds(sizes: ReadonlyArray<Size>, places: ReadonlyArray<Point>) {
   const top = Math.min(...places.map((p, i) => p.y - sizes[i]!.height / 2));
   const bottom = Math.max(...places.map((p, i) => p.y + sizes[i]!.height / 2));
   return { width: right - left, height: bottom - top, x: (left + right) / 2, y: (top + bottom) / 2 };
+}
+
+const aspectOf = (area: Size) => Math.max(0.6, Math.min(2.4, area.width / area.height));
+
+/** Islands have different sizes, so no rule fills the window. Tries some shapes and turns, and keeps the largest map. */
+function arrange(outer: ReadonlyArray<Size>, links: ReadonlyArray<Link>, area: Size) {
+  const relaxed = relax(outer.length, links);
+  let best: { centers: Point[]; whole: ReturnType<typeof bounds>; scale: number } | null = null;
+  for (const shape of outer.length > NAMED_DOTS ? [1] : SHAPES)
+    for (let turn = 0; turn < TURNS; turn++) {
+      const angle = (Math.PI * turn) / TURNS;
+      const turned = relaxed.map(({ x, y }) => ({
+        x: x * Math.cos(angle) - y * Math.sin(angle),
+        y: x * Math.sin(angle) + y * Math.cos(angle),
+      }));
+      const centers = pack(outer, turned, aspectOf(area) * shape, ISLAND_MARGIN);
+      const whole = bounds(outer, centers);
+      const scale = Math.min(area.width / whole.width, area.height / whole.height);
+      if (!best || scale > best.scale) best = { centers, whole, scale };
+    }
+  return best!;
 }
 
 /** The dot and the name below it. */
@@ -158,7 +194,6 @@ export function groupMap(
     const key = group === undefined ? `dot:${id}` : `group:${group}`;
     members.set(key, [...(members.get(key) ?? []), i]);
   });
-  const aspect = Math.max(0.6, Math.min(2.4, area.width / area.height));
   const mean = bounds(sizes, sizes.map(() => ({ x: 0, y: 0 })));
   const dotAspect = Math.max(1, Math.min(2.2, mean.width / mean.height));
 
@@ -185,28 +220,14 @@ export function groupMap(
   }
   const most = Math.max(1e-9, ...between.values());
   const outer = islands.map(({ box }) => box);
-  const relaxed = relax(
-    islands.length,
+  const { centers, whole } = arrange(
+    outer,
     [...between].map(([key, weight]): Link => {
       const [a, b] = key.split(" ").map(Number);
       return [a!, b!, 0.1 + 0.4 * (weight / most)];
     }),
+    area,
   );
-  // Islands have different sizes, so no rule fills the window. Try some shapes and turns, and keep the largest map.
-  let best: { centers: Point[]; whole: ReturnType<typeof bounds>; scale: number } | null = null;
-  for (const shape of SHAPES)
-    for (let turn = 0; turn < TURNS; turn++) {
-      const angle = (Math.PI * turn) / TURNS;
-      const turned = relaxed.map(({ x, y }) => ({
-        x: x * Math.cos(angle) - y * Math.sin(angle),
-        y: x * Math.sin(angle) + y * Math.cos(angle),
-      }));
-      const centers = pack(outer, turned, aspect * shape, ISLAND_MARGIN);
-      const whole = bounds(outer, centers);
-      const scale = Math.min(area.width / whole.width, area.height / whole.height);
-      if (!best || scale > best.scale) best = { centers, whole, scale };
-    }
-  const { centers, whole } = best!;
   const result = new Map<string, Point>();
   islands.forEach(({ inside, places, box }, island) =>
     inside.forEach((i, place) => {
