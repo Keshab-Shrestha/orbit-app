@@ -1,4 +1,7 @@
 import {Wrapped} from "./Wrapped";
+import { LimitRing } from "../../sky/LimitRing";
+import { UsageBars } from "../../sky/UsageBars";
+import "../../sky/library.css";
 import { UsageDay } from "@orbit/contracts";
 import { CalendarRange } from "lucide-react";
 import {macDesktop} from "../../lib/macDefaults";
@@ -72,17 +75,11 @@ import {
   MenuTrigger,
 } from "../ui/menu";
 import { ScrollArea } from "../ui/scroll-area";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { AppRouteModal, AppRouteModalClose } from "../AppRouteModal";
 import { Skeleton } from "../ui/skeleton";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import {
-  WorkspaceBreadcrumb,
-  WorkspaceBreadcrumbItem,
-  WorkspaceBreadcrumbSeparator,
-  WorkspaceBreadcrumbText,
-} from "../WorkspaceBreadcrumb";
+import { WorkspaceBreadcrumbText } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsageSources } from "./UsageSources";
@@ -476,155 +473,86 @@ export function UsagePage({
       </PopoverPopup>
     </Popover>
   );
+  const periodToggle = showingNumbers ? (
+    <ToggleGroup
+      aria-label="Usage period"
+      variant="segmented"
+      value={custom ? [] : [String(windowDays)]}
+      onValueChange={(next) => {
+        const value = next[0];
+        if (value) selectWindow(Number(value));
+      }}
+    >
+      {WINDOW_OPTIONS.map((option) => (
+        <Toggle key={option.days} value={String(option.days)} title={shortcutTitle(option)}>
+          {option.label}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  ) : null;
+  const metricToggle = (
+    <ToggleGroup
+      aria-label="Usage metric"
+      variant="segmented"
+      value={[showingSources ? USAGE_SOURCES_TAB.value : metric]}
+      onValueChange={selectTab}
+    >
+      {METRIC_OPTIONS.map((option) => (
+        <Toggle key={option.value} value={option.value} title={shortcutTitle(option)}>
+          {option.label}
+        </Toggle>
+      ))}
+      <Toggle value={USAGE_SOURCES_TAB.value}>{USAGE_SOURCES_TAB.label}</Toggle>
+    </ToggleGroup>
+  );
+  const refreshButton = (
+    <Button
+      onClick={refreshWindow}
+      aria-label={showingLimits ? "Refresh limits" : "Refresh usage"}
+      aria-busy={isRefreshing}
+      disabled={isRefreshing || (showingSources || (showingNumbers && !canReadDiagnostics))}
+      size="icon-sm"
+      variant="ghost"
+    >
+      <RefreshIcon size="sm" refreshing={isRefreshing} />
+    </Button>
+  );
+  const environmentFilter = (
+    <UsageEnvironmentFilter
+      environments={environments}
+      selectedEnvironments={selectedEnvironments}
+      selectedEnvironmentIds={selectedEnvironmentIds}
+      onSelectionChange={setSelectedEnvironmentIds}
+      showUsageStatus={showingNumbers}
+      refreshing={refreshingUsage}
+      isPartial={isPartial}
+      duplicateSources={merged.duplicateSources}
+      contractMismatches={merged.contractMismatches}
+      onOpenModelPrices={() => setPriceDialog({})}
+    />
+  );
+  const providerFilter = (
+    <UsageProviderFilter
+      hiddenProviders={hiddenProviders}
+      onChange={(next) => updatePreferences({ hiddenProviders: next })}
+    />
+  );
+  // The title and filters stay in the header, and the range and unit in one bar above the picture.
   const topbarContent = (
-    <div className="grid w-full min-w-0 grid-cols-1 items-center gap-2 py-2 @min-[620px]/usage-header:grid-cols-[minmax(0,1fr)_auto] @min-[1020px]/usage-header:flex">
-      <WorkspaceBreadcrumb ariaLabel="Usage breadcrumb" className="min-w-0">
-        <WorkspaceBreadcrumbItem>
-          <h1 className="orbit-page-title">Usage</h1>{macDesktop&&<Wrapped/>}
-        </WorkspaceBreadcrumbItem>
-        <WorkspaceBreadcrumbSeparator />
-        <WorkspaceBreadcrumbItem className="min-w-10 shrink">
-          <UsageEnvironmentFilter
-            environments={environments}
-            selectedEnvironments={selectedEnvironments}
-            selectedEnvironmentIds={selectedEnvironmentIds}
-            onSelectionChange={setSelectedEnvironmentIds}
-            showUsageStatus={showingNumbers}
-            refreshing={refreshingUsage}
-            isPartial={isPartial}
-            duplicateSources={merged.duplicateSources}
-            contractMismatches={merged.contractMismatches}
-            onOpenModelPrices={() => setPriceDialog({})}
-          />
-        </WorkspaceBreadcrumbItem>
-        <WorkspaceBreadcrumbSeparator />
-        <WorkspaceBreadcrumbItem current className="min-w-10">
-          <UsageProviderFilter
-            hiddenProviders={hiddenProviders}
-            onChange={(next) => updatePreferences({ hiddenProviders: next })}
-          />
-        </WorkspaceBreadcrumbItem>
-        {dateControl && <WorkspaceBreadcrumbItem>{dateControl}</WorkspaceBreadcrumbItem>}
-      </WorkspaceBreadcrumb>
-      {showingNumbers ? (
-        <span className="hidden min-w-0 truncate text-xs text-muted-foreground @min-[1180px]/usage-header:block">
-          {windowLabel}
-        </span>
-      ) : null}
-      <div className="ms-auto hidden shrink-0 items-center justify-end gap-2 @min-[1020px]/usage-header:flex">
-        {/* Limits are always current, so they have no period. The period sits before the metric
-            tabs so dropping it never moves them. */}
-        {showingNumbers ? (
-          <ToggleGroup
-            aria-label="Usage period"
-            variant="segmented"
-            value={custom ? [] : [String(windowDays)]}
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) selectWindow(Number(value));
-            }}
-          >
-            {WINDOW_OPTIONS.map((option) => (
-              <Toggle key={option.days} value={String(option.days)} title={shortcutTitle(option)}>
-                {option.label}
-              </Toggle>
-            ))}
-          </ToggleGroup>
-        ) : null}
-        <ToggleGroup
-          aria-label="Usage metric"
-          variant="segmented"
-          value={[showingSources ? USAGE_SOURCES_TAB.value : metric]}
-          onValueChange={selectTab}
-        >
-          {METRIC_OPTIONS.map((option) => (
-            <Toggle key={option.value} value={option.value} title={shortcutTitle(option)}>
-              {option.label}
-            </Toggle>
-          ))}
-          <Toggle value={USAGE_SOURCES_TAB.value}>{USAGE_SOURCES_TAB.label}</Toggle>
-        </ToggleGroup>
-        <Button
-          onClick={refreshWindow}
-          aria-label={showingLimits ? "Refresh limits" : "Refresh usage"}
-          aria-busy={isRefreshing}
-          disabled={isRefreshing || (showingSources || (showingNumbers && !canReadDiagnostics))}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <RefreshIcon size="sm" refreshing={isRefreshing} />
-        </Button>
-      </div>
-      <div className="flex shrink-0 items-center gap-2 @min-[1020px]/usage-header:hidden">
-        {showingNumbers ? (
-          <Select
-            value={custom ? "custom" : String(windowDays)}
-            onValueChange={(value) => selectWindow(Number(value))}
-          >
-            <SelectTrigger
-              aria-label="Usage period"
-              size="compact"
-              variant="ghost"
-              className="w-auto min-w-0"
-            >
-              <SelectValue>
-                {custom
-                  ? "Dates"
-                  : WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectPopup align="end" alignItemWithTrigger={false}>
-              {WINDOW_OPTIONS.map((option) => (
-                <SelectItem
-                  key={option.days}
-                  value={String(option.days)}
-                  title={shortcutTitle(option)}
-                >
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        ) : null}
-        <Select
-          value={showingSources ? USAGE_SOURCES_TAB.value : metric}
-          onValueChange={(value) => selectTab(value === null ? [] : [value])}
-        >
-          <SelectTrigger
-            aria-label="Usage metric"
-            size="compact"
-            variant="ghost"
-            className="w-auto min-w-0"
-          >
-            <SelectValue>
-              {showingSources
-                ? USAGE_SOURCES_TAB.label
-                : METRIC_OPTIONS.find((option) => option.value === metric)?.label}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectPopup align="end" alignItemWithTrigger={false}>
-            {METRIC_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value} title={shortcutTitle(option)}>
-                {option.label}
-              </SelectItem>
-            ))}
-            <SelectItem value={USAGE_SOURCES_TAB.value}>{USAGE_SOURCES_TAB.label}</SelectItem>
-          </SelectPopup>
-        </Select>
-        <Button
-          onClick={refreshWindow}
-          aria-label={showingLimits ? "Refresh limits" : "Refresh usage"}
-          aria-busy={isRefreshing}
-          disabled={isRefreshing || (showingSources || (showingNumbers && !canReadDiagnostics))}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <RefreshIcon size="sm" refreshing={isRefreshing} />
-        </Button>
-      </div>
+    <div className="usage-head">
+      <h1>Usage</h1>
+      {environmentFilter}
+      {providerFilter}
+      <div className="usage-head-end">{macDesktop && <Wrapped />}{refreshButton}</div>
     </div>
   );
-
+  const controlBar = (
+    <div className="usage-bar">
+      {metricToggle}
+      {showingNumbers && <div>{periodToggle}{dateControl}</div>}
+      {showingNumbers && <span>{windowLabel}</span>}
+    </div>
+  );
   return (
     <AppRouteModal label="Usage">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -634,7 +562,8 @@ export function UsagePage({
         </header>
 
         <ScrollArea className="min-h-0 flex-1">
-          <WorkspacePageContainer className="@container/usage-body tabular-nums">
+          <WorkspacePageContainer className="usage-wide @container/usage-body tabular-nums">
+            {controlBar}
             {showingSources ? (
               <UsageSources />
             ) : selectedEnvironments.length === 0 ? (
@@ -683,6 +612,7 @@ export function UsagePage({
                 onSelectWindow={selectWindow}
                 onShowAllProviders={() => updatePreferences({ hiddenProviders: [] })}
                 onSelectModel={selectUsageModel}
+                limitRing={<LimitRing environmentIds={selectedEnvironmentIds} hidden={hiddenProviders} onAll={() => selectMetric("limits")} />}
               />
             )}
           </WorkspacePageContainer>
@@ -736,7 +666,10 @@ function UsageOverview({
   onSelectWindow,
   onShowAllProviders,
   onSelectModel,
+  limitRing,
 }: {
+  /** The plan limit next to the numbers. */
+  readonly limitRing: React.ReactNode;
   readonly merged: MergedUsage;
   readonly shownWindow: UsageSummaryInput;
   readonly hour12: boolean;
@@ -819,18 +752,109 @@ function UsageOverview({
    {phrases:["show usage over time"],run:()=>{setBreakdown("time");return "By time"}},
    {phrases:["read model costs"],run:()=>merged.models.slice(0,10).map(m=>m.model+". "+price(m)+".").join(" ")||"No model costs in this period."}
   ]);
-  const breakdownPeak = breakdownModels.reduce(
-    (peak, model) => Math.max(peak, metric === "tokens" ? model.totalTokens : model.costUsd),
-    0,
-  );
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
   const isEmpty = !loadingPartial && merged.totalTokens === 0 && merged.costUsd === 0;
   const longerWindow = WINDOW_OPTIONS.find((option) => option.days > windowDays);
   const windowName =
     WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label ?? `${windowDays} days`;
 
+  const chart =
+    metric === "cost" && unavailable ? (
+      <p className="py-8 text-sm text-muted-foreground">No rates for the selected activity. Switch to tokens to see usage.</p>
+    ) : (
+      <UsageProviderChart
+        providers={activeProviders}
+        loadingProviders={chartLoadingProviders}
+        days={days}
+        daily={merged.daily}
+        hours={hours}
+        hourly={merged.hourly}
+        metric={metric}
+        referenceTime={shownWindow.untilTime}
+        resolution={shownHourly ? "hour" : "day"}
+        timeZone={shownWindow.timeZone}
+        hour12={hour12}
+      />
+    );
+  const unpricedNote = metric === "cost" && merged.costQuality.unpricedShare > 0 && (
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        render={<InlineButton tone="muted" />}
+        aria-label="Unpriced usage details"
+      >
+        <InfoIcon className="size-3" aria-hidden />
+      </PopoverTrigger>
+      <PopoverPopup side="top" tooltipStyle>
+        API estimate excludes {formatPercent(merged.costQuality.unpricedShare)} unpriced
+        records.
+      </PopoverPopup>
+    </Popover>
+  );
+  // A price can carry a note, for example "$2.10 · 21/5978 priced". The page shows the note apart from the amount.
+  const [amount, amountNote] = (metric === "cost" ? summaryPrice : formatTokens(merged.totalTokens)).split(" · ");
+  const providerBars = [
+    ...rankedProviders.map((provider) => {
+      const totals = merged.providers.find((entry) => entry.provider === provider);
+      const tokens = totals?.totalTokens ?? 0;
+      const sessions = totals?.sessions ?? 0;
+      const [cost = "", costNote] = providerPrice(provider).split(" · ");
+      return {
+        id: provider,
+        name: PROVIDER_PRESENTATION[provider].label,
+        icon: <ProviderMark provider={provider} className="size-4" />,
+        color: PROVIDER_PRESENTATION[provider].color,
+        value: metric === "cost" ? (totals?.costUsd ?? 0) : tokens,
+        amount: metric === "tokens" ? formatTokens(tokens) : cost === "Cost unavailable" ? "Unpriced" : cost,
+        detail: `${formatPercent((metric === "cost" ? totals?.costShare : totals?.tokenShare) ?? 0)} · ${formatCount(sessions)} ${sessions === 1 ? "session" : "sessions"} · ${metric === "cost" ? [formatTokens(tokens) + " tokens", costNote].filter(Boolean).join(" · ") : providerPrice(provider)}`,
+        dim: loadingProviders.has(provider),
+      };
+    }),
+    // One provider can have more than one connection. Its bar above holds the sum of them.
+    ...connectedRows
+      .filter(({ row }, _, all) => row.status !== "usage" || all.filter((other) => other.row.kind === row.kind).length > 1)
+      .map(({ key, label, row }) => ({
+        id: key,
+        name: label,
+        icon: row.kind && <ProviderMark provider={row.kind} className="size-4" />,
+        color: row.kind ? PROVIDER_PRESENTATION[row.kind].color : "var(--muted-foreground)",
+        value: metric === "cost" ? row.costUsd : row.totalTokens,
+        amount: "",
+        detail: connectedProviderStatusText(row, metric, { tokens: formatTokens, usd: formatUsd }),
+      })),
+  ];
+  const modelBars = breakdownModels.map((model) => {
+    const key = `${model.provider}:${model.model}`;
+    const share = modelShare(model, metric);
+    const cost = isModelCostUnknown(model) ? "Unpriced" : price(model);
+    return {
+      id: key,
+      name: model.model,
+      icon: <ProviderMark provider={model.provider} className="size-4" />,
+      color: PROVIDER_PRESENTATION[model.provider].color,
+      value: metric === "tokens" ? model.totalTokens : model.costUsd,
+      amount: metric === "tokens" ? formatTokens(model.totalTokens) : cost,
+      detail: [share === null ? "" : formatPercent(share), metric === "tokens" ? cost : formatTokens(model.totalTokens) + " tokens"].filter(Boolean).join(" · "),
+      dim: loadingProviders.has(model.provider),
+      onOpen: () => onSelectModel(key),
+    };
+  });
+
   return (
-    <div data-review-commands={macDesktop ? "usage" : undefined} aria-busy={loadingPartial} className="flex flex-col gap-6">
+    <div data-review-commands={macDesktop ? "usage" : undefined} aria-busy={loadingPartial} className="usage-new flex flex-col gap-6">
+      <section className="usage-hero" aria-label="Limits and usage">
+        {limitRing}
+        {(!isEmpty || loadingPartial) && (
+          <div className="usage-picture">
+            <p className={cn("usage-total", figureClass(loadingPartial))}>
+              <b>{amount}</b>
+              <span>{metric === "cost" ? "API estimate for" : "tokens in"} {windowDays === 1 ? "the past 24 hours" : `${windowDays} days`} · {formatCount(merged.sessions)} {merged.sessions === 1 ? "session" : "sessions"}{amountNote && ` · ${amountNote}`} {unpricedNote}</span>
+              {showChatGptSharing && <span>ChatGPT shared usage <ChatGptUsageButton size="xs" /></span>}
+            </p>
+            {chart}
+          </div>
+        )}
+      </section>
       {isEmpty ? (
         <div
           role="status"
@@ -858,156 +882,12 @@ function UsageOverview({
           {message}
         </p>
       ))}
-      {(!isEmpty || loadingPartial) && <section data-liquid-panel="" className="grid gap-5 rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) @min-[44rem]/usage-body:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <span
-              className={cn(
-                "text-3xl font-semibold text-foreground tabular-nums",
-                figureClass(loadingPartial),
-              )}
-            >
-              {metric === "cost" ? summaryPrice : formatTokens(merged.totalTokens)}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <span>
-                <span className={figureClass(loadingPartial)}>
-                  {formatCount(merged.sessions)} sessions
-                </span>
-                {metric === "cost" && " · API estimate"}
-              </span>
-              {metric === "cost" && merged.costQuality.unpricedShare > 0 && (
-                <Popover>
-                  <PopoverTrigger
-                    openOnHover
-                    render={<InlineButton tone="muted" />}
-                    aria-label="Unpriced usage details"
-                  >
-                    <InfoIcon className="size-3" aria-hidden />
-                  </PopoverTrigger>
-                  <PopoverPopup side="top" tooltipStyle>
-                    API estimate excludes {formatPercent(merged.costQuality.unpricedShare)} unpriced
-                    records.
-                  </PopoverPopup>
-                </Popover>
-              )}
-            </span>
-          </div>
-
-          {showChatGptSharing ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>ChatGPT shared usage</span>
-              <ChatGptUsageButton size="xs" />
-            </div>
-          ) : null}
-
-          {rankedProviders.map((provider) => {
-            const totals = merged.providers.find((entry) => entry.provider === provider);
-            const share = metric === "cost" ? (totals?.costShare ?? 0) : (totals?.tokenShare ?? 0);
-            const providerSessions = totals?.sessions ?? 0;
-            const sessionLabel = `${formatCount(providerSessions)} ${
-              providerSessions === 1 ? "session" : "sessions"
-            }`;
-            const providerLoading = loadingProviders.has(provider);
-            const awaitingData = providerLoading && !providersWithData.has(provider);
-            return (
-              <div key={provider} className="flex flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-                    <span
-                      aria-hidden
-                      className="size-2 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor: PROVIDER_PRESENTATION[provider].color,
-                      }}
-                    />
-                    <ProviderMark provider={provider} className="size-4" />
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-                      <span className="truncate">{PROVIDER_PRESENTATION[provider].label}</span>
-                      <span
-                        className={cn(
-                          "shrink-0 whitespace-nowrap text-2xs text-muted-foreground tabular-nums",
-                          figureClass(providerLoading),
-                          awaitingData && "invisible",
-                        )}
-                      >
-                        {sessionLabel}
-                      </span>
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "shrink-0 text-sm font-medium text-foreground tabular-nums",
-                      figureClass(providerLoading),
-                    )}
-                  >
-                    {awaitingData
-                      ? "-"
-                      : metric === "cost"
-                        ? providerPrice(provider)
-                        : formatTokens(totals?.totalTokens ?? 0)}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "text-xs text-muted-foreground",
-                    figureClass(providerLoading),
-                    awaitingData && "invisible",
-                  )}
-                >
-                  {metric === "cost"
-                    ? `${formatPercent(share)} of cost · ${formatTokens(totals?.totalTokens ?? 0)} tokens`
-                    : `${formatPercent(share)} of tokens · ${providerPrice(provider)}`}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3">
-          <h2 className="text-sm font-medium text-foreground">
-            {shownHourly ? "Hourly" : "Daily"} {metric === "tokens" ? "processed tokens" : "cost"}
-          </h2>
-          {metric === "cost" && unavailable ? <p className="py-8 text-sm text-muted-foreground">No rates for the selected activity. Switch to tokens to see usage.</p> : <UsageProviderChart
-            providers={activeProviders}
-            loadingProviders={chartLoadingProviders}
-            days={days}
-            daily={merged.daily}
-            hours={hours}
-            hourly={merged.hourly}
-            metric={metric}
-            referenceTime={shownWindow.untilTime}
-            resolution={shownHourly ? "hour" : "day"}
-            timeZone={shownWindow.timeZone}
-            hour12={hour12}
-          />}
-        </div>
-      </section>}
-
-      {connectedRows.length > 0 ? (
-        <section className="flex flex-col gap-2" aria-label="Connected providers">
-          <h2 className="text-sm font-medium text-foreground">Connected providers</h2>
-          <ul className="flex flex-col divide-y divide-border/50 text-sm">
-            {connectedRows.map(({ key, label, row }) => (
-              <li key={key} className="flex items-baseline justify-between gap-4 py-1.5">
-                <span className="min-w-0 truncate text-foreground">{label}</span>
-                <span
-                  className={cn(
-                    "shrink-0 text-xs text-muted-foreground tabular-nums",
-                    row.status === "usage" && "text-foreground",
-                  )}
-                >
-                  {connectedProviderStatusText(row, metric, {
-                    tokens: formatTokens,
-                    usd: formatUsd,
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
+      {providerBars.length > 0 && (
+        <section aria-label="Providers">
+          <h2>Providers</h2>
+          <UsageBars label="Usage by provider" bars={providerBars} empty="" />
         </section>
-      ) : null}
-
+      )}
       {(!isEmpty || loadingPartial) && <>
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-foreground">Totals</h2>
@@ -1070,9 +950,9 @@ function UsageOverview({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      <section className="usage-breakdown flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-medium text-foreground">Breakdown</h2>
+          <h2 className="text-sm font-medium text-foreground">{breakdown === "model" ? "Models" : "Over time"}</h2>
           <ToggleGroup
             aria-label="Usage breakdown"
             variant="segmented"
@@ -1096,79 +976,7 @@ function UsageOverview({
         </div>
 
         {breakdown === "model" ? (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-right text-xs text-muted-foreground">
-                <th className="py-2 pr-3 pl-2 text-left font-normal">#</th>
-                <th className="w-full py-2 text-left font-normal">Model</th>
-                <th className="py-2 pl-6 font-normal">Cost</th>
-                <th className="hidden py-2 pl-6 font-normal sm:table-cell">Share</th>
-                <th className="py-2 pr-2 pl-6 font-normal">Tokens</th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakdownModels.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-muted-foreground">
-                    No activity in this window.
-                  </td>
-                </tr>
-              ) : (
-                breakdownModels.map((model, index) => {
-                  const key = `${model.provider}:${model.model}`;
-                  const value = metric === "tokens" ? model.totalTokens : model.costUsd;
-                  const hasBar = value > 0 && breakdownPeak > 0;
-                  const share = modelShare(model, metric === "tokens" ? "tokens" : "cost");
-                  const rowFigures = figureClass(loadingProviders.has(model.provider));
-                  return (
-                    <tr
-                      key={key}
-                      className="relative border-b border-border/50 text-right whitespace-nowrap text-muted-foreground tabular-nums transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
-                    >
-                      <td className="py-2.5 pr-3 pl-2 text-left text-xs">{index + 1}</td>
-                      <td className="py-2.5 text-left whitespace-normal">
-                        <button
-                          type="button"
-                          onClick={() => onSelectModel(key)}
-                          className={cn(
-                            "flex items-center gap-2 text-left text-foreground outline-none after:absolute after:inset-0",
-                            !hasBar && "py-1",
-                          )}
-                        >
-                          <ProviderMark provider={model.provider} className="size-3.5" />
-                          {model.model}
-                        </button>
-                        {hasBar ? (
-                          <div aria-hidden className={cn("mt-1.5 h-0.5 max-w-48", rowFigures)}>
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `max(0.5rem, ${(value / breakdownPeak) * 100}%)`,
-                                backgroundColor: PROVIDER_PRESENTATION[model.provider].color,
-                              }}
-                            />
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className={cn("py-2.5 pl-6 text-foreground", rowFigures)}>
-                        {isModelCostUnknown(model) ? (
-                          <span className="text-muted-foreground">Unpriced</span>
-                        ) : (
-                          price(model)
-                        )}
-                      </td>
-                      <td className={cn("hidden py-2.5 pl-6 sm:table-cell", rowFigures)}>
-                        {share === null ? "" : formatPercent(share)}
-                      </td>
-                      <td className={cn("py-2.5 pr-2 pl-6", rowFigures)}>
-                        {formatTokens(model.totalTokens)}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+          <UsageBars label="Usage by model" bars={modelBars} empty="No activity in this period." />
         ) : (
           <div
             className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

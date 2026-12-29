@@ -1,5 +1,6 @@
 import { macDesktop } from "../lib/macDefaults";
 import "../components/settings/category.css";
+import "../sky/library.css";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 import { Activity, useState, type ReactNode } from "react";

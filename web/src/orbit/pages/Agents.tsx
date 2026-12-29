@@ -4,7 +4,7 @@ import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useAliases } from "../voice/agentAliases";
 import { AgentAliasField } from "../voice/AgentAliasField";
 import { macDesktop } from "../../lib/macDefaults";
-import { LiveTeam } from "../helpers/LiveTeam";
+import { TeamSky } from "../../sky/TeamSky";
 import { AgentProfile } from "../helpers/TeamInsights";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { Plus } from "lucide-react";
@@ -195,7 +195,7 @@ export function AgentsPage() {
       );
     }
     return (
-      <LiveTeam
+      <TeamSky
         agents={agents}
         tasks={team.data.tasks}
         skills={team.data.skills}

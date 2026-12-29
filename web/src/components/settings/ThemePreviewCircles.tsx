@@ -180,6 +180,12 @@ export function ThemePreviewCircles({
                     onSelectMode(mode);
                   }}
                   type="button"
+                  // Appearance draws this theme as a planet in its own sky (sky/library.css).
+                  style={{
+                    "--tile-sky": preview.colors.canvas,
+                    "--tile-planet": preview.colors.accent,
+                    "--tile-belt": preview.colors.messageAction,
+                  } as CSSProperties}
                 >
                   <ThemePreviewCircle colors={preview.colors} mode={mode} />
                   {isPicked ? (

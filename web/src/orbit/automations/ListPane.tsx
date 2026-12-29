@@ -62,7 +62,8 @@ export function ListPane({ items, filter, selectedId, onFilter, onSelect, onNew,
       data-liquid-panel={inRail ? undefined : ""}
       className={inRail ? "flex min-h-0 flex-1 flex-col gap-3" : "flex h-full min-h-0 w-70 @max-[42rem]/automation:h-auto @max-[42rem]/automation:max-h-[42%] @max-[42rem]/automation:w-full @max-[42rem]/automation:overflow-y-auto @max-[42rem]/automation:border-r-0 @max-[42rem]/automation:border-b shrink-0 flex-col gap-3.5 border-r border-[var(--orbit-border-subtle)] bg-card/85 p-3.5"}
     >
-      <Button onClick={onNew} disabled={busy} size="sm">
+      {/* Run is the one primary action of the page. */}
+      <Button onClick={onNew} disabled={busy} size="sm" variant="outline">
         <Plus aria-hidden="true" className="size-4" />
         New workflow
       </Button>

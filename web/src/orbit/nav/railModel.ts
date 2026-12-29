@@ -17,9 +17,12 @@ const LIST_PAGES: Readonly<Record<string, string>> = {
   "/orbit/workspace": "Workspace",
 };
 
-/** The name of the page when it has a list for the rail. Null for every other page. */
-export function railListLabel(pathname: string, inlineMemory = false): string | null {
-  if (inlineMemory && pathname === "/orbit/memory") return null;
+/** The name of the page when it has a list for the rail. With `inline`, Memory and Workspace choose their items in the page. */
+export function railListLabel(
+  pathname: string,
+  inline = false,
+): string | null {
+  if (inline && (pathname === "/orbit/memory" || pathname === "/orbit/workspace")) return null;
   return LIST_PAGES[pathname] ?? null;
 }
 

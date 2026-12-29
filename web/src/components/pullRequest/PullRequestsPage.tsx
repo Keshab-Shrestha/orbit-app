@@ -1,5 +1,6 @@
 import {macDesktop} from "~/lib/macDefaults";
 import {ReviewPanel} from "~/orbit/ui/ReviewPanel";
+import { PullRequestSky } from "~/sky/PullRequestSky";
 import { sourceControlClients } from "@orbit/client-runtime/source-control-clients";
 import { applyPullRequestDraftFilterChange } from "@orbit/client-runtime/pull-request-query";
 import { Spinner } from "~/components/ui/spinner";
@@ -24,7 +25,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDownUpIcon, LayersIcon, Plug2Icon } from "lucide-react";
 import { usePrimaryEnvironmentId } from "../../state/environments";
-import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState, type ComponentProps } from "react";
 
 import {
   collectPullRequestListFacets,
@@ -1029,7 +1030,11 @@ export function PullRequestsPage() {
           const bounds = viewport.getBoundingClientRect();
           const visibleY = Math.min(Math.max(y, bounds.top), bounds.bottom - 1);
           let key: string | null = null;
-          for (const row of viewport.querySelectorAll<HTMLElement>("[data-pull-request-key]")) {
+          // Lanes stand side by side, so a sweep reads only the rows of its own lane.
+          const lane = viewport
+            .querySelector(`[data-pull-request-key="${CSS.escape(originKey)}"]`)
+            ?.closest("[data-lane]");
+          for (const row of (lane ?? viewport).querySelectorAll<HTMLElement>("[data-pull-request-key]")) {
             if (key !== null && row.getBoundingClientRect().top > visibleY) break;
             key = row.dataset.pullRequestKey ?? null;
           }
@@ -1184,6 +1189,8 @@ export function PullRequestsPage() {
     shownCount === 0 &&
     typedQuery.length === 0 &&
     (!querySettled || (showingCarried && listQuery.isPending));
+  const isSearching = typedQuery.length > 0 && (!querySettled || showingCarried);
+  const EmptyFrame = isSearching ? Fragment : PullRequestSky;
   const listBody = (
     <>
       {!capabilityKnown ? (
@@ -1204,7 +1211,7 @@ export function PullRequestsPage() {
       ) : carriedToNothing ? (
         <PullRequestListGhost rows={7} />
       ) : shownCount === 0 ? (
-        <PullRequestListEmptyState
+        <EmptyFrame><PullRequestListEmptyState
           hasProjects={!projectsKnown || projects.length > 0}
           refreshing={refreshing}
           onRefresh={() => void refreshFromHost()}
@@ -1216,14 +1223,14 @@ export function PullRequestsPage() {
             scopedProjectId !== undefined ||
             search.host !== undefined
           }
-          searching={typedQuery.length > 0 && (!querySettled || showingCarried)}
+          searching={isSearching}
           canLoadMore={listData?.truncated === true && (canContinue || pageSize < MAX_PAGE_SIZE)}
           loadingMore={loadingMore}
           filterSummary={[scopedProject?.title, search.state, search.involvement, search.host, menuFilters.author, menuFilters.draft, menuFilters.review, menuFilters.checks, menuFilters.labels?.flat().join(", ")].filter(Boolean).join(" · ")}
           onClearFilters={() => updateListScope({q: undefined, state:"open", involvement:"all", projectId:undefined, host:undefined, draft:undefined, review:undefined, checks:undefined, author:undefined, labels:undefined})}
           onClearQuery={() => updateListScope({ q: undefined })}
           onLoadMore={loadMore}
-        />
+        /></EmptyFrame>
       ) : (
         <PullRequestListGroups
           groups={displayGroups}

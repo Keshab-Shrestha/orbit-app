@@ -1,3 +1,4 @@
+import { BotPath, BotPicker } from "../../sky/BotCards";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ThreadId } from "@orbit/contracts";
@@ -489,8 +490,14 @@ export function BugBots({ search }: { search: string }) {
       .includes(search.toLowerCase().trim()),
   );
   const name = (id: string) => data?.agents.find((a) => a.id === id)?.name ?? "Unavailable";
+  const choose = (id: string) => {
+    select(id);
+    pick("");
+    inform("");
+    fail("");
+  };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className={"bots-page min-h-0 flex-1 overflow-y-auto"}>
       <fieldset disabled={busy} className="mx-auto grid w-full min-w-0 max-w-4xl gap-4 px-5 py-4">
         <header className="flex flex-wrap items-center gap-2">
           <Bot className="size-5 text-primary" />
@@ -540,25 +547,10 @@ export function BugBots({ search }: { search: string }) {
           />
         ) : data && bot ? (
           <>
+            {data.bots.length > 1 && <BotPicker bots={data.bots} current={bot.id} onPick={choose} />}
             <section className={SETTINGS_CARD + " grid min-w-0 gap-3 p-4"}>
               <div className="flex flex-wrap items-center gap-3">
-                <select
-                  aria-label="Current bot"
-                  className="mr-auto h-8 max-w-full truncate rounded-lg bg-transparent text-base font-semibold"
-                  value={bot.id}
-                  onChange={(e) => {
-                    select(e.target.value);
-                    pick("");
-                    inform("");
-                    fail("");
-                  }}
-                >
-                  {data.bots.map((b) => (
-                    <option value={b.id} key={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+                <h2 className="mr-auto min-w-0 truncate">{bot.name}</h2>
                 <button className={action} onClick={() => edit("edit")}>
                   Edit bot
                 </button>
@@ -674,6 +666,7 @@ export function BugBots({ search }: { search: string }) {
               Choose a project, an implementation agent and a separate reviewer. Each fix stays in
               an isolated worktree until you decide to share it.
             </p>
+            <BotPath />
           </section>
         ) : null}
       </fieldset>

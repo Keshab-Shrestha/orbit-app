@@ -28,6 +28,7 @@ import { useOrbitApi } from "../api";
 import type { Agent, Workflow, WorkflowRunRecord, WorkflowStep } from "../api/types";
 import { Modal } from "../helpers/Modal";
 import { layoutFor, removeStep } from "./editorModel";
+import { FlowPrompt } from "../../sky/FlowPrompt";
 import { offeredWorkflow, consumeWorkflow, type WorkflowSeed } from "./workflowHandoff";
 import {
   estimate,
@@ -89,11 +90,16 @@ export function WorkflowStudio(props: Props) {
       run.result === "active" &&
       run.executedSteps?.some((s,i) => pilotKey(s.id) || (needsCheckpoint(s.prompt)&&!run.cancelledSteps?.includes(i+1))),
   );
-  return (
-    <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-border/60 px-4 py-2">
-      <button className={action} onClick={() => setView({ kind: "draft", seed: null })}>
-        Describe a workflow
-      </button>
+  const history = current?.projectId && current.steps.length > 0 && (
+    <button
+      className="text-xs text-muted-foreground hover:text-foreground"
+      onClick={() => setView({ kind: "review", source: current })}
+    >
+      Versions &amp; performance
+    </button>
+  );
+  const tools = (
+    <>
           {current&&primary===props.environment&&<Inspect area="workflows" id={current.id}/>}
       <button className={action} onClick={() => setBatch({ seed: null, initial: "" })}>
         Batch operations{active ? " · " + active : ""}
@@ -115,6 +121,15 @@ export function WorkflowStudio(props: Props) {
           })
         }
       />
+    </>
+  );
+  return (
+    <div className="contents">
+      <FlowPrompt
+        onDescribe={(text) => setView({ kind: "draft", seed: text ? { environment: props.environment, project: current?.projectId ?? "", text } : null })}
+      >
+        {tools}{history}
+      </FlowPrompt>
       {activeTrial && current?.projectId && (
         <PendingConsent
           key={activeTrial.id}
@@ -124,14 +139,6 @@ export function WorkflowStudio(props: Props) {
         />
       )}
       {batch && <Operations {...props} {...batch} close={() => setBatch(null)} />}
-      {current?.projectId && current.steps.length > 0 && (
-        <button
-          className="text-xs text-muted-foreground hover:text-foreground"
-          onClick={() => setView({ kind: "review", source: current })}
-        >
-          Versions &amp; performance
-        </button>
-      )}
       {view && !batch && (
         <StudioPanel
           {...props}
@@ -164,7 +171,7 @@ function StudioPanel({
   const [item, setItem] = useState("");
   const source = view.kind === "review" ? view.source : null;
   const [project, setProject] = useState<string>(
-    source?.projectId ?? seed?.project ?? (projects.length === 1 ? projects[0]!.id : ""),
+    source?.projectId ?? (seed?.project || undefined) ?? (projects.length === 1 ? projects[0]!.id : ""),
   );
   const [text, setText] = useState(seed?.text ?? "");
   const [name, setName] = useState(source?.name ?? seed?.name ?? "");
@@ -447,7 +454,7 @@ function StudioPanel({
               Project
               <select
                 className={input}
-                disabled={!!seed}
+                disabled={!!seed?.project}
                 value={project}
                 onChange={(e) => {
                   setProject(e.target.value);

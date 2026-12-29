@@ -186,8 +186,10 @@ export function OrbitSky() {
 
   return (
     <div className="orbit-sky" aria-hidden="true">
-      <canvas ref={sky} />
-      <div className="moon-path"><span /></div>
+      <div className="sky-stage">
+        <canvas ref={sky} />
+        <div className="moon-path"><span /></div>
+      </div>
     </div>
   );
 }

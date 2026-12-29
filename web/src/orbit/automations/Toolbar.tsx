@@ -12,8 +12,10 @@ function ToolButton({
   icon: Icon,
   children,
   className,
+  isPrimary = false,
   ...props
 }: {
+  readonly isPrimary?: boolean;
   readonly icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   readonly children: ReactNode;
   readonly className?: string;
@@ -22,7 +24,7 @@ function ToolButton({
   readonly title?: string;
 }) {
   return (
-    <Button size="orbit" variant="ghost" className={className} {...props}>
+    <Button size="orbit" variant={isPrimary ? "default" : "ghost"} className={className} {...props}>
       <Icon aria-hidden={true} className="size-4" />
       {children}
     </Button>
@@ -74,7 +76,7 @@ export function Toolbar(props: ToolbarProps) {
       onKeyDown={(event) => {
         if (event.key === "Escape" && confirmingDelete) onCancelDelete();
       }}
-      className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-(--surface-radius) border border-(--surface-border) bg-popover px-2.5 py-1"
+      className="flow-head"
     >
       <div className="flex min-w-0 items-center gap-3">
         <h2 className="max-w-[260px] min-w-0 truncate text-[length:var(--orbit-text-reading)] font-semibold" title={item.name}>
@@ -86,6 +88,7 @@ export function Toolbar(props: ToolbarProps) {
         {item.editable && canRun ? (
           <ToolButton
             icon={Play}
+            isPrimary
             onClick={onRun}
             disabled={running || noSteps}
             title={noSteps ? "Add a step to run it" : "Test run"}

@@ -7,6 +7,7 @@ import { readWorkspaceChoice } from "~/orbit/overview/workspaceChoice";
 import { useVoiceActions } from "~/orbit/voice/voiceActions";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+import "~/sky/activity.css";
 import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
 import {
@@ -265,13 +266,14 @@ export function PullRequestsColumn({
       >
         <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
           <div className="flex flex-col gap-3">
-            <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
+            <div ref={inFlowSearchRef} className={"pr-bar flex flex-wrap items-center gap-2"}>
               <div className="min-w-0 basis-full @min-[520px]/pr-list:basis-0 @min-[520px]/pr-list:flex-1">
                 {searchInput}
               </div>
               {sortMenu}
               {filtersMenu}
-              <PullRequestCompactFilterMenu
+              {/* With one host there is nothing to choose. The Filters menu has the same choice. */}
+              {hostMenuOptions.length <= 2 ? null : <PullRequestCompactFilterMenu
                 label="Filter by provider"
                 outlined
                 iconOnly={host !== undefined}
@@ -280,16 +282,16 @@ export function PullRequestsColumn({
                 value={host ?? ""}
                 options={hostMenuOptions}
                 onChange={(next) => onHost(next === "" ? undefined : next)}
-              />
+              />}
               {!condensed ? (
                 <PullRequestRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
               ) : null}
+              <LocalChangesLink projectId={localProjectId} />
             </div>
             <div ref={markerRef} aria-hidden className="-mt-3 h-px w-full" />
           </div>
-          <LocalChangesLink projectId={localProjectId} />
 
-          <div className="min-w-0 rounded-xl border border-border bg-card/90 px-3 py-2">
+          <div className="pr-body">
             {listBody}
           </div>
         </WorkspacePageContainer>

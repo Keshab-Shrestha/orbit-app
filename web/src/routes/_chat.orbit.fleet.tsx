@@ -28,7 +28,7 @@ function FleetRoute() {
       <h1 className="font-semibold text-base">Activity</h1>
     </header>
     <div className="flex-1 min-h-0 overflow-auto p-4" data-activity-scroll="">
-      <div className="mx-auto max-w-4xl"><ActivityScope.Provider value={true}>
+      <div className="mx-auto max-w-[1480px]"><ActivityScope.Provider value={true}>
         <FleetPage selectedId={machine??null} section={section} setSelectedId={id=>openActivity(section.startsWith("task:")?"processes":section,id)}/>
       </ActivityScope.Provider></div>
     </div>

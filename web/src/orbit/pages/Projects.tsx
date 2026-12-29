@@ -12,13 +12,13 @@ import { useOrbitApi, useOrbitQuery, type OrbitApi } from "../api";
 
 import { AddProject } from "../overview/AddProject";
 import { ProjectActionsMenu } from "../overview/ProjectActions";
-import { ProjectCard } from "../overview/ProjectCard";
 import {IssueButton} from "../overview/ProjectIssues";
 import { ProjectDetail } from "../overview/ProjectDetail";
 import { QueryView } from "../overview/controls";
 import { Button } from "../../components/ui/button";
 import { writeWorkspaceChoice } from "../overview/workspaceChoice";
-import { Card, EmptyState, Section } from "../ui";
+import { ProjectGrid } from "../../sky/ProjectGrid";
+import "../../sky/workspace.css";
 
 
 
@@ -45,6 +45,11 @@ export function ProjectsPage() {
     })),
   ]);
 
+  const openFiles = (id: string) => {
+    writeWorkspaceChoice(id);
+    void navigate({ to: "/orbit/workspace" });
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <QueryView query={query} what="projects">
@@ -62,7 +67,7 @@ export function ProjectsPage() {
             };
             return (
               <>
-                <IssueButton project={current}/>
+                <div className="flex"><IssueButton project={current}/></div>
                 <ProjectDetail
                   project={current}
                   now={now}
@@ -72,10 +77,7 @@ export function ProjectsPage() {
                   onSources={(sources) => api.projects.update(current.id, { sources })}
                   options={<ProjectActionsMenu project={current} onMoved={query.reload} onRemoved={() => { setOpenId(null); query.reload(); }} />}
                   {...(checkout ? { onChat: () => start(), onGoal: () => setGoalOpen(true) } : {})}
-                  onOpenWorkspace={() => {
-                    writeWorkspaceChoice(current.id);
-                    void navigate({ to: "/orbit/workspace" });
-                  }}
+                  onOpenWorkspace={() => openFiles(current.id)}
                 />
                 <NewGoalDialog open={goalOpen} onClose={() => setGoalOpen(false)} onStart={start} />
               </>
@@ -84,39 +86,17 @@ export function ProjectsPage() {
           const live = projects.filter((project) => !project.archived);
           const archived = projects.length - live.length;
           const shown = showArchived ? projects : live;
+          const archive = archived > 0 ? (
+            <Button size="orbit" variant="outline" aria-pressed={showArchived} onClick={() => setShowArchived((on) => !on)}>
+              {showArchived ? "Hide archived" : `Show archived (${archived})`}
+            </Button>
+          ) : null;
+          const add = <AddProject onAdd={(input) => api.projects.create({ name: input.name, path: input.path })} />;
           return (
-            <>
-              <Section title="Add a project">
-                <Card>
-                  <AddProject
-                    onAdd={(input) => api.projects.create({ name: input.name, path: input.path })}
-                  />
-                </Card>
-              </Section>
-              <Section
-                title={`Projects (${live.length})`}
-                action={
-                  archived > 0 ? (
-                    <Button size="orbit" variant="outline" aria-pressed={showArchived} onClick={() => setShowArchived((on) => !on)}>
-                      {showArchived ? "Hide archived" : `Show archived (${archived})`}
-                    </Button>
-                  ) : null
-                }
-              >
-                {shown.length === 0 ? (
-                  <EmptyState
-                    title="No projects yet"
-                    description="Add a folder or a clone URL above. Chats can then work inside it."
-                  />
-                ) : (
-                  <div data-liquid-panel="" className="divide-y divide-border/70 rounded-(--surface-radius) border border-(--surface-border) bg-card p-1">
-                    {shown.map((project) => (
-                      <ProjectCard key={project.id} project={project} now={now} onOpen={setOpenId} />
-                    ))}
-                  </div>
-                )}
-              </Section>
-            </>
+            <ProjectGrid projects={shown} now={now} onDetails={setOpenId} onFiles={openFiles} filter={archive}
+              menu={(project) => <ProjectActionsMenu project={project} onMoved={query.reload} onRemoved={query.reload} />}>
+              {add}
+            </ProjectGrid>
           );
         }}
       </QueryView>

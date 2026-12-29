@@ -27,6 +27,7 @@ html:not([data-theme-id]) .orbit-sky { --planet: #c08c50; --belt: #edc784; }
   background: radial-gradient(ellipse at var(--planet-x) 41%, color-mix(in srgb, var(--planet) 18%, #090a0c), #09090b 48%, #050506 90%);
   opacity: .9;
 }
+.orbit-sky .sky-stage { position: absolute; inset: 0; }
 .orbit-sky canvas {
   color: color-mix(in srgb, var(--planet) 78%, #173456);
   border-top-color: color-mix(in srgb, var(--belt) 76%, #321f30);

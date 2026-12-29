@@ -1,3 +1,4 @@
+import { HomeHero } from "../../sky/HomeHero";
 import {OperationLink} from "../automations/OperationProgress";
 import { PlanOverview,PersonalSuggestions, usePersonalHints } from "../overview/PersonalBriefing";
 import { macDesktop } from "../../lib/macDefaults";
@@ -602,6 +603,7 @@ export function DashboardPage() {
 
   return (
     <OrbitPage toolbar={<div ref={setToolbarHost} />} title={meta.label} description={meta.description} pageId={meta.id} width="wide">
+      {inbox.status === "ready" && <HomeHero inbox={inbox} projects={projects} threads={threads} doneToday={home.data?.stats.tasks.doneToday ?? 0} />}
       <QueryView query={home} what="the dashboard">
         {(data) => (
           <HomeView

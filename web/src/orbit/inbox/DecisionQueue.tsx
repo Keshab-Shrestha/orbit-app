@@ -4,6 +4,7 @@ import { AuthOrchestrationOperateScope } from "@orbit/contracts";
 import { useEnvironmentScope } from "../../state/session";
 import { markInboxSeen } from "./inboxSeen";
 import { useEffect, useState, type ReactNode } from "react";
+import { DecisionDeck } from "../../sky/DecisionDeck";
 import { CheckCircle2, Clock3, RotateCw, Inbox } from "lucide-react";
 import { GoalPanel } from "../helpers/GoalPanel";
 import { OperationLink } from "../automations/OperationProgress";
@@ -174,6 +175,7 @@ export function DecisionQueue({
 }) {
   const { pending, later, recovering, recoveringTasks, connected, loading, unavailable } = inbox.decisions;
   const rail = useRailListOpen();
+  const [listed, showList] = useState(false);
   const [focus, setFocus] = useState<Focus>({
     tab: forceUpdates ? "Updates" : "Requires you",
     id: null,
@@ -215,6 +217,7 @@ export function DecisionQueue({
     group.push(row);
     groups.set(id, group);
   }
+  const isDeck = !listed && !needle && pending.length > 0;
   const incomplete = !connected || unavailable || loading || inbox.operationsOffline;
   return (
     <div className="space-y-4">
@@ -315,7 +318,8 @@ export function DecisionQueue({
                 </p>
               </div>
             )}
-            {[...groups].map(([id, items]) => (
+            {isDeck && <DecisionDeck items={pending} onList={() => showList(true)}>{(item) => <DecisionRow item={item} inbox={inbox} pick={pick} />}</DecisionDeck>}
+            {!isDeck && [...groups].map(([id, items]) => (
               <section key={id} className="bt-panel divide-y">
                 <h3 className="pb-2 text-xs text-muted-foreground">
                   {items[0]?.until ? "Snoozed · " : ""}

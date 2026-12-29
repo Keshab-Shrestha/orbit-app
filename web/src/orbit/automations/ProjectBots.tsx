@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Switch } from "../../components/ui/switch";
 import { SETTINGS_CARD } from "../../synara/panelStyles";
+import { ball, projectHue } from "../../sky/hues";
 
 type Row = { id: string; name: string; on: boolean; active: number; retrying: number; stopped: number };
 const REFRESH_MS = 10_000;
@@ -30,7 +31,7 @@ const state = (row: Row): string =>
 export function ProjectBots({ search }: { search: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(true);
   const send = useCallback(async (fields: Parameters<typeof request>[0]) => {
     try {
       setRows(await request(fields));
@@ -49,7 +50,7 @@ export function ProjectBots({ search }: { search: string }) {
   const busy = (row: Row) => row.on || row.active + row.retrying + row.stopped > 0;
   const found = (rows ?? []).filter((row) => row.name.toLowerCase().includes(query));
   const shown = all || query ? found : found.filter(busy);
-  const hidden = found.length - shown.length;
+  const quiet = query ? 0 : found.filter((row) => !busy(row)).length;
   return (
     <section aria-label="Project bots" className={SETTINGS_CARD + " min-w-0"}>
       <div className="grid gap-1 p-4 pb-3">
@@ -64,7 +65,7 @@ export function ProjectBots({ search }: { search: string }) {
       {rows && !shown.length && <p className="px-4 pb-4 text-xs text-muted-foreground">{query ? "No matching projects." : "No project has open team work."}</p>}
       <ul>
         {shown.map((row) => (
-          <li key={row.id}>
+          <li key={row.id} style={ball(projectHue(rows!.indexOf(row)), 36)}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-border/60 px-4 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{row.name}</span>
@@ -79,10 +80,10 @@ export function ProjectBots({ search }: { search: string }) {
           </li>
         ))}
       </ul>
-      {(hidden > 0 || (all && !query)) && (
+      {quiet > 0 && (
         <button type="button" className="w-full border-t border-border/60 px-4 py-2.5 text-left text-xs font-medium hover:underline"
           onClick={() => setAll(!all)}>
-          {all ? "Show fewer projects" : `Show ${hidden} more project${hidden === 1 ? "" : "s"}`}
+          {all ? "Show fewer projects" : `Show ${quiet} more project${quiet === 1 ? "" : "s"}`}
         </button>
       )}
     </section>

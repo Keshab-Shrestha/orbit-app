@@ -1,4 +1,3 @@
-import { TimelineButton } from "../automations/ExecutionTimeline";
 import {macDesktop} from "../../lib/macDefaults";
 import { useVoiceActions } from "../voice/voiceActions";
 import { connectionStatusTitle } from "@orbit/client-runtime/connection";
@@ -70,7 +69,6 @@ export function RunHistoryList({ machine, onMachine, picker }: {
   return (
       <Section title="Run history" action={
         <div className="flex items-center gap-2 text-xs">
-          {macDesktop&&(!machine||machine===primary)&&<TimelineButton/>}
           {picker}
         </div>
       }>

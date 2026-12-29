@@ -14,6 +14,7 @@ import { RailGroup, RailPane, RailRow, useRailListOpen } from "../nav/RailPane";
 import { AutomationsWorkspace } from "../automations/Workspace";
 import { ScheduledPage } from "./Scheduled";
 import "../orbit.css";
+import "../../sky/workspace.css";
 
 const meta = orbitPageMeta("automations");
 

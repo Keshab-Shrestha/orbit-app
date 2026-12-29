@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { ZoomControls } from "./ZoomControls";
 import type { Viewport } from "./useViewport";
@@ -41,7 +41,7 @@ export function CanvasSurface({ viewport, testId, layerTestId, toolbar, children
         <div
           data-testid={layerTestId}
           className="absolute left-0 top-0 origin-top-left"
-          style={{ transform: `translate(${x}px, ${y}px) scale(${k})`, transformOrigin: "0 0" }}
+          style={{ transform: `translate(${x}px, ${y}px) scale(${k})`, transformOrigin: "0 0", "--zoom": k } as CSSProperties}
         >
           {children}
         </div>

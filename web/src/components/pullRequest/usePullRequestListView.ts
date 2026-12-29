@@ -1,3 +1,4 @@
+import { pullRequestLanes } from "~/sky/pullRequestLanes";
 import { sourceControlClients } from "@orbit/client-runtime/source-control-clients";
 import { parsePullRequestQuery } from "@orbit/client-runtime/pull-request-query";
 import {
@@ -297,7 +298,7 @@ export function usePullRequestDisplayGroups({
             : overridden,
       };
     });
-    return sortPullRequestGroups(
+    const sorted = sortPullRequestGroups(
       enriched,
       sort,
       text,
@@ -305,6 +306,7 @@ export function usePullRequestDisplayGroups({
         entry.additions + entry.deletions > 0 || statsByRow.has(pullRequestDiffStatKey(entry)),
       involvement,
     );
+    return pullRequestLanes(sorted, involvement);
   })();
   const shownCount = displayGroups.reduce((count, group) => count + group.entries.length, 0);
   const hostActionsOf = pullRequestHostActions(hosts);

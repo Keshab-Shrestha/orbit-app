@@ -457,7 +457,9 @@ export function AppSidebarLayout({
   const phone = usePhoneLayout() && showSidebar;
   const separateNav = phone || sheet;
   const chatPage = isChatPanePath(pathname);
-  const paneAllowed = chatPage || (!separateNav && isSidebarUtilityPage(pathname) && !(macDesktop && pathname === "/orbit/memory"));
+  // Memory and Workspace choose their items in the page, so a list here only repeats them.
+  const ownList = macDesktop && (pathname === "/orbit/memory" || pathname === "/orbit/workspace");
+  const paneAllowed = chatPage || (!separateNav && isSidebarUtilityPage(pathname) && !ownList);
   const keyboardOpen = useSoftwareKeyboardOpen();
   useEffect(() => {
     const viewport = window.visualViewport;

@@ -18,7 +18,6 @@ export const KIND_LABELS = { html: "Page", markdown: "Markdown", svg: "SVG" } as
 
 export interface ArtifactPanelProps {
   readonly app: OrbitAppPage;
-  readonly inline?: boolean;
   readonly api: Pick<OrbitApi, "apps">;
   readonly onClose: () => void;
   /** The owner removed the artifact from the panel. */
@@ -34,7 +33,6 @@ export function ArtifactPanel({
   onClose,
   onRemoved,
   onChanged,
-  inline = false,
 }: ArtifactPanelProps) {
   const { show } = useToast();
   const { busy, run } = useRun(
@@ -142,20 +140,6 @@ export function ArtifactPanel({
       )}
     </div>
   );
-  if (inline)
-    return (
-      <section className="min-w-0 space-y-3" aria-label={app.name}>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="truncate text-base font-semibold" title={app.name}>
-            {app.name}
-          </h2>
-          <Button size="orbit" variant="outline" onClick={onClose}>
-            All artifacts
-          </Button>
-        </div>
-        {content}
-      </section>
-    );
   return (
     <Modal title={app.name} variant="drawer" wide onClose={onClose}>
       {content}

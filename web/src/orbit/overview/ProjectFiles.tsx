@@ -30,6 +30,7 @@ import {
   type FileSaveTarget,
 } from "~/components/files/fileSaveSessions";
 import type { Project } from "../api";
+import type { Desk } from "../../sky/WorkspaceDesk";
 
 import { ReadingTools } from "~/components/files/ReadingTools";
 import { OfficeFilePreview } from "~/components/files/OfficeFilePreview";
@@ -361,9 +362,11 @@ function TextFile({ target }: { target: FileSaveTarget }) {
 export function ProjectFiles({
   project,
   environmentId,
+  desk,
 }: {
   project: Project;
   environmentId: EnvironmentId;
+  desk?: Desk | undefined;
 }) {
   const scope = JSON.stringify([environmentId, project.id, project.path]);
   const [browsing, setBrowsing] = useState(false);
@@ -375,6 +378,7 @@ export function ProjectFiles({
   }, [scope, tabs, path]);
   const open = (file: string) => {
     setBrowsing(false);
+    desk?.onView("files");
     update((prev) => ({
       tabs: prev.tabs.includes(file) ? prev.tabs : [...prev.tabs, file],
       path: file,
@@ -460,7 +464,7 @@ export function ProjectFiles({
           <p className="m-auto text-muted-foreground">Select a file to open it.</p>
         )}
       </div>);
-  if(macDesktop)return <WorkspaceStudio key={scope} {...{project,environmentId,path,tabs,open,files,editor}} preview={file=><SecondFile key={file} target={{environmentId,cwd:project.path,relativePath:file}}/>}/>;
+  if(macDesktop&&desk)return <WorkspaceStudio key={scope} {...{project,environmentId,path,tabs,open,files,editor,desk}} preview={file=><SecondFile key={file} target={{environmentId,cwd:project.path,relativePath:file}}/>}/>;
   return <div data-slot="project-files" className="grid grid-cols-1 overflow-hidden rounded-(--surface-radius) border md:grid-cols-[minmax(220px,26%)_minmax(0,1fr)]">{files}{editor}</div>;
 }
 function SecondFile({target}:{target:FileSaveTarget}){

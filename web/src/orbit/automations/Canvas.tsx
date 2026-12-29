@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import type { Workflow } from "../api";
-import { Links } from "./Links";
 import { CanvasSurface } from "./CanvasSurface";
 import {
   ADD_SIZE,
@@ -10,12 +9,14 @@ import {
   TRIGGER_ID,
   addNodePosition,
   boundsOf,
+  fitTransform,
   nodeRect,
   resolveLayout,
   type Point,
 } from "./geometry";
-import { AddNode, StepNode, TriggerNode, type NodeHandlers, type NodeRunState } from "./nodes";
-import { useViewport } from "./useViewport";
+import type { NodeHandlers, NodeRunState } from "./nodes";
+import { useCanvasSize, useSizedViewport } from "./useViewport";
+import { FlowAdd, FlowLinks, FlowStep, FlowTrigger } from "../../sky/FlowNodes";
 
 const DRAG_START_PX = 4;
 const NUDGE = 16;
@@ -43,6 +44,9 @@ export interface CanvasProps {
   readonly toolbar: ReactNode;
 }
 
+// The text stays readable at a smaller zoom, so a longer path fits.
+const fitPath: typeof fitTransform = (bounds, view) => fitTransform(bounds, view, 48, 0.6);
+
 /** An endless board: dotted grid, nodes you can drag, pan and zoom. */
 export function Canvas(props: CanvasProps) {
   const { workflow, agentName, editable, runStates, selectedNodeId, onSelectNode, onMoveNode, onAddStep, toolbar } = props;
@@ -58,7 +62,7 @@ export function Canvas(props: CanvasProps) {
     ...ids.map((id) => nodeRect(positions[id] ?? { x: 0, y: 0 })),
     ...(addPosition ? [{ ...addPosition, width: ADD_SIZE, height: ADD_SIZE }] : []),
   ]);
-  const viewport = useViewport(`${workflow.id}:${workflow.steps.length}`, bounds);
+  const viewport = useSizedViewport(useCanvasSize(), `${workflow.id}:${workflow.steps.length}`, bounds, fitPath);
   const { size: viewSize, reveal } = viewport;
   const k = viewport.transform.k;
   const drag = useRef<DragState | null>(null);
@@ -136,8 +140,8 @@ export function Canvas(props: CanvasProps) {
 
   return (
     <CanvasSurface viewport={viewport} testId="automation-canvas" layerTestId="automation-layer" toolbar={toolbar}>
-      <Links ids={ids} steps={workflow.steps} positions={positions} addPosition={addPosition} runStates={runStates} />
-      <TriggerNode
+      <FlowLinks ids={ids} steps={workflow.steps} positions={positions} addPosition={addPosition} runStates={runStates} />
+      <FlowTrigger
         trigger={workflow.trigger}
         lastRunAt={workflow.lastRunAt}
         position={positions[TRIGGER_ID] ?? { x: 0, y: 0 }}
@@ -146,7 +150,7 @@ export function Canvas(props: CanvasProps) {
         handlers={handlersFor(TRIGGER_ID)}
       />
       {workflow.steps.map((step, index) => (
-        <StepNode
+        <FlowStep
           key={step.id}
           number={index + 1}
           step={step}
@@ -158,7 +162,7 @@ export function Canvas(props: CanvasProps) {
           handlers={handlersFor(step.id)}
         />
       ))}
-      {addPosition ? <AddNode first={workflow.steps.length === 0} position={addPosition} onAdd={onAddStep} /> : null}
+      {addPosition ? <FlowAdd first={workflow.steps.length === 0} position={addPosition} onAdd={onAddStep} /> : null}
     </CanvasSurface>
   );
 }

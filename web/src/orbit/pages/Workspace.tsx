@@ -15,7 +15,7 @@ import { orbitPageMeta } from "../orbitPages";
 import { Button } from "../../components/ui/button";
 import { Tabs } from "../../components/ui/tabs";
 import { QueryView, SelectBox } from "../overview/controls";
-import { MissingProjectFolder, ProjectActionsMenu, type ProjectActionsProps } from "../overview/ProjectActions";
+import { MissingProjectFolder, ProjectActionButtons, ProjectActionsMenu, type ProjectActionsProps } from "../overview/ProjectActions";
 import { WorkspaceBrowser } from "../overview/WorkspaceBrowser";
 import { WorkspaceChanges } from "../overview/WorkspaceChanges";
 import { GitHistory, useGitHistoryVoice } from "../overview/GitHistory";
@@ -26,6 +26,9 @@ import { WorkspaceTerminal } from "../overview/WorkspaceTerminal";
 import { readWorkspaceChoice, writeWorkspaceChoice } from "../overview/workspaceChoice";
 import { RailGroup, RailPane, RailRow, useRailListOpen } from "../nav/RailPane";
 import { Card, OrbitPage, EmptyState } from "../ui";
+
+import { DeskProjects, type Desk } from "../../sky/WorkspaceDesk";
+import "../../sky/workspace.css";
 
 const meta = orbitPageMeta("workspace");
 
@@ -50,7 +53,7 @@ const TAB = {
   browser: { label: "Browser", icon: Globe },
 } as const;
 
-function ProjectWorkspace({ project, readOnly, history, actions }: { actions: Pick<ProjectActionsProps, "onMoved" | "onRemoved">; history: boolean; readonly project: Project; readonly readOnly: boolean }) {
+function ProjectWorkspace({ project, readOnly, history, actions, picker }: { picker?: Pick<Desk, "project" | "projects" | "onProject"> | null; actions: Pick<ProjectActionsProps, "onMoved" | "onRemoved">; history: boolean; readonly project: Project; readonly readOnly: boolean }) {
   const api = useOrbitApi();
   const environmentId = usePrimaryEnvironmentId();
   const load = useCallback((a: OrbitApi) => a.workspace.get(project.id), [project.id]);
@@ -89,21 +92,39 @@ function ProjectWorkspace({ project, readOnly, history, actions }: { actions: Pi
   ] : []);
   const lost = query.status === "error" &&
     (("code" in query.error && query.error.code === "workspace_missing") || query.error.message.includes("longer exists"));
-  if (project.missing || lost) return <MissingProjectFolder project={project} {...actions} />;
+  // The Mac page has no page header, so a project that does not open still needs the way to the other projects.
+  const wait = picker && query.status !== "ready" ? <DeskProjects {...picker} /> : null;
+  if (project.missing || lost) return <>{picker && <DeskProjects {...picker} />}<MissingProjectFolder project={project} {...actions} /></>;
 
   return (
-    <QueryView query={query} what="the workspace">
-      {(ws) => (
-        <div className="flex flex-col gap-4">
-          <RailPane fallback={null}>
+    <>{wait}<QueryView query={query} what="the workspace">
+      {(ws) => {
+        const count = ws.changeCount === null ? "?" : ws.changeCount ?? ws.changes.length;
+        const rail = <RailPane fallback={null}>
             <RailGroup label={project.name}>
               {tabs.map((id) => {
                 const { label, icon: Icon } = TAB[id];
                 return <RailRow key={id} active={tab === id} icon={<Icon aria-hidden />} onClick={() => switchTab(id)}
-                  detail={id === "changes" ? ws.changeCount === null ? "?" : ws.changeCount ?? ws.changes.length : undefined}>{label}</RailRow>;
+                  detail={id === "changes" ? count : undefined}>{label}</RailRow>;
               })}
             </RailGroup>
-          </RailPane>
+          </RailPane>;
+        if (picker && environmentId) return (
+          <ProjectFiles environmentId={environmentId} project={project} desk={{
+            ...picker, view: tab, onView: (view) => switchTab(view as TabId), changeCount: String(count), changes: ws.changes, tree: ws.tree,
+            tools: <><IssueButton project={project} /><ProjectActionButtons project={project} {...actions} /></>,
+            panels: [
+              { id: "changes", label: "Changes", node: tab === "changes" && <SourceReview view={section} onView={setSection} workspace={ws} project={project} environmentId={environmentId} reload={query.reload} /> },
+              ...(readOnly ? [] : [
+                { id: "terminal", label: "Project terminal", node: <WorkspaceTerminal workspace={ws} folder={project.path} /> },
+                { id: "browser", label: "Project browser", node: <WorkspaceBrowser /> },
+              ]),
+            ],
+          }} />
+        );
+        return (
+        <div className="flex flex-col gap-4">
+          {rail}
           <div hidden={listOpen}>
             <Tabs
               label="Workspace"
@@ -112,7 +133,7 @@ function ProjectWorkspace({ project, readOnly, history, actions }: { actions: Pi
               // Host file writes use the environment permission, independently of Git operations.
               items={tabs.map((id) => ({
                 id,
-                label: id === "changes" ? `Changes (${ws.changeCount===null?"?":ws.changeCount??ws.changes.length})` : TAB[id].label,
+                label: id === "changes" ? `Changes (${count})` : TAB[id].label,
               }))}
             />
           </div>
@@ -137,8 +158,9 @@ function ProjectWorkspace({ project, readOnly, history, actions }: { actions: Pi
             </>
           )}
         </div>
-      )}
-    </QueryView>
+        );
+      }}
+    </QueryView></>
   );
 }
 
@@ -166,9 +188,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
     phrases: ["switch workspace to " + p.name],
     run: () => { selectProject(p.id); return p.missing ? "Workspace folder missing." : p.name; },
   })) : []);
-  return (
-    <OrbitPage title={meta.label} description={meta.description} pageId={meta.id} width="wide"
-      tabs={<RailPane fallback={null}>
+  const rail = <RailPane fallback={null}>
         <RailGroup label="Projects" shrink>
           {listed.map((p) => (
             <RailRow key={p.id} active={!manage && p.id === openId} icon={<FolderOpen aria-hidden />} title={p.path} detail={p.missing ? "Missing" : p.branch}
@@ -178,9 +198,12 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
               }}>{projectLabel(p, listed)}</RailRow>
           ))}
         </RailGroup>
-      </RailPane>}
+      </RailPane>;
+  return (
+    <OrbitPage title={meta.label} description={meta.description} pageId={meta.id} width="wide" fullBleed={macDesktop && !manage}
+      tabs={macDesktop ? undefined : rail}
       toolbar={manage ? <Button variant="outline" render={<Link to="/orbit/workspace" />}>Back to files</Button> : <ProjectsLink />}>
-      {manage ? <ProjectsPage /> : <>
+      {manage ? <ProjectsPage /> : <div className={macDesktop ? "desk-page" : "contents"}>
       <QueryView query={projects} what="projects">
         {([all, status]) => {
           if (!status.available) {
@@ -210,15 +233,13 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
             onMoved: projects.reload,
             onRemoved: () => { selectProject(null); projects.reload(); },
           };
+          if (macDesktop) return <ProjectWorkspace history={!!git} key={project.id + project.path} actions={actions} project={project} readOnly={status.readOnly === true}
+            picker={{ project, onProject: selectProject, projects: usable.map((p) => ({ id: p.id, label: projectLabel(p, usable), detail: p.missing ? "Missing" : p.branch ?? undefined })) }} />;
           return (
             <>
-              <Card className={macDesktop ? "flex flex-wrap items-center gap-3 px-3 py-2" : "flex flex-wrap items-center justify-between gap-3"}>
+              <Card className="flex flex-wrap items-center justify-between gap-3">
                 <IssueButton project={project}/>
-                {macDesktop ? <div title={project.path} className="flex min-w-0 flex-1 items-center gap-2 text-sm max-sm:basis-full">
-                  <FolderOpen size={16} className="shrink-0 text-muted-foreground"/>
-                  <strong className="truncate">{project.name}</strong>
-                  {project.branch && <span className="flex max-w-[35%] items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"><GitBranch size={13}/><span className="truncate">{project.branch}</span></span>}
-                </div> : (<div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-(--orbit-live-soft) text-(--orbit-live)">
                     <FolderOpen aria-hidden className="size-4" />
                   </span>
@@ -230,7 +251,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
                       <span className="truncate">{project.branch}</span>
                     </span>}
                   </div>
-                </div>)}
+                </div>
                 <label hidden={listOpen} className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   Project
                   <SelectBox className="min-w-0 max-w-56" value={project.id} onChange={(event) => selectProject(event.target.value)}>
@@ -244,7 +265,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
           );
         }}
       </QueryView>
-      </>}
+      </div>}
     </OrbitPage>
   );
 }

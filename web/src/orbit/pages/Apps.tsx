@@ -1,7 +1,5 @@
-import { LibraryItems, useLibraryRail } from "../nav/LibraryItems";
 import { useVoiceActions } from "../voice/voiceActions";
 import { FileText, ImageIcon, PanelsTopLeft } from "lucide-react";
-import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
@@ -11,7 +9,8 @@ import { ProposalCard } from "../apps/ProposalCard";
 import { useToast } from "../knowledge/Toast";
 import { useRun } from "../knowledge/useRun";
 import { orbitPageMeta } from "../orbitPages";
-import { Chip, EmptyState, OrbitPage, Section, LoadState } from "../ui";
+import { Chip, EmptyState, Section, LoadState } from "../ui";
+import { SheetPage as OrbitPage } from "../../sky/SheetPage";
 import { Button } from "../../components/ui/button";
 
 const meta = orbitPageMeta("library");
@@ -19,8 +18,7 @@ const artifactIcons = { html: PanelsTopLeft, markdown: FileText, svg: ImageIcon 
 const DESCRIPTION = "Small pages that an agent builds for you. Each runs in a locked box: no network, no files, only its own notes.";
 
 /** The Artifacts page (ADR-076, ADR-078). An agent creates and changes an artifact at once; the owner can go back to an older version. The owner approves a removal here. An artifact opens in a right panel with Preview and Code. */
-export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs?: ReactNode } = {}) {
-  const rail=useLibraryRail();
+export function AppsPage({ match }: { readonly match?: string | undefined } = {}) {
   const api = useOrbitApi();
   const load = useCallback((client: typeof api) => Promise.all([client.apps.list(), client.apps.proposals.list()]), []);
   const query = useOrbitQuery(["apps"], load);
@@ -38,7 +36,7 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
   })));
   if (query.status !== "ready") {
     return (
-      <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id} tabs={tabs}>
+      <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id}>
         {query.status === "loading" ? (
           <LoadState>Loading artifacts…</LoadState>
         ) : (
@@ -72,14 +70,10 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
     });
 
   return (
-    <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id} tabs={tabs}>
-      {rail&&<LibraryItems label="Artifacts" items={apps} active={open?.id} pick={openApp}
-        disabled={busy!==null} detail={app=>"v"+app.version}
-        icon={app=>{const Icon=artifactIcons[app.kind];return <Icon aria-hidden/>}}/>}
+    <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id}>
       {open ? (
         <ArtifactPanel
           key={open.id}
-          inline={rail}
           app={open}
           api={api}
           onClose={() => setOpen(null)}
@@ -107,7 +101,7 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
           </ul>
         </Section>
       ) : null}
-      {(!rail || !open) && <Section title={`Artifacts (${apps.length})`}>
+      <Section title={`Artifacts (${apps.length})`}>
         {apps.length === 0 ? (
           <EmptyState title="No artifacts yet" description="Try a weekly habit tracker with a daily checklist and a progress chart. Review the prompt before sending."
             action={
@@ -143,7 +137,7 @@ export function AppsPage({ tabs,match }: {match?:string|undefined; readonly tabs
             })}
           </ul>
         )}
-      </Section>}
+      </Section>
       {toast}
     </OrbitPage>
   );

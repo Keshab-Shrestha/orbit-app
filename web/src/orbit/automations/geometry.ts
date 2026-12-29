@@ -111,13 +111,13 @@ export const screenToWorld = (t: Transform, p: Point): Point => ({ x: (p.x - t.x
 export const wheelZoomFactor = (deltaY: number): number => Math.exp(-deltaY * 0.01);
 
 /**
- * Fit `bounds` into `view`, centred. The zoom never goes above 1 and never below FIT_MIN_ZOOM:
+ * Fit `bounds` into `view`, centred. The zoom never goes above 1 and never below `minZoom`:
  * when the content is wider than that, its left edge sits at the padding and the canvas pans.
  */
-export function fitTransform(bounds: Rect, view: Size, padding = FIT_PADDING): Transform {
+export function fitTransform(bounds: Rect, view: Size, padding = FIT_PADDING, minZoom = FIT_MIN_ZOOM): Transform {
   if (bounds.width === 0 || view.width === 0 || view.height === 0) return { x: 0, y: 0, k: 1 };
   const room = { width: Math.max(1, view.width - padding * 2), height: Math.max(1, view.height - padding * 2) };
-  const k = clamp(Math.min(room.width / bounds.width, room.height / bounds.height, 1), FIT_MIN_ZOOM, 1);
+  const k = clamp(Math.min(room.width / bounds.width, room.height / bounds.height, 1), minZoom, 1);
   const tooWide = bounds.width * k > room.width;
   const x = tooWide ? padding - bounds.x * k : (view.width - bounds.width * k) / 2 - bounds.x * k;
   const y = (view.height - bounds.height * k) / 2 - bounds.y * k;

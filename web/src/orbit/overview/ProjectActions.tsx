@@ -111,6 +111,17 @@ export function ProjectActionsMenu(props: ProjectActionsProps) {
   );
 }
 
+/** The same two actions as plain buttons, for a menu that holds more. */
+export function ProjectActionButtons(props: ProjectActionsProps) {
+  const { disabled, move, remove } = useProjectActions(props);
+  return (
+    <>
+      <button type="button" disabled={disabled} onClick={move}><FolderInputIcon size={14} aria-hidden />Change folder…</button>
+      <button type="button" disabled={disabled} data-danger onClick={remove}><Trash2Icon size={14} aria-hidden />Remove project…</button>
+    </>
+  );
+}
+
 /** Shown in place of the files when the folder of a project moved or is gone. */
 export function MissingProjectFolder(props: ProjectActionsProps) {
   const { disabled, move, remove } = useProjectActions(props);

@@ -38,6 +38,7 @@ import { ConfirmButton, Switch } from "../knowledge/controls";
 import { useToast } from "../knowledge/Toast";
 
 import { Card, Chip, EmptyState } from "../ui";
+import { DayTrack } from "../../sky/DayTrack";
 
 /** The Schedules tab of Automations: the timed tasks that agents made, from the sidecar (not Orbit's own workflows). */
 export function ScheduledPage({
@@ -300,6 +301,14 @@ function ScheduledList({
         }
       : null,
   );
+  const openTask = (id: string) => {
+    const item = tasks.find(t => t.id === id);
+    if (!item || editing) return;
+    setFilter("all");
+    setTargetId(id);
+    if (canOperate && !busyId) setEditing(item);
+    else document.getElementById("scheduled-" + id)?.scrollIntoView({block:"nearest"});
+  };
   const needsOperate = canOperate ? undefined : "You need operate permission for this.";
 
   const toolbar = (
@@ -335,6 +344,7 @@ function ScheduledList({
         </div>
         {toolbar}
       </div>
+      {workflow && <DayTrack tasks={tasks} zone={timeZone} keyword={search} isReady={!!query.data || query.error !== null} onSchedule={openTask} onWorkflow={workflow} />}
       {calendar && workflow && macDesktop && <div className="flex gap-1" role="group" aria-label="Schedule view">
         <Button size="orbit" variant={month ? "ghost" : "outline"} aria-pressed={!month} onClick={() => setMonth(false)}>Agenda</Button>
         <Button size="orbit" variant={month ? "outline" : "ghost"} aria-pressed={month} onClick={() => setMonth(true)}>Month</Button>
@@ -351,14 +361,7 @@ function ScheduledList({
             setDraft({day, time});
             setEditing("new");
           } : null}
-          select={id => {
-            const item = tasks.find(t => t.id === id);
-            if (!item || editing) return;
-            setFilter("all");
-            setTargetId(id);
-            if (canOperate && !busyId) setEditing(item);
-            else document.getElementById("scheduled-" + id)?.scrollIntoView({block:"nearest"});
-          }}
+          select={openTask}
         />
       )}
       {calendar && workflow && !month && (

@@ -24,9 +24,9 @@ import { useVisibleThreadShells } from "~/state/entities";
 import { useProjectContentSearch } from "~/state/queries";
 import { referenceProps } from "~/components/chat/orbitReferences";
 import { Reply } from "../automations/ExecutionTimeline";
-import { Pin, Columns2, Search, Terminal, Globe, MessageSquare, PanelLeft } from "lucide-react";
 import type { Project } from "../api";
 import { FileActivity } from "./FileActivity";
+import { WorkspaceDesk, type Desk } from "../../sky/WorkspaceDesk";
 
 const Preview = lazy(() =>
   import("~/components/preview/PreviewPanel").then((m) => ({ default: m.PreviewPanel })),
@@ -425,7 +425,9 @@ export function WorkspaceStudio({
   files,
   editor,
   preview,
+  desk,
 }: Scope & {
+  desk: Desk;
   path: string | null;
   tabs: string[];
   open: (p: string) => void;
@@ -438,6 +440,7 @@ export function WorkspaceStudio({
   const [pane, show] = useState<Pane | null>(null);
   const [other, compare] = useState("");
   const [search, toggle] = useState(false);
+  const [sizing, resize] = useState(false);
   const [hit, selectHit] = useState<SearchHit | null>(null);
   useEffect(() => {
     if (path)
@@ -455,151 +458,94 @@ export function WorkspaceStudio({
     "--bt-tree": prefs.collapsed ? "0px" : prefs.side + "%",
     "--bt-file": pane ? prefs.split + "%" : "100%",
   } as CSSProperties;
-  return (
-    <div className="space-y-2" style={style}>
-      <div className="flex flex-wrap items-center gap-1">
-        <button
-          className="bt-action"
-          type="button"
-          aria-label="Show file tree"
-          aria-pressed={!prefs.collapsed}
-          onClick={() => set({ ...prefs, collapsed: !prefs.collapsed })}
-        >
-          <PanelLeft size={14} />
-        </button>
-        <button
-          className="bt-action"
-          type="button"
-          aria-pressed={search}
-          onClick={() => toggle(!search)}
-        >
-          <Search size={14} />
-          Search
-        </button>
-        <button
-          type="button"
-          className="bt-action"
-          disabled={!path}
-          aria-pressed={!!pinned}
-          onClick={() =>
-            path &&
-            set({
-              ...prefs,
-              pins: pinned ? prefs.pins.filter((p) => p !== path) : [path, ...prefs.pins],
-            })
-          }
-        >
-          <Pin size={14} />
-          {pinned ? "Unpin" : "Pin"}
-        </button>
-        <select
-          aria-label="Pinned and recent files"
-          className="max-w-44 truncate text-xs"
-          value=""
-          onChange={(e) => open(e.target.value)}
-        >
-          <option value="" disabled>
-            Pinned & recent
-          </option>
-          {[...new Set([...prefs.pins, ...prefs.recent])].map((p) => (
-            <option key={p} value={p}>
-              {prefs.pins.includes(p) ? "★ " : ""}
-              {p}
-            </option>
-          ))}
-        </select>
-        {(
-          [
-            ["Compare", Columns2],
-            ["Terminal", Terminal],
-            ["Preview", Globe],
-            ["Chat", MessageSquare],
-          ] as const
-        ).map(([label, Icon]) => (
-          <button
-            key={label}
-            type="button"
-            className="bt-action"
-            aria-pressed={pane === label}
-            onClick={() => show(pane === label ? null : label)}
+  const pin = () =>
+    path &&
+    set({
+      ...prefs,
+      pins: pinned ? prefs.pins.filter((p) => p !== path) : [path, ...prefs.pins],
+    });
+  const sizes = (
+    <>
+      <label>
+        Tree width{" "}
+        <input
+          type="range"
+          min="15"
+          max="42"
+          value={prefs.side}
+          onChange={(e) => set({ ...prefs, side: Number(e.target.value) })}
+        />
+      </label>
+      <label>
+        Editor width{" "}
+        <input
+          type="range"
+          min="25"
+          max="75"
+          value={prefs.split}
+          onChange={(e) => set({ ...prefs, split: Number(e.target.value) })}
+        />
+      </label>
+    </>
+  );
+  const finder = search && (
+    <SearchFiles
+      {...{ project, environmentId }}
+      open={(result) => {
+        selectHit(result);
+        open(result.path);
+      }}
+    />
+  );
+  const activity = <FileActivity {...{ project, environmentId, open }} />;
+  const work = <SearchContext.Provider value={hit}>{editor}</SearchContext.Provider>;
+  const side = pane && (
+    <div className="flex h-[64dvh] min-w-0 flex-col overflow-hidden border-l">
+      {pane === "Compare" ? (
+        <>
+          <select
+            className="m-2 min-w-0 truncate rounded border p-1 text-xs"
+            aria-label="Compare file"
+            value={second ?? ""}
+            onChange={(e) => compare(e.target.value)}
           >
-            <Icon size={13} />
-            {label}
-          </button>
-        ))}
-        <details className="text-xs">
-          <summary>Layout</summary>
-          <label>
-            Tree width{" "}
-            <input
-              type="range"
-              min="15"
-              max="42"
-              value={prefs.side}
-              onChange={(e) => set({ ...prefs, side: Number(e.target.value) })}
-            />
-          </label>
-          <label>
-            Editor width{" "}
-            <input
-              type="range"
-              min="25"
-              max="75"
-              value={prefs.split}
-              onChange={(e) => set({ ...prefs, split: Number(e.target.value) })}
-            />
-          </label>
-        </details>
-      </div>
-      {search && (
-        <SearchFiles
-          {...{ project, environmentId }}
-          open={(result) => {
-            selectHit(result);
-            open(result.path);
-          }}
+            {choices.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          {second ? (
+            preview(second)
+          ) : (
+            <p className="p-2 text-xs">Open a second file to compare.</p>
+          )}
+        </>
+      ) : (
+        <ProjectPane
+          key={pane}
+          {...{ environmentId, project, pane }}
+          close={() => show(null)}
         />
       )}
-      <FileActivity {...{ project, environmentId, open }} />
-      <div data-slot="project-files" className="bt-studio-grid overflow-hidden rounded-(--surface-radius) border">
-        <div className="min-w-0 overflow-hidden" hidden={prefs.collapsed}>
-          {files}
-        </div>
-        <div className="bt-editor-split">
-          <SearchContext.Provider value={hit}>{editor}</SearchContext.Provider>
-          {pane && (
-            <div className="flex h-[64dvh] min-w-0 flex-col overflow-hidden border-l">
-              {pane === "Compare" ? (
-                <>
-                  <select
-                    className="m-2 min-w-0 truncate rounded border p-1 text-xs"
-                    aria-label="Compare file"
-                    value={second ?? ""}
-                    onChange={(e) => compare(e.target.value)}
-                  >
-                    {choices.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                  {second ? (
-                    preview(second)
-                  ) : (
-                    <p className="p-2 text-xs">Open a second file to compare.</p>
-                  )}
-                </>
-              ) : (
-                <ProjectPane
-                  key={pane}
-                  {...{ environmentId, project, pane }}
-                  close={() => show(null)}
-                />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
     </div>
+  );
+  return (
+    <WorkspaceDesk
+      {...{ desk, path, environmentId, open, style, activity, files, side, pane }}
+      pins={prefs.pins}
+      recent={prefs.recent}
+      isListOpen={!prefs.collapsed}
+      onList={() => set({ ...prefs, collapsed: !prefs.collapsed })}
+      isSearching={search}
+      onSearch={() => toggle(!search)}
+      onPane={(next) => show(pane === next ? null : next)}
+      onPin={pin}
+      isLayoutOpen={sizing}
+      onLayout={() => resize(!sizing)}
+      search={finder}
+      sizes={sizing && <div className="desk-sizes">{sizes}</div>}
+      editor={work}
+    />
   );
 }

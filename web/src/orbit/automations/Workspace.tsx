@@ -25,6 +25,7 @@ import { useRun } from "./useRun";
 import { useTaskRunViews } from "../helpers/useTaskRunViews";
 import { groupRuns, nextRunActions, stepStates } from "../workflows/workflowRun";
 import { requestRoutineRun } from "../workflows/RoutineRunnerHost";
+import { executionStates } from "../../sky/flowState";
 
 type Drawer = { readonly kind: "none" } | { readonly kind: "edit" } | { readonly kind: "detail"; readonly nodeId: string };
 const NO_DRAWER: Drawer = { kind: "none" };
@@ -321,7 +322,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
               workflow={runRows[0] ? { ...workflow, lastRunAt: runRows[0].startedAt } : workflow}
               agentName={agentName}
               editable={selected.editable}
-              runStates={run?.states ?? {}}
+              runStates={run?.states ?? (execution ? executionStates(execution, workflow.steps, board.data ?? []) : {})}
               selectedNodeId={nodeId}
               onSelectNode={(id) => setDrawer({ kind: "detail", nodeId: id })}
               onMoveNode={(id, position) => move(workflow, id, position)}
@@ -402,7 +403,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
             {problem}
           </p>
         ) : null}
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+        <footer className="flow-foot">
           <RunStrip timeline={macDesktop&&!simulated?<TimelineButton workflow={workflowId??""}/>:null} rows={toRunRows(selected, runRows)} loading={runRows.length === 0 && (history.status === "loading" || (!simulated && board.status === "loading"))} />
           <span className="min-w-0 break-words">
             Runs on <strong className="font-medium text-foreground">{machine?.label ?? (simulated ? "Preview" : "the primary environment")}</strong>

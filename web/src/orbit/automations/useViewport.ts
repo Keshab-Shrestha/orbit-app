@@ -61,11 +61,6 @@ export function useCanvasSize() {
  * Pan and zoom state of the canvas. Fits `bounds` when `fitKey` changes (and once the view has a size).
  * Wheel pans; ctrl or cmd with the wheel (or a trackpad pinch) zooms at the pointer.
  */
-export function useViewport(fitKey: string, bounds: Rect): Viewport {
-  const canvas = useCanvasSize();
-  return useSizedViewport(canvas, fitKey, bounds);
-}
-
 export function useSizedViewport(
   {ref,size}: ReturnType<typeof useCanvasSize>,
   fitKey: string,

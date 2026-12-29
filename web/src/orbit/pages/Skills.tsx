@@ -1,8 +1,6 @@
-import { LibraryItems, useLibraryRail } from "../nav/LibraryItems";
 import { Lessons } from "../knowledge/Lessons";
 import { macDesktop } from "../../lib/macDefaults";
 import { useVoiceActions } from "../voice/voiceActions";
-import type { ReactNode } from "react";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -25,19 +23,18 @@ import { HubRevision } from "../knowledge/HubRevision";
 import { SkillPreview } from "../knowledge/SkillPreview";
 import { useToast } from "../knowledge/Toast";
 import { useRun } from "../knowledge/useRun";
-import { OrbitPage, EmptyState, StatusDot, LoadState } from "../ui";
+import { EmptyState, StatusDot, LoadState } from "../ui";
+import { SheetPage as OrbitPage, useItemSheet } from "../../sky/SheetPage";
 
 const meta = orbitPageMeta("library");
 const DESCRIPTION =
   "Your skills and community skills to install.";
 export type SkillView = "installed" | "pending" | "browse" | "mine" | "shared";
 
-export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: {match?:string|undefined;
-  readonly tabs?: ReactNode;
+export function SkillsPage({ match, initialView = "installed" }: {match?:string|undefined;
   readonly initialView?: SkillView;
 } = {}) {
-  const rail=useLibraryRail();
-  const [hubSelection,selectHub]=useState<string|null>(null);
+  const oneInSheet = useItemSheet();
   const api = useOrbitApi();
   const environmentId = usePrimaryEnvironmentId();
   const runs = useEnvironmentQuery(environmentId === null ? null : serverEnvironment.taskRuns({ environmentId, input: {} }));
@@ -102,7 +99,7 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
   })):[]);
   if (query.status !== "ready") {
     return (
-      <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id} tabs={pageTabs}>
+      <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id}>
         {query.status === "loading" ? (
           <LoadState>Loading skills…</LoadState>
         ) : (
@@ -151,8 +148,6 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
   const shown: SkillView = tabs.some((item) => item.id === tab) ? tab : tabs[0]?.id ?? "mine";
 
   const installed=hubMatch?groups.installed.filter(skill=>"own:hub-"+skill.id===hubMatch||skill.id===hubMatch):groups.installed;
-  const community=shown==="installed"?installed:shown==="pending"?groups.pending:shown==="browse"&&hubOpen&&source!==null?found:null;
-  const active=community?.find(skill=>skill.id===hubSelection)??community?.[0];
 
   const approve = (skill: HubSkill) =>
     run(`approve:${skill.id}`, async () => {
@@ -185,9 +180,11 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
       return true;
     });
 
-  const cards = (list: ReadonlyArray<HubSkill>) => (
+  const cards = (all: ReadonlyArray<HubSkill>) => {
+    const list = oneInSheet ? all.filter((skill) => skill.id === match || "own:hub-" + skill.id === match) : all;
+    return (
     <ul className="flex flex-col gap-3">
-      {(rail && active ? [active] : list).map((skill) => (
+      {list.map((skill) => (
         <li key={skill.id}>
           <HubCard
             skill={skill}
@@ -206,22 +203,18 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
         </li>
       ))}
     </ul>
-  );
+    );
+  };
 
   return (
-    <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id} tabs={pageTabs}>
-      {!macDesktop && match && skills.filter(s=>s.id===match).map(s=><details open key={s.id} className="rounded-(--surface-radius) border bg-card p-3"><summary>{s.name} · {s.agentIds.length} agents</summary><p className="my-2 text-sm">{s.description}</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{s.body}</pre></details>)}
-      <Tabs items={tabs} value={shown} onChange={setTab} label="Skills" panels />
-      {rail&&community&&<LibraryItems key={shown}
-        label={shown==="browse"?"Community skills":shown==="pending"?"Pending skills":"Installed skills"}
-        items={community} active={active?.id} pick={item=>selectHub(item.id)}
-        detail={item=>item.updateAvailable?"Update":undefined}
-        {...(shown==="browse"?{search:{value:search,set:setSearch}}:{})}/>}
-      {macDesktop && environmentId && shown==="mine" && skillsStatus.available && <Lessons key={environmentId} environment={environmentId} skills={local} refresh={query.reload}/>}
+    <OrbitPage title={meta.label} description={DESCRIPTION} pageId={meta.id}>
+      {!macDesktop && match && !oneInSheet && skills.filter(s=>s.id===match).map(s=><details open key={s.id} className="rounded-(--surface-radius) border bg-card p-3"><summary>{s.name} · {s.agentIds.length} agents</summary><p className="my-2 text-sm">{s.description}</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{s.body}</pre></details>)}
+      {!oneInSheet && <Tabs items={tabs} value={shown} onChange={setTab} label="Skills" panels />}
+      {macDesktop && !oneInSheet && environmentId && shown==="mine" && skillsStatus.available && <Lessons key={environmentId} environment={environmentId} skills={local} refresh={query.reload}/>}
       <div role="tabpanel" id={`panel-${shown}`} aria-labelledby={`tab-${shown}`} className="flex flex-col gap-4">
         {shown === "installed" ? (
           <>
-            <p className="flex flex-wrap items-center gap-3 text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
+            <p hidden={oneInSheet} className="flex flex-wrap items-center gap-3 text-[length:var(--orbit-text-body)] text-[var(--orbit-fg-2)]">
               <span className="tabular-nums">
                 {limits.installed} of {limits.max} installed
               </span>
@@ -266,7 +259,7 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
               <EmptyState title="No source yet" description="Name a GitHub repo to browse its skills." />
             ) : (
               <>
-                {!rail && <div className="relative">
+                <div className="relative">
                   <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-[var(--orbit-fg-3)]"
@@ -279,7 +272,7 @@ export function SkillsPage({ tabs: pageTabs,match, initialView = "installed" }: 
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                   />
-                </div>}
+                </div>
                 {foundRead === null ? (
                   <LoadState>Searching skills…</LoadState>
                 ) : foundRead.error !== null ? (

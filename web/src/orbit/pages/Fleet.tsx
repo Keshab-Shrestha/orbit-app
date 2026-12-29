@@ -23,7 +23,7 @@ import { AuthDiagnosticsReadScope } from "@orbit/contracts";
 import type { EnvironmentId } from "@orbit/contracts";
 import * as DateTime from "effect/DateTime";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ArrowUpRight, Cpu, Laptop, Monitor, Network, Server } from "lucide-react";
+import { ChevronRight, ArrowUpRight, Cpu, Download, Laptop, Monitor, Network, Server } from "lucide-react";
 
 import { settingsScopeEnvironmentLabel } from "../../components/settings/settingsScopeAxis";
 import { resolveSidebarThreadStatus } from "../../components/Sidebar.logic";
@@ -42,6 +42,8 @@ import {
 
 import { Card, StatusDot } from "../ui";
 import { RunHistoryList } from "./RunHistory";
+import { HistoryBoard, LiveBoard } from "../../sky/MissionControl";
+import { Instruments, More } from "../../sky/ActivityParts";
 import "./fleet.css";
 
 function ConnectionStatus({ environment }: { readonly environment: EnvironmentPresentation }) {
@@ -471,12 +473,12 @@ export function FleetPage({
       },
     })),
   ]);
-  return (
-    <div ref={body} className="flex flex-col gap-4">
+  const switches = (
+    <>
       <div
         role="group"
         aria-label="Activity view"
-        className="grid grid-cols-2 rounded-xl bg-foreground/5 p-1"
+        className="sky-choice"
       >
         {(
           [
@@ -493,12 +495,6 @@ export function FleetPage({
             onClick={() => {
               if (view !== id) openActivity(target, selectedId);
             }}
-            className={cn(
-              "rounded-lg px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-ring",
-              (view==="workers"?"live":view) === id
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
           >
             {title}
           </button>
@@ -507,7 +503,7 @@ export function FleetPage({
       {(environments.length > 1 || (selectedId && !selected)) && (
         <select
           aria-label="Activity machine"
-          className="min-w-0 flex-1 rounded-lg border bg-background px-2 py-1.5 text-xs"
+          className="act-machine"
           value={selectedId ?? ""}
           onChange={(e) =>
             setSelectedId(
@@ -528,19 +524,25 @@ export function FleetPage({
           ))}
         </select>
       )}
-      {macDesktop && view==="live" && <button type="button" className="flex items-center justify-between gap-3 rounded-(--surface-radius) border bg-card px-3 py-2 text-left text-xs" onClick={()=>openActivity("internal-workers",selectedId)}>
-        <span className={issues || snapshot.failed ? "text-[var(--orbit-warn)]" : "text-muted-foreground"}>{statusText}</span>
-        <span>Processes ↗</span>
-      </button>}
-      {view==="live" && (macDesktop && resourceEnvironment && resourceEnvironment.environmentId===primary ? <>
-        <MacResourcePanel id={liveMachine}/>
-        <details className="rounded-(--surface-radius) border bg-card px-3 py-2 text-xs">
-          <summary className="cursor-pointer text-muted-foreground">Orbit CPU, memory and processes</summary>
-          <div className="pt-2"><Resources environment={resourceEnvironment}/></div>
-        </details>
-      </> : <Resources environment={resourceEnvironment}/>)}
-      {macDesktop&&view==="live"&&isReady&&resourceEnvironment&&liveMachine&&<LiveAssignments key={liveMachine} environment={liveMachine} primary={liveMachine===primary} label={resourceEnvironment.label}/>}
-      {macDesktop&&view==="live"&&isReady&&environments.length>0&&<FleetMap machines={environments} threads={threads} selected={selectedId} pick={setSelectedId}/>}
+    </>
+  );
+  const isMac = macDesktop && !!resourceEnvironment && resourceEnvironment.environmentId === primary;
+  const hasTasks = !!primary && (!selectedId || selectedId === primary);
+  return (
+    <div ref={body} className="act">
+      {view === "live" ? (
+        <LiveBoard machine={liveMachine} hasTasks={hasTasks} chats={scopedActivity} projects={projects} tabs={switches} />
+      ) : view === "history" ? (
+        <HistoryBoard machine={liveMachine} hasTasks={hasTasks} tabs={switches} />
+      ) : (
+        <div className="act-top">{switches}</div>
+      )}
+      {view === "live" && (
+        <Instruments id={liveMachine} isMac={isMac} label={resourceEnvironment?.label}>
+          <MacResourcePanel id={liveMachine} />
+          <Resources environment={resourceEnvironment} />
+        </Instruments>
+      )}
       {!isReady ? (
         <p role="status">Loading activity…</p>
       ) : !connected ? (
@@ -554,12 +556,7 @@ export function FleetPage({
       )}
       {view !== "history" && (
         <>
-          {isReady && connected > 0 && !scopedActivity.some((row) => row.state.tone !== "idle") && (
-            <p className="py-2 text-sm text-muted-foreground">
-              No chats running or needing attention.
-            </p>
-          )}
-          {groups.map(({ tone, title, rows }) => {
+          {groups.filter(({ tone }) => view === "workers" || tone === "idle").map(({ tone, title, rows }) => {
             if (!rows.length) {
               return tone === "idle" && waitingOpen && isReady && connected > 0
                 ? <p key={tone} id="waiting-chats" tabIndex={-1} role="status" className="text-sm">No waiting chats on connected machines.</p>
@@ -656,6 +653,25 @@ export function FleetPage({
           )}
         </>
       )}
+      {macDesktop && view === "live" && isReady && (
+        <div className="act-more">
+          {resourceEnvironment && liveMachine && (
+            <More title="Team goals" hint="Delegated work, checkpoints and controls">
+              <LiveAssignments key={liveMachine} environment={liveMachine} primary={liveMachine === primary} label={resourceEnvironment.label} />
+            </More>
+          )}
+          {environments.length > 0 && (
+            <More title="Machine map" hint="Which chats and models use each machine">
+              <FleetMap machines={environments} threads={threads} selected={selectedId} pick={setSelectedId} />
+            </More>
+          )}
+          <button type="button" onClick={() => openActivity("internal-workers", selectedId)}>
+            <strong>Processes</strong>
+            <span data-warn={issues > 0 || snapshot.failed || undefined}>{statusText}</span>
+            <ArrowUpRight aria-hidden size={14} />
+          </button>
+        </div>
+      )}
       {view!=="history" && !(macDesktop && view==="live") && <button data-system-processes type="button" className="flex items-center gap-2 text-sm font-medium border-t py-3" aria-expanded={view==="workers"} onClick={()=>openActivity(view==="workers"?"":"internal-workers",selectedId)}>
         <ChevronRight size={15} className={view==="workers"?"rotate-90":""}/>System processes
       </button>}
@@ -748,33 +764,25 @@ export function FleetPage({
       )}
       {view === "history" && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {!macDesktop && <Link
+          {macDesktop ? <RunHistoryList machine={selectedId ?? undefined} onMachine={setSelectedId} /> : (
+            <Link
               className="text-xs font-medium underline underline-offset-4"
               to="/orbit/work"
               search={{ tab: "runs", ...(selected ? { machine: selected.environmentId } : {}) }}
             >
               Run history
-            </Link>}
-            <Button
-              className="ml-auto"
-              size="sm"
-              variant="ghost"
-              disabled={!isReady || !visibleEnvironments.length}
-              onClick={exportStatus}
-              title="Up to 100 changes per machine since opening Activity. Connection states and counts only."
-            >
-              Export timeline
-            </Button>
+            </Link>
+          )}
+          <div className="act-more">
+            {primary && liveMachine === primary && <SharedActivity key={primary} machine={primary} />}
+            <RequestActivity />
+            <More title="Command diagnostics" hint="How Orbit read your last commands"><CommandInspector /></More>
+            <button type="button" disabled={!isReady || !visibleEnvironments.length} onClick={exportStatus}>
+              <strong>Export timeline</strong>
+              <span>Connection states and counts since you opened Activity</span>
+              <Download aria-hidden size={14} />
+            </button>
           </div>
-          {macDesktop && <RunHistoryList machine={selectedId ?? undefined} onMachine={setSelectedId} />}
-          {primary &&
-            resourceEnvironment?.environmentId === primary &&
-            resourceEnvironment.connection.phase === "connected" && (
-              <SharedActivity key={primary} machine={primary} />
-            )}
-          <RequestActivity />
-          <details className="rounded-(--surface-radius) border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Command diagnostics</summary><CommandInspector /></details>
         </>
       )}
     </div>

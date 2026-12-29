@@ -20,7 +20,7 @@ import { useOrbitQuery, type OrbitApi } from "../api";
 import { AssignmentBars, assignmentTimes, useClock } from "./AssignmentBars";
 import { span, OperationLink } from "../automations/OperationProgress";
 import { refreshOperations, useOperations } from "../automations/operationFeed";
-import { Reply, TimelineButton } from "../automations/ExecutionTimeline";
+import { Reply } from "../automations/ExecutionTimeline";
 import { TeamForecast } from "../../components/chat/TeamForecast";
 import { ReassignPortion } from "../../components/chat/ReassignPortion";
 import { runProgress } from "../helpers/assignmentBoard";
@@ -429,7 +429,6 @@ export function LiveAssignments({
           <RefreshCw size={13} />
           Refresh
         </button>
-        {primary && <TimelineButton />}
       </div>
       {error && <p role="alert">Assignment data unavailable. {error}</p>}
       {!error && options.length > 0 && (
