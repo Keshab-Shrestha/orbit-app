@@ -48,6 +48,7 @@ import type {
   RunAttemptId,
 } from "@orbit/contracts";
 import {
+  OrchestrationV2MessagePreview,
   IDLE_COMPACTION_TEXT,
   idleCompactionOf,
   OrchestrationV2AppThreadJson as OrchestrationV2AppThreadJsonSchema,
@@ -1111,6 +1112,7 @@ type ShellThreadRow = {
   readonly pending_link_request_payload_json: string | null;
   readonly latest_user_message_at: string | null;
   readonly latest_user_authored_message_at: string | null;
+  readonly latest_message_preview_json: string | null;
   readonly has_actionable_proposed_plan: number;
 };
 
@@ -1252,6 +1254,9 @@ const decodePullRequestThread = Schema.decodeUnknownEffect(
 
 const decodeThreadPayload = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OrchestrationV2AppThreadJsonSchema),
+);
+const decodeMessagePreview = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(OrchestrationV2MessagePreview),
 );
 const decodeRunPayload = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OrchestrationV2RunJsonSchema),
@@ -1656,6 +1661,35 @@ const linkCardStillAsks = (
   latestUserAuthoredMessageAt === null ||
   !DateTime.isGreaterThan(latestUserAuthoredMessageAt, item.startedAt ?? item.updatedAt);
 
+const MESSAGE_PREVIEW_LENGTH = 200;
+
+function latestMessagePreviewOf(
+  messages: OrchestrationV2ThreadProjection["messages"],
+): NonNullable<OrchestrationV2ThreadShell["latestMessagePreview"]> | null {
+  const latest = messages
+    .filter(
+      (message) =>
+        !message.streaming &&
+        message.text !== "" &&
+        (message.role === "assistant" ||
+          (message.role === "user" &&
+            message.createdBy === "user" &&
+            idleCompactionOf(message) === undefined)),
+    )
+    .toSorted(
+      (left, right) =>
+        DateTime.toEpochMillis(right.createdAt) - DateTime.toEpochMillis(left.createdAt) ||
+        (left.id < right.id ? 1 : -1),
+    )[0];
+  return latest === undefined
+    ? null
+    : {
+        role: latest.role === "user" ? "user" : "assistant",
+        // SQLite counts code points, so count them here too.
+        text: Array.from(latest.text).slice(0, MESSAGE_PREVIEW_LENGTH).join(""),
+      };
+}
+
 export function threadShellFromProjection(
   projection: OrchestrationV2ThreadProjection,
 ): OrchestrationV2ThreadShell {
@@ -1790,7 +1824,9 @@ export function threadShellFromProjection(
     pendingGuestMessageCount: pendingGuestMessageCount(projection.thread.guestShare),
     // Thread detail owns message bodies. Keeping them out of shell rows makes
     // initial hydration and streaming updates independent of transcript size.
+    // The preview is a short start of one finished message.
     latestVisibleMessage: null,
+    latestMessagePreview: latestMessagePreviewOf(projection.messages),
     latestUserMessageAt: latestUserMessage?.updatedAt ?? null,
     latestUserAuthoredMessageAt,
     hasActionableProposedPlan: projection.plans.some(
@@ -1925,6 +1961,7 @@ type ShellThreadState = {
   readonly pendingRuntimeRequest: OrchestrationV2PendingRuntimeRequestSummary | null;
   readonly latestUserMessageAt: DateTime.Utc | null;
   readonly latestUserAuthoredMessageAt: DateTime.Utc | null;
+  readonly latestMessagePreview: OrchestrationV2ThreadShell["latestMessagePreview"];
   readonly hasActionableProposedPlan: boolean;
   readonly pendingBackgroundTasks: OrchestrationV2ThreadShell["pendingBackgroundTasks"];
   readonly providerInstanceHistory: OrchestrationV2ThreadShell["providerInstanceHistory"];
@@ -2098,6 +2135,7 @@ function shellFromState(input: {
     latestVisibleMessage: null,
     latestUserMessageAt: input.state.latestUserMessageAt,
     latestUserAuthoredMessageAt: input.state.latestUserAuthoredMessageAt,
+    latestMessagePreview: input.state.latestMessagePreview,
     hasActionableProposedPlan: input.state.hasActionableProposedPlan,
     pendingBackgroundTasks: input.state.pendingBackgroundTasks,
     providerInstanceHistory: input.state.providerInstanceHistory,
@@ -7856,6 +7894,26 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
                 ORDER BY message.updated_at DESC, message.message_id DESC
                 LIMIT 1
               ) AS latest_user_authored_message_at,
+              (
+                SELECT json_object(
+                  'role', message.role,
+                  'text', substr(json_extract(message.payload_json, '$.text'), 1, ${MESSAGE_PREVIEW_LENGTH})
+                )
+                FROM orchestration_v2_projection_messages message
+                WHERE message.thread_id = t.thread_id
+                  AND message.streaming = 0
+                  AND json_extract(message.payload_json, '$.text') <> ''
+                  AND (
+                    message.role = 'assistant'
+                    OR (
+                      message.role = 'user'
+                      AND json_extract(message.payload_json, '$.createdBy') = 'user'
+                      AND NOT ${isIdleCompactionMessage("message")}
+                    )
+                  )
+                ORDER BY message.created_at DESC, message.message_id DESC
+                LIMIT 1
+              ) AS latest_message_preview_json,
               EXISTS (
                 SELECT 1
                 FROM orchestration_v2_projection_plans plan
@@ -8504,6 +8562,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
               ? null
               : DateTime.makeUnsafe(row.latest_user_message_at),
           latestUserAuthoredMessageAt,
+          latestMessagePreview:
+            row.latest_message_preview_json === null
+              ? null
+              : yield* decodeMessagePreview(row.latest_message_preview_json),
           hasActionableProposedPlan: row.has_actionable_proposed_plan === 1,
           pendingBackgroundTasks,
           providerInstanceHistory: providerInstanceHistoryForShell({

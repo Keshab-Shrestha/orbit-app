@@ -11,6 +11,20 @@ const WARN = "text-[var(--orbit-warn)]";
 const DANGER = "text-[var(--orbit-danger)]";
 const QUIET = "text-muted-foreground";
 
+/** The newest message as one plain line. The text can stop in the middle of a link. */
+export function messageLine(preview: SidebarThreadSummary["source"]["latestMessagePreview"]) {
+  if (!preview) return null;
+  const line = preview.text
+    .replace(/!?\[([^\]]*)\](?:\([^)]*\)?)?/g, "$1")
+    .replace(/```\w*/g, " ")
+    .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!line) return null;
+  return preview.role === "user" ? `You: ${line}` : line;
+}
+
 /** The state of a chat as a word. The color only supports the word. */
 export function conversationStatus(
   status: SidebarThreadStatus,

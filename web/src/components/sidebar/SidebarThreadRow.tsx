@@ -72,7 +72,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useSidebarLayout } from "../settings/StudioAppearance";
 import { macDesktop } from "../../lib/macDefaults";
-import { conversationStatus } from "./conversationStatus";
+import { conversationStatus, messageLine } from "./conversationStatus";
 import { formatRelativeTimeLabel, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@orbit/client-runtime/state/shell";
@@ -763,8 +763,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
   const layout = useSidebarLayout();
-  const branch = macDesktop && layout.branch ? checkoutThread.branch : null;
-  const extra = macDesktop ? [branch, layout.project && props.projectDisplayName].filter(Boolean).join(" · ") : "";
   const rowStatus =
     macDesktop && variant === "card" ? conversationStatus(status, thread.latestRun, isUnread) : null;
   // "Needs you" says who acts next. The detail says what for.
@@ -773,6 +771,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       ? topStatus.label
       : null;
   const statusWord = rowStatus && [rowStatus.word, detail].filter(Boolean).join(" · ");
+  // Line two of a Mac row. When the chat needs the owner, it says what for.
+  const summary =
+    status === "approval"
+      ? "Wants your approval"
+      : status === "input"
+        ? "Asks you a question"
+        : status === "request"
+          ? "Guest message waits"
+          : ((status === "failed" ? thread.runtime?.lastError : null) ??
+            messageLine(thread.source.latestMessagePreview));
   const running = status === "preparing" || status === "working";
   const waitingOnChild = status === "waiting" && thread.runtime?.status === "running";
   const elapsedFrom = running ? resolveWorkingStartedAt(thread)
@@ -969,7 +977,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       aria-hidden
       className={cn(
         "orbit-thread-title min-w-0 flex-1 truncate text-start text-[12px] leading-[18px] transition-opacity motion-reduce:transition-none",
-        macDesktop && variant === "card" && "leading-4",
+        macDesktop && variant === "card" && "leading-[15px]",
         shouldRecede ? "font-normal" : "font-medium",
         variant !== "slim"
           ? cn(
@@ -1088,16 +1096,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     ) : null;
   const diff = latestRunDiff(thread);
   // Only the trailing icons would remain, so the row moves them to the title line instead.
-  const metaLineEmpty = !extra &&
+  const metaLineEmpty =
     !showsScratchMachine &&
     prBadge === null &&
     diff === null &&
     runningTerminalIds.length === 0;
   const metaLine = metaLineEmpty ? null : (
-    <div className={cn(
-      "flex min-w-0 items-center gap-1.5 text-secondary-label text-xs",
-      macDesktop ? "leading-[14px]" : "mt-0.5",
-    )}>
+    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
       {showsScratchMachine ? (
         <>
           <EnvironmentMachineIcon
@@ -1105,13 +1110,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             kind={props.environmentMachine}
             className="size-3 shrink-0"
           />
-          <span className="min-w-0 flex-1 truncate">{[props.scratchMachineLabel,extra].filter(Boolean).join(" · ")}</span>
+          <span className="min-w-0 flex-1 truncate">{props.scratchMachineLabel}</span>
         </>
       ) : (
-        <span className="flex min-w-0 flex-1 items-center gap-1" title={extra}>
-          {branch && <GitBranchIcon aria-hidden className="size-3 shrink-0" />}
-          <span className="truncate">{extra}</span>
-        </span>
+        <span className="min-w-0 flex-1" />
       )}
       {terminalStatusIcon}
       {prBadge}
@@ -1317,7 +1319,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       className={cn(
         "list-none [content-visibility:auto]",
         !macDesktop && "py-0.5",
-        macDesktop || metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
+        macDesktop ? "[contain-intrinsic-size:auto_32px]" : metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
         sortable?.isDragging && "relative z-20",
       )}
     >
@@ -1346,11 +1348,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           <div
             className={cn(
               "relative z-10 px-2",
-              macDesktop ? "py-[3px]" : "min-h-11 py-1",
+              macDesktop ? "py-0.5" : "min-h-11 py-1",
               !macDesktop && metaLineEmpty && "min-h-7",
             )}
           >
-            <div className={cn("flex min-w-0 items-center gap-1.5", macDesktop ? "min-h-[30px]" : "min-h-5")}>
+            <div className={cn("flex min-w-0 items-center gap-1.5", macDesktop ? "min-h-7" : "min-h-5")}>
               {draftIndicator}
               {/* Left of the status slot, the pin would slide when hover swaps the
                 label for the wider row controls. */}
@@ -1358,11 +1360,23 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {!macDesktop && providerIcons}
               {macDesktop ? (
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    {layout.provider ? providerIcons : remoteMachineIcon}
-                    {title}
+                  <div className="flex min-w-0 items-center">{title}</div>
+                  <div className="flex min-w-0 items-center gap-1.5 text-[11px] leading-[13px] text-secondary-label">
+                    <span className="min-w-0 flex-1 truncate" title={summary ?? undefined}>
+                      {rowStatus ? (
+                        <span className={cn("font-medium", rowStatus.className)}>{rowStatus.word}</span>
+                      ) : null}
+                      {[
+                        showsScratchMachine && props.scratchMachineLabel,
+                        layout.project && props.projectDisplayName,
+                        summary,
+                      ]
+                        .filter(Boolean)
+                        .map((part) => ` · ${part}`)}
+                    </span>
+                    {terminalStatusIcon}
+                    {prBadge}
                   </div>
-                  {metaLine}
                 </div>
               ) : title}
               {isRegeneratingTitle ? (
@@ -1386,12 +1400,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         ? "pointer-events-auto"
                         : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
                       "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
-                      macDesktop && "min-w-10 flex-col items-end gap-px text-[11px] leading-[14px]",
+                      macDesktop && "flex-col items-end text-[11px] leading-[14px]",
                     )}
                   >
-                    {rowStatus && !isWokeStatus ? (
-                      <span className={cn("font-medium", rowStatus.className)}>{rowStatus.word}</span>
-                    ) : topStatus ? (
+                    {rowStatus && !isWokeStatus ? null : topStatus ? (
                       isWokeStatus ? (
                         <Tooltip>
                           <TooltipTrigger
@@ -1447,6 +1459,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                           : <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />}
                       </span>
                     )}
+                    {macDesktop && !isWokeStatus && (layout.provider ? providerIcons : remoteMachineIcon)}
                   </span>
                   {props.settlementSupported || canOperateThread || hasUnsentDraft || canStarFromRow ? (
                     <span

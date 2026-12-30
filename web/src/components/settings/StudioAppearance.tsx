@@ -2,14 +2,13 @@ import { createContext, useContext, useLayoutEffect, useMemo, type ReactNode } f
 import * as Schema from "effect/Schema";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { TraceSignal } from "../chat/TraceSignal";
-import { Bot, GitBranch, Folder, Check } from "lucide-react";
+import { Bot, Check } from "lucide-react";
 
-export const defaultStudio = { texture: true, provider: true, project: false, branch: true };
+export const defaultStudio = { texture: true, provider: true, project: false };
 const layout = Schema.Struct({
   texture: Schema.Boolean,
   provider: Schema.Boolean,
   project: Schema.Boolean,
-  branch: Schema.Boolean,
 });
 export function useStudioLayout() {
   return useLocalStorage("orbit:display-layout:v1", defaultStudio, layout);
@@ -19,10 +18,10 @@ export function useSidebarLayout() {
   return useContext(LayoutContext);
 }
 export function StudioPreferences({ children }: { children: ReactNode }) {
-  const [{ texture, provider, project, branch }] = useStudioLayout();
+  const [{ texture, provider, project }] = useStudioLayout();
   const value = useMemo(
-    () => ({ texture, provider, project, branch }),
-    [texture, provider, project, branch],
+    () => ({ texture, provider, project }),
+    [texture, provider, project],
   );
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -46,26 +45,17 @@ export function StudioAppearance({ width }: { width: "comfortable" | "wide" | "f
       <div className="bt-sample-window" aria-hidden>
         <div className="bg-sidebar/85 p-2">
           <div className="flex items-center gap-1.5 rounded-md bg-foreground/5 p-2">
-            {layout.provider && <Bot className="size-3.5 shrink-0" />}
-            <span className="min-w-0 flex-1 truncate">Release notes</span>
-            <span className="text-[11px] font-medium text-muted-foreground">Done</span>
-          </div>
-          {(layout.project || layout.branch) && (
-            <div className="flex flex-wrap items-center gap-1 px-2 pt-1 text-xs text-muted-foreground">
-              {layout.project && (
-                <>
-                  <Folder className="size-3" />
-                  Orbit
-                </>
-              )}
-              {layout.branch && (
-                <>
-                  <GitBranch className="size-3" />
-                  main
-                </>
-              )}
+            <div className="min-w-0 flex-1">
+              <div className="truncate">Release notes</div>
+              <div className="truncate text-[11px] text-muted-foreground">
+                Done{layout.project && " · Orbit"} · Your draft is ready.
+              </div>
             </div>
-          )}
+            <div className="flex flex-col items-end text-[11px] text-muted-foreground">
+              2m
+              {layout.provider && <Bot className="size-3 shrink-0" />}
+            </div>
+          </div>
         </div>
         <div className="bt-sample-chat">
           <div
@@ -89,7 +79,7 @@ export function StudioAppearance({ width }: { width: "comfortable" | "wide" | "f
       <div className="bt-options">
         <span>Sidebar details</span>
         <div className="flex flex-wrap gap-3">
-          {(["provider", "project", "branch"] as const).map((k) => (
+          {(["provider", "project"] as const).map((k) => (
             <label key={k} className="flex gap-1.5 items-center capitalize">
               <input
                 type="checkbox"
