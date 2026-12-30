@@ -764,7 +764,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
   const layout = useSidebarLayout();
   const rowStatus =
-    macDesktop && variant === "card" ? conversationStatus(status, thread.latestRun, isUnread) : null;
+    macDesktop && variant === "card" ? conversationStatus(status, thread.latestRun) : null;
   // "Needs you" says who acts next. The detail says what for.
   const detail =
     topStatus !== null && ["approval", "input", "request", "done", "woke"].includes(topStatus.icon)
@@ -1319,7 +1319,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       className={cn(
         "list-none [content-visibility:auto]",
         !macDesktop && "py-0.5",
-        macDesktop ? "[contain-intrinsic-size:auto_32px]" : metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
+        macDesktop ? "[contain-intrinsic-size:auto_34px]" : metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
         sortable?.isDragging && "relative z-20",
       )}
     >
@@ -1352,7 +1352,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               !macDesktop && metaLineEmpty && "min-h-7",
             )}
           >
-            <div className={cn("flex min-w-0 items-center gap-1.5", macDesktop ? "min-h-7" : "min-h-5")}>
+            <div className={cn("flex min-w-0 items-center gap-1.5", macDesktop ? "min-h-[30px]" : "min-h-5")}>
               {draftIndicator}
               {/* Left of the status slot, the pin would slide when hover swaps the
                 label for the wider row controls. */}
@@ -1361,7 +1361,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {macDesktop ? (
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <div className="flex min-w-0 items-center">{title}</div>
-                  <div className="flex min-w-0 items-center gap-1.5 text-[11px] leading-[13px] text-secondary-label">
+                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-2.5 text-[11px] leading-[13px] text-secondary-label">
                     <span className="min-w-0 flex-1 truncate" title={summary ?? undefined}>
                       {rowStatus ? (
                         <span className={cn("font-medium", rowStatus.className)}>{rowStatus.word}</span>
@@ -1400,7 +1400,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         ? "pointer-events-auto"
                         : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
                       "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
-                      macDesktop && "flex-col items-end text-[11px] leading-[14px]",
+                      macDesktop && "flex-col items-end gap-0.5 text-[11px] leading-[14px]",
                     )}
                   >
                     {rowStatus && !isWokeStatus ? null : topStatus ? (

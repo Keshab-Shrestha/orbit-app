@@ -9,6 +9,9 @@ export interface ConversationStatus {
 const LIVE = "text-[var(--orbit-live)]";
 const WARN = "text-[var(--orbit-warn)]";
 const DANGER = "text-[var(--orbit-danger)]";
+const DONE = "text-[var(--orbit-success)]";
+// Softer than "Failed": the owner often stops a chat on purpose.
+const STOPPED = "text-[color-mix(in_srgb,var(--orbit-danger)_70%,var(--muted-foreground))]";
 const QUIET = "text-muted-foreground";
 
 /** The newest message as one plain line. The text can stop in the middle of a link. */
@@ -29,7 +32,6 @@ export function messageLine(preview: SidebarThreadSummary["source"]["latestMessa
 export function conversationStatus(
   status: SidebarThreadStatus,
   lastRun: SidebarThreadSummary["latestRun"],
-  isUnread: boolean,
 ): ConversationStatus {
   switch (status) {
     case "preparing":
@@ -50,10 +52,10 @@ export function conversationStatus(
     case "ready":
       switch (lastRun?.status) {
         case "completed":
-          return { word: "Done", className: isUnread ? "text-[var(--orbit-success)]" : QUIET };
+          return { word: "Done", className: DONE };
         case "cancelled":
         case "interrupted":
-          return { word: "Stopped", className: QUIET };
+          return { word: "Stopped", className: STOPPED };
         case "failed":
           return { word: "Failed", className: DANGER };
         default:

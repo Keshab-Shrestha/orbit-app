@@ -29,7 +29,7 @@ function chatState(thread: Threads[number]): { state: SkyState; detail: string }
   if (label === "Pending Approval" || label === "Awaiting Input" || label === "Guest Request") return { state: "waiting", detail: "Needs you" };
   if (label === "Working" || label === "Connecting") return { state: "working", detail: "Working" };
   if (label === "Failed") return { state: "failed", detail: "Failed" };
-  return { state: "idle", detail: conversationStatus("ready", thread.latestRun, false).word };
+  return { state: "idle", detail: conversationStatus("ready", thread.latestRun).word };
 }
 
 /** The first screen of Home: what needs you, a line to start work, and one card for each project around the planet. */
