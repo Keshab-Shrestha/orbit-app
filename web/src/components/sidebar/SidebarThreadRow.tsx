@@ -1,6 +1,4 @@
 import { useBotOfChat } from "../../orbit/bots/useBots";
-import { Craft } from "../../sky/Craft";
-import { nameHue } from "../../sky/hues";
 import { useAtomMount } from "@effect/atom-react";
 import { asLaunchingThread } from "@orbit/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardPopup } from "../ThreadHoverCard";
@@ -1318,6 +1316,35 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     );
   }
 
+  const wokeButton = topStatus && (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label="Dismiss Woke notification"
+            onClick={handleAcknowledgeWokeClick}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              topStatus.className,
+            )}
+          >
+            <AlarmClockIcon
+              aria-hidden
+              className={cn("shrink-0", macDesktop ? "size-3" : "size-4")}
+            />
+            <span role="status">{topStatus.label}</span>
+          </button>
+        }
+      />
+      <TooltipPopup side="top">Dismiss Woke notification</TooltipPopup>
+    </Tooltip>
+  );
+  // The controls of the row take the place of the time and the state.
+  const showsState = !sortable?.isDragging && props.sweepAction === null && !jumpHintLabel;
+  const rowStateClassName =
+    "shrink-0 text-[11px] leading-[14px] group-any-hover/sidebar-row:hidden group-has-[[data-row-controls]_:focus-visible]/sidebar-row:hidden";
+
   return (
     <li
       data-thread-item={threadKey}
@@ -1364,28 +1391,35 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {/* Left of the status slot, the pin would slide when hover swaps the
                 label for the wider row controls. */}
               {pinIndicator}
-              {!macDesktop && providerIcons}
+              {!macDesktop ? providerIcons : (
+                <span className="inline-flex shrink-0 self-start pt-0.5">{layout.provider ? providerIcons : remoteMachineIcon}</span>
+              )}
               {macDesktop ? (
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    {bot && <Craft kind="station" size={15} hue={nameHue(bot.projectName)} />}
+                  <div className="flex min-w-0 items-center gap-2">
                     {title}
+                    {showsState && (
+                      <span aria-hidden className={cn(rowStateClassName, "tabular-nums text-muted-foreground")}>
+                        {elapsedFrom ? <WorkingDuration startedAt={elapsedFrom} />
+                          : <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />}
+                      </span>
+                    )}
                   </div>
-                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-2.5 text-[11px] leading-[13px] text-secondary-label">
+                  <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] leading-[13px] text-secondary-label">
                     <span className="min-w-0 flex-1 truncate" title={summary ?? undefined}>
-                      {rowStatus ? (
-                        <span className={cn("font-medium", rowStatus.className)}>{rowStatus.word}</span>
-                      ) : null}
                       {[
                         showsScratchMachine && props.scratchMachineLabel,
                         layout.project && props.projectDisplayName,
                         summary,
                       ]
                         .filter(Boolean)
-                        .map((part) => ` · ${part}`)}
+                        .join(" · ")}
                     </span>
                     {terminalStatusIcon}
                     {prBadge}
+                    {!showsState ? null : isWokeStatus ? wokeButton : rowStatus && (
+                      <span aria-hidden className={cn(rowStateClassName, "font-medium", rowStatus.className)}>{rowStatus.word}</span>
+                    )}
                   </div>
                 </div>
               ) : title}
@@ -1399,44 +1433,23 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ) : (
                 <span
                   className={cn(
-                    "group/sidebar-status-slot relative ml-auto flex h-5 min-w-8 shrink-0 items-stretch justify-end text-xs",
+                    "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs",
+                    !macDesktop && "min-w-8",
                     props.sweepAction !== null && "hidden",
                     jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                   )}
                 >
-                  <span
+                  {!macDesktop && (<span
                     className={cn(
                       isWokeStatus
                         ? "pointer-events-auto"
                         : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
                       "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
-                      macDesktop && "flex-col items-end gap-0.5 text-[11px] leading-[14px]",
                     )}
                   >
-                    {rowStatus && !isWokeStatus ? null : topStatus ? (
+                    {topStatus ? (
                       isWokeStatus ? (
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <button
-                                type="button"
-                                aria-label="Dismiss Woke notification"
-                                onClick={handleAcknowledgeWokeClick}
-                                className={cn(
-                                  "inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                                  topStatus.className,
-                                )}
-                              >
-                                <AlarmClockIcon
-                                  aria-hidden
-                                  className={cn("shrink-0", macDesktop ? "size-3" : "size-4")}
-                                />
-                                <span role="status">{topStatus.label}</span>
-                              </button>
-                            }
-                          />
-                          <TooltipPopup side="top">Dismiss Woke notification</TooltipPopup>
-                        </Tooltip>
+                        wokeButton
                       ) : (
                         <span
                           className={cn(
@@ -1463,16 +1476,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                     ) : (
                       <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
                     )}
-                    {macDesktop && (
-                      <span className="text-muted-foreground">
-                        {elapsedFrom ? <WorkingDuration startedAt={elapsedFrom} />
-                          : <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />}
-                      </span>
-                    )}
-                    {macDesktop && !isWokeStatus && (layout.provider ? providerIcons : remoteMachineIcon)}
-                  </span>
+                  </span>)}
                   {props.settlementSupported || canOperateThread || hasUnsentDraft || canStarFromRow ? (
                     <span
+                      data-row-controls=""
                       className={cn(
                         // Mouse clicks leave Settle focused; focus-within would pin controls over
                         // the status label after the pointer leaves. Use focus-visible instead.

@@ -53,7 +53,7 @@ import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { ChatEmptyStateHero } from "../../synara/ChatEmptyStateHero";
 import { BotHero } from "../../orbit/bots/BotHero";
-import { useBotOfChat } from "../../orbit/bots/useBots";
+import { setChatBot, useBotOfChat, useBots } from "../../orbit/bots/useBots";
 import { TriageDraftHero } from "./TriageDraftHero";
 import { resolveProjectSettings } from "@orbit/shared/projectSettings";
 import { resolveProjectDefaultProviderModelSelection } from "../../providerInstances";
@@ -89,7 +89,9 @@ export function DraftHeroHeadline({
     (store) => store.setLogicalProjectDraftThreadId,
   );
   const getComposerDraft = useComposerDraftStore((store) => store.getComposerDraft);
-  const bot = useBotOfChat(useComposerDraftStore((store) => (draftId ? store.getDraftSession(draftId)?.threadId : undefined)));
+  const draftThread = useComposerDraftStore((store) => (draftId ? store.getDraftSession(draftId)?.threadId : undefined));
+  const bot = useBotOfChat(draftThread);
+  const bots = useBots();
   // A boolean, so typing in a draft does not re-render the hero.
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
@@ -414,7 +416,8 @@ export function DraftHeroHeadline({
       </Tooltip>
     ) : null;
 
-  if (bot) return <BotHero bot={bot} />;
+  if (bot && draftThread) return <BotHero bot={bot} thread={draftThread} />;
+  const projectBot = isScratchDraft ? undefined : bots.find((row) => row.project === activeProject?.id);
 
   if (isScratchDraft && isTriageDraftPrompt) {
     const environment = environments.find(
@@ -434,6 +437,11 @@ export function DraftHeroHeadline({
       {scratchWorkspaceRoot === null ? null : (
         <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
           {isScratchDraft ? projectSelector : orStartWithoutProject}
+        </p>
+      )}
+      {projectBot && draftThread && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          <InlineButton onClick={() => void setChatBot(projectBot.project, draftThread, true)}>Chat with {projectBot.name}</InlineButton>
         </p>
       )}
     </div>

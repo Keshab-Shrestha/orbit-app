@@ -99,6 +99,22 @@ export const GoalPortion = Schema.Struct({
   checkAfter: Schema.optional(IsoDateTime),
   queueReason: Schema.optional(Schema.Literals(["concurrency_limit", "workspace_busy"])),
   dispatchError: Schema.optional(Schema.String),
+  /** ADR-186. How the plan says this part will be proved. The owner sees it before approval. */
+  proof: Schema.optional(Schema.Struct({
+    kind: Schema.Literals(["pictures", "check", "file", "answer"]),
+    how: TrimmedNonEmptyString,
+  })),
+  /** What Orbit found itself after the part ended. Absent when code cannot check the proof. */
+  proved: Schema.optional(Schema.Struct({
+    state: Schema.Literals(["shown", "missing"]),
+    note: Schema.String,
+    checks: Schema.optional(Schema.Array(Schema.String)),
+    files: Schema.optional(Schema.Array(Schema.String)),
+    pictures: Schema.optional(Schema.Array(Schema.Struct({
+      path: Schema.String, thread: ThreadId, url: Schema.String, at: Schema.Number,
+      when: Schema.Literals(["before", "during", "after", "now"]),
+    }))),
+  })),
   result: Schema.optional(Schema.String),
   lastRunId: Schema.optional(Schema.String),
   notified: Schema.optional(Schema.Boolean),

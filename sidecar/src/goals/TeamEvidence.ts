@@ -28,6 +28,8 @@ const reference = (p: GoalPortion, index: number) => ({
   evidencePacket: p.execution?.assessment?.packet,
   correctionOf: p.execution?.correction,
   outputs: p.outputs?.map((path, i) => ({ path, digest: p.execution?.fingerprints?.[i] })),
+  promisedProof: p.proof,
+  proof: p.proved && { state: p.proved.state, note: p.proved.note, checks: p.proved.checks, files: p.proved.files, pictures: p.proved.pictures?.length },
   report: p.result,
   unresolved: p.dispatchState === "needs_attention" ? p.dispatchError : undefined,
   findings: p.dispatchState === "needs_attention" ? p.execution?.assessment?.findings : undefined,

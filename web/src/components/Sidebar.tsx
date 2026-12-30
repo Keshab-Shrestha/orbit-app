@@ -1,3 +1,4 @@
+import { BotPanel } from "../orbit/bots/BotPanel";
 import { BotRow } from "../orbit/bots/BotRow";
 import { useBots, workerChats } from "../orbit/bots/useBots";
 import {
@@ -1052,7 +1053,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? telegramThreadsOf(listedThreads, primaryEnvironmentId)
       : EMPTY_THREADS;
   // ADR-185. A worker that needs the owner stays in the list.
-  const workerThreads = workerChats(useBots());
+  const projectBots = useBots();
+  const [openBot, setOpenBot] = useState<string | null>(null);
+  const shownBot = projectBots.find((row) => row.project === openBot);
+  const workerThreads = workerChats(projectBots);
   const isQuietWorker = (thread: EnvironmentThreadShell) =>
     workerThreads.has(thread.id) && thread.environmentId === primaryEnvironmentId &&
     !["approval", "input", "request"].includes(resolveSidebarThreadStatus(thread));
@@ -3317,7 +3321,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             const isCollapsed=collapsedProjects.has(group.key);
                             const waiting=group.threads.filter(t=>attentionKeys.has(threadShellKey(t))).length;
                             const running=group.threads.filter(t=>busyKeys.has(threadShellKey(t))).length;
-                            items.push(
+                            const first = group.threads[0];
+                            const bot = first && !group.isScratch && first.environmentId === primaryEnvironmentId
+                              ? projectBots.find((row) => row.project === first.projectId) : undefined;
+                            if (bot) items.push(
+                              <BotRow key={`project:${group.key}`} bot={bot} label={group.label} count={group.threads.length} collapsed={isCollapsed}
+                                hint={!isCollapsed ? null : waiting > 0 ? { text: needYouText(waiting), state: "waiting" }
+                                  : running > 0 ? { text: `${running} working`, state: "working" } : null}
+                                onToggle={() => toggleProjectCollapsed(group.key)} onOpen={() => setOpenBot(bot.project)} />,
+                            );
+                            else items.push(
                               <li
                                 key={`project:${group.key}`}
                                 data-testid="sidebar-project-header"
@@ -3358,8 +3371,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 )}
                               </li>,
                             );
-                            if (!isCollapsed && !group.isScratch && group.threads[0]?.environmentId === primaryEnvironmentId)
-                              items.push(<BotRow key={`bot:${group.key}`} project={group.threads[0].projectId} />);
                             for (const thread of group.threads) {
                               if (collapsedProjects.has(group.key)) continue;
                               items.push(renderThreadRow(thread, "active"));
@@ -3509,6 +3520,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />
+      {shownBot && primaryEnvironmentId && (
+        <BotPanel key={shownBot.project} bot={shownBot} environmentId={primaryEnvironmentId} onClose={() => setOpenBot(null)} />
+      )}
     </SidebarFolderDrop>
   );
   if (separateNav) return threadPane;

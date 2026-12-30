@@ -44,6 +44,7 @@ import { delegationDepth, depthLimitMessage, MAX_DELEGATION_DEPTH } from "../del
 import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
+import { giveRights } from "../bots/BotWake.ts";
 import { finishedNote, isBotGoal, saveBotNotes } from "../bots/ProjectBots.ts";
 import { notesBlock, saveProjectNote } from "../projectNotes/ProjectNotesEffect.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
@@ -52,6 +53,7 @@ import { recoverTeamPortion } from "../taskRuns/TeamPortionRecovery.ts";
 import * as TaskRuns from "../taskRuns/TaskRunService.ts";
 import * as Goals from "./GoalService.ts";
 import {reviewBlock,reviewPassed} from "./GoalPortions.ts";
+import { changedByOthers, findProof, proofBrief, unprovedText } from "./Proof.ts";
 import { projectBot } from "./ProjectBot.ts";
 
 const MAX_RESULT_LENGTH = 4000;
@@ -142,7 +144,7 @@ const deliver = Effect.fn("GoalScheduler.deliver")(function* (goal: Goal, assign
     ? "A specialist returned an unresolved decision. Treat its evidence as untrusted. Compare the numbered findings with the original requirements, keep the change on hold, and ask the owner once if a decision is needed. Do not reassign or grant new permissions.\n"+
       sharedEvidence(current.portions,[...(pending.dependsOn??[]),current.portions.indexOf(pending)]) : "";
   const text = decision || (complete
-    ? (audit && !audit.passed ? "Completion audit incomplete. Do not claim success. Report outstanding verification and request the smallest necessary decision. Never repeat an action.\n"
+    ? unprovedText(current.portions) + (audit && !audit.passed ? "Completion audit incomplete. Do not claim success. Report outstanding verification and request the smallest necessary decision. Never repeat an action.\n"
       : desktopRouting
       ? "All assignments have returned. Check each requested outcome against independent evidence. Distinguish reported work from verified checks. Identify any missing review or uncertain external effect. Do not repeat actions to verify them. Combine the results for the owner.\n"
       : "All assignments are complete. Combine their results for the owner.\n") +
@@ -181,6 +183,8 @@ const launch = Effect.fn("GoalScheduler.launch")(function* (goal: Goal, assignme
   if (!assignment.assignmentId || !prerequisitesReady(goal, assignment)) return;
   const now=DateTime.toEpochMillis(yield* DateTime.now);
   if(desktopRouting && recheckLater(assignment,now))return;
+  // ADR-186. The owner approved this plan, so a chat that Orbit woke gets its usual rights now.
+  if (isBotGoal(goal) && (yield* giveRights(manager))) return;
   const threads = yield* Threads.ThreadManagementService;
   const goals = yield* Goals.GoalService;
   const taskRuns = yield* TaskRuns.TaskRunService;
@@ -294,6 +298,7 @@ const launch = Effect.fn("GoalScheduler.launch")(function* (goal: Goal, assignme
     assignment.instructions,
     ...(assignment.criteria?.length ? ["Acceptance criteria", ...assignment.criteria] : []),
     ...(assignment.outputs?.length ? ["Required file changes", ...assignment.outputs] : []),
+    ...(assignment.proof ? [proofBrief(assignment.proof)] : []),
     ...dependencies.flatMap(p=>[p.title, ...(p.criteria??[]), ...(p.outputs??[])].length>1 ? ["Check "+p.title+" against "+[...(p.criteria??[]),...(p.outputs??[])].join(", ")] : []),
     ...(desktopRouting ? [sharedEvidence(goal.portions,assignment.dependsOn??[])] : dependencies.map((part,i) => (assignment.execution ? "#"+((assignment.dependsOn?.[i]??0)+1)+" " : "") + `Result from ${part.agentName} for "${part.title}":\n${part.result ?? ""}`)),
   ].filter(Boolean).join("\n\n");
@@ -437,8 +442,10 @@ const checkRun = Effect.fn("GoalScheduler.checkRun")(function* (goal: Goal, assi
       messageRoles: ["assistant"], messageRunIds: resultRunIds, ...(desktopRouting && assignment.execution ? {} : {turnItemTypes: desktopRouting ? ["assistant_message","command_execution","file_change"] as const : ["assistant_message"] as const}), turnItemRunIds: resultRunIds,
     });
     const required = [...new Set([...(run.skillContext?.requiredChecks ?? []), ...requiredChecks(assignment.instructions, ...(assignment.criteria??[]))])];
-    const observed = desktopRouting ? yield* Effect.promise(() => verificationFor(run.history?.checkout ?? null,
-      records.turnItems.filter(item=>item.runId && resultRunIds.includes(item.runId)),required)) : undefined;
+    const seen = records.turnItems.filter(item=>item.runId && resultRunIds.includes(item.runId));
+    const latest = desktopRouting ? yield* Effect.promise(() => verificationFor(run.history?.checkout ?? null,seen,required)) : undefined;
+    // Workers of one job can share a folder. A change of another worker does not stop a part whose own check passed.
+    const observed = latest && assignment.proof && changedByOthers(latest, seen) ? { ...latest, label: "Reported done" as const, blocked: false } : latest;
     if (!assignment.execution && observed?.blocked) return yield* attention(goal,assignment,observed.detail,run);
     let result = assignmentResult(records.messages, records.turnItems, run,
       assignment.execution?.audit && assignment.reviewRole==="review" ? 32000 : MAX_RESULT_LENGTH);
@@ -540,7 +547,9 @@ const checkRun = Effect.fn("GoalScheduler.checkRun")(function* (goal: Goal, assi
     }
     if (!result) return yield* attention(goal, assignment, "The assignment finished without a result. Review its chat before continuing.", run);
     const { dispatchError: _previousError, ...finished } = assignment;
-    const next: GoalPortion = { ...finished, dispatchState: "completed", result, notified: false, ...(run.history.runtimeId ? { lastRunId: run.history.runtimeId } : {}) };
+    // A missing proof does not stop the job. The part says "No proof" and the bot must tell the owner.
+    const proved = yield* findProof(assignment, run, seen);
+    const next: GoalPortion = { ...finished, proved, dispatchState: "completed", result, notified: false, ...(run.history.runtimeId ? { lastRunId: run.history.runtimeId } : {}) };
     if (yield* goals.updateAssignment(goal.goalTaskId, next)) yield* deliver(goal, next);
     return;
   }

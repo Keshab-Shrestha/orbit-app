@@ -100,6 +100,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       startFromOrigin?: boolean;
       replace?: boolean;
       fresh?: boolean;
+      /** The chat is for the project bot. It can use an empty bot chat again. */
+      bot?: boolean;
       /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
       prompt?: string;
     },
@@ -239,7 +241,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     const reusableStoredDraftThread =
       storedDraftThread !== null &&
       storedDraftThread.promotedTo == null &&
-      !isBotChat(storedDraftThread.threadId) &&
+      (options?.bot || !isBotChat(storedDraftThread.threadId)) &&
       storedDraftThreadRef !== null &&
       readThreadShell(storedDraftThreadRef) === null
         ? storedDraftThread

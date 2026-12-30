@@ -1,5 +1,5 @@
 import { scopeProjectRef } from "@orbit/client-runtime/environment";
-import { ProjectId, type EnvironmentId } from "@orbit/contracts";
+import { ProjectId, type EnvironmentId, type GoalPortion } from "@orbit/contracts";
 import { useSyncExternalStore } from "react";
 
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
@@ -15,6 +15,9 @@ export interface BotPart {
   readonly title: string;
   readonly state: "waiting" | "queued" | "running" | "completed" | "needs_attention" | null;
   readonly retrying: boolean;
+  readonly proof: NonNullable<GoalPortion["proof"]> | null;
+  readonly proved: NonNullable<GoalPortion["proved"]> | null;
+  readonly reviewed: boolean;
   /** The chat of the worker, or null before the part starts. */
   readonly thread: string | null;
 }
@@ -28,6 +31,18 @@ export interface BotJob {
   readonly updated: string;
   readonly parts: ReadonlyArray<BotPart>;
 }
+/** What may wake the bot, and what Orbit did about it. */
+export interface BotWakes {
+  readonly pulls: boolean;
+  readonly issues: boolean;
+  /** The time of the morning check, or an empty text for off. */
+  readonly morning: string;
+  readonly looked: number | null;
+  readonly problem: string;
+  readonly perDay: number;
+  /** How many times Orbit woke the bot today. */
+  readonly today: number;
+}
 export interface Bot {
   readonly project: string;
   readonly projectName: string;
@@ -36,15 +51,20 @@ export interface Bot {
   readonly ask: boolean;
   readonly retry: boolean;
   readonly chats: ReadonlyArray<string>;
+  readonly wake: BotWakes;
   readonly jobs: ReadonlyArray<BotJob>;
 }
 
 const REFRESH_MS = 5000;
 const NO_BOTS: ReadonlyArray<Bot> = [];
+export interface BotSettings {
+  readonly name?: string; readonly rules?: string; readonly ask?: boolean; readonly retry?: boolean;
+  readonly pulls?: boolean; readonly issues?: boolean; readonly morning?: string;
+}
 type Fields =
   | { readonly action: "list" }
-  | { readonly action: "chat"; readonly project: string; readonly thread: string }
-  | { readonly action: "save"; readonly project: string; readonly name?: string; readonly rules?: string; readonly ask?: boolean; readonly retry?: boolean };
+  | { readonly action: "chat" | "plain"; readonly project: string; readonly thread: string }
+  | ({ readonly action: "save"; readonly project: string } & BotSettings);
 
 let bots: ReadonlyArray<Bot> | null = null;
 let seen = "";
@@ -120,19 +140,25 @@ export function botLine(bot: Bot): string {
   ].filter(Boolean).join(" · ") || (open.length ? "Work is queued" : "No open work");
 }
 
-/** Opens a new chat with the bot of a project. */
+/** The owner gave the bot its own name. The default name comes from the project. */
+export const hasOwnName = (bot: Bot): boolean => bot.name !== `${bot.projectName} bot`;
+
+/** Adds the bot to an empty chat, or takes it out. A chat with messages stays what it is. */
+export const setChatBot = (project: string, thread: string, on: boolean): Promise<void> =>
+  botRequest({ action: on ? "chat" : "plain", project, thread }).catch((cause: unknown) =>
+    showToast({ text: cause instanceof Error ? cause.message : "The bot of this chat did not change." }));
+
+/** Opens a chat with the bot of a project. An empty chat that waits is used again. */
 export function useOpenBotChat(): (project: string, prompt?: string) => Promise<void> {
   const environmentId = usePrimaryEnvironmentId();
   const openThread = useNewThreadHandler();
   return async (project, prompt) => {
     if (environmentId === null) return;
     const opened = await openThread(scopeProjectRef(environmentId as EnvironmentId, ProjectId.make(project)), {
-      fresh: true, envMode: "local", worktreePath: null, branch: null, startFromOrigin: false,
+      bot: true, envMode: "local", worktreePath: null, branch: null, startFromOrigin: false,
       ...(prompt === undefined ? {} : { prompt }),
     });
-    if (!opened) return;
-    await botRequest({ action: "chat", project, thread: opened.threadId }).catch((cause: unknown) =>
-      showToast({ text: cause instanceof Error ? cause.message : "The bot could not join this chat." }));
+    if (opened) await setChatBot(project, opened.threadId, true);
   };
 }
 

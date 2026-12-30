@@ -23,6 +23,8 @@ export interface SplitPortionInput {
   readonly correctOnce?: boolean | undefined;
   readonly reviewRole?: "review" | "after-review" | undefined;
   readonly dependsOn?: ReadonlyArray<number> | undefined;
+  /** ADR-186. How the worker proves this part. */
+  readonly proof?: { readonly kind: "pictures" | "check" | "file" | "answer"; readonly how: string } | undefined;
 }
 
 export function coordinatedSplit(work:SplitPortionInput, designer?:string, reviewer?:string):SplitPortionInput[] {
@@ -64,7 +66,7 @@ export const resolveAgent = (agents: ReadonlyArray<ListedAgent>, query: string):
 };
 
 /** The portions of a split, or the words that say what is wrong. One bad portion refuses the whole split. */
-export const validateSplit = (raw: ReadonlyArray<SplitPortionInput> | undefined, agents: ReadonlyArray<ListedAgent>): SplitCheck => {
+export const validateSplit = (raw: ReadonlyArray<SplitPortionInput> | undefined, agents: ReadonlyArray<ListedAgent>, needsProof = false): SplitCheck => {
   if (raw === undefined || raw.length === 0) return { ok: false, text: "split needs at least one portion (agent, title, instructions)." };
   if (raw.length > MAX_PORTIONS) return { ok: false, text: `split takes at most ${MAX_PORTIONS} portions.` };
   const portions: GoalPortion[] = [];
@@ -95,6 +97,10 @@ export const validateSplit = (raw: ReadonlyArray<SplitPortionInput> | undefined,
     const writers=dependencies.filter(i=>portions[i-1]?.outputs?.length && !portions[i-1]?.reviewRole);
     if(row.correctOnce && (row.reviewRole!=="review" || writers.length!==1))
       return {ok:false,text:"A correction needs one independent review and exactly one original file writer."};
+    const how = row.proof?.how.trim().replace(/\s+/gu, " ") ?? "";
+    // A review and a consultation answer in words. Their result is the proof.
+    if (needsProof && !how && !row.reviewRole && !row.consultation)
+      return { ok: false, text: `Portion ${n} needs proof {kind, how}. Kinds: pictures for a page or a design, check for code, file for text or research, answer for a question.` };
     const paths = new Set<string>();
     for (const path of outputs) {
       if (path.length>400 || /[\\:*?\[\]\x00-\x1f]/.test(path) || path.split("/").some(s=>!s || s==="." || s===".." || s.toLowerCase()===".git"))
@@ -106,7 +112,7 @@ export const validateSplit = (raw: ReadonlyArray<SplitPortionInput> | undefined,
       if (owner>=0 && !dependencies.includes(owner+1))
         return {ok:false,text:"Portions "+(owner+1)+" and "+n+" target the same file. Combine them or add an explicit dependency."};
     }
-    portions.push({ ...(row.consultation?{consultation:row.consultation}:{}),
+    portions.push({ ...(how ? { proof: { kind: row.proof!.kind, how } } : {}), ...(row.consultation?{consultation:row.consultation}:{}),
       ...(row.correctOnce?{correctionOwner:writers[0]!-1}:{}), ...(outputs.length ? {outputs} : {}), ...(criteria.length ? {criteria} : {}), ...(row.reviewRole ? {reviewRole:row.reviewRole} : {}), ...(dependencies.length ? { dependsOn: dependencies.map((id) => id - 1) } : {}), agentId: agent.id, agentName: agent.name, title, instructions: (row.instructions ?? "").trim(), startedTaskId: null });
   }
   return { ok: true, portions };

@@ -9,6 +9,8 @@ import * as AssetSigner from "./assets/AssetSigner.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
+import * as BotWake from "./bots/BotWake.ts";
+import * as Scheduler from "./scheduling/Scheduler.ts";
 import * as PullRequestWatchReactor from "./orchestration-v2/PullRequestWatchReactor.ts";
 import { pollChatWatches } from "./pullRequest/ChatWatch.ts";
 import * as DelegatedTaskQuestionReactor from "./orchestration-v2/DelegatedTaskQuestionReactor.ts";
@@ -696,6 +698,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     Layer.provide(layerPullRequestService),
     Layer.provide(ProjectionStoreV2.layer),
   ),
+  BotWake.layer.pipe(Layer.provide(layerPullRequestService), Layer.provide(Scheduler.layer)),
   Layer.effectDiscard(
     pollChatWatches().pipe(
       Effect.ignore({ log: true }),

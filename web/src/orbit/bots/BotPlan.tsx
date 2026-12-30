@@ -6,6 +6,7 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { goalErrorText, isBotPlan } from "../helpers/goalModel";
 import { useGoals } from "../helpers/useGoals";
+import { PromisedProof } from "./Proof";
 import { refreshBots, useBotOfChat } from "./useBots";
 
 /** The plan that waits for the owner in this chat, or null. A supervised project has its own review on the Board. */
@@ -42,7 +43,7 @@ export function BotPlan({ goal, environmentId }: { readonly goal: Goal; readonly
         <h3>{title ?? "Plan"}<small>{goal.portions.length === 1 ? "1 part" : `${goal.portions.length} parts`}</small></h3>
         <ol>{goal.portions.map((part, index) => (
           <li key={index}>
-            <details><summary><b>{part.title}</b><small>{part.agentName}</small></summary>
+            <details><summary><b>{part.title}</b><small>{part.agentName}</small>{part.proof && <PromisedProof proof={part.proof} />}</summary>
               <p>{part.instructions}</p>
               {part.dependsOn?.length ? <p>Starts after part {part.dependsOn.map((position) => position + 1).join(" and ")}.</p> : null}
             </details>

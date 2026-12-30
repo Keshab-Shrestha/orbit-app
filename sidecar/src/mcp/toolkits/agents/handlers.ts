@@ -140,7 +140,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
         return {...row,agent:best.id};
       });
     }
-    const checked = validateSplit(portions, agents);
+    const checked = validateSplit(portions, agents, bot !== null);
     if (!checked.ok) return yield* result({ ok: false, text: `${checked.text} Fix it and call split again.` });
     if (input.coordinated && checked.portions[0]?.agentId===checked.portions[1]?.agentId)
       return yield* result({ok:false,text:"Select a designer distinct from the implementation owner."});

@@ -7,6 +7,7 @@ import {
   type ThreadId,
 } from "@orbit/contracts";
 import { PROJECT_BOT_RETRY } from "@orbit/shared/goalProgress";
+import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -41,6 +42,23 @@ const BOT_AGENT = "bot:";
 export const botAgentId = (project: string): string => BOT_AGENT + project;
 export const isBotGoal = (goal: Pick<Goal, "managerAgentId">): boolean => goal.managerAgentId.startsWith(BOT_AGENT);
 
+/** What may wake a bot. Everything is off until the owner turns it on. */
+export interface WakeRules {
+  /** A failed check or a new comment on a pull request of the owner. */
+  readonly pulls: boolean;
+  /** A new issue on GitHub. */
+  readonly issues: boolean;
+  /** The time of the morning check, for example 08:00. Empty means off. */
+  readonly morning: string;
+  readonly looked: number | null;
+  /** Why the last look failed, or an empty text. */
+  readonly problem: string;
+}
+export const WAKES_PER_DAY = 3;
+/** The start of the id of a message that Orbit wrote to wake a bot. */
+export const WAKE_MESSAGE = "bot-wake:";
+const NO_WAKES: WakeRules = { pulls: false, issues: false, morning: "", looked: null, problem: "" };
+
 const NAME_MAX = 60;
 const RULES_MAX = 4000;
 const JOBS_SHOWN = 8;
@@ -51,14 +69,21 @@ export const setup = Effect.fn("bots.setup")(function* (sql: Sql) {
     project TEXT PRIMARY KEY, name TEXT NOT NULL, rules TEXT NOT NULL, ask INTEGER NOT NULL, retry INTEGER NOT NULL)`;
   yield* sql`CREATE TABLE IF NOT EXISTS orbit_bot_chats (thread TEXT PRIMARY KEY, project TEXT NOT NULL, noted TEXT NOT NULL)`;
   yield* sql`CREATE TABLE IF NOT EXISTS orbit_bot_jobs (goal TEXT PRIMARY KEY, title TEXT NOT NULL)`;
+  // ADR-186. The rules of the owner, what Orbit has seen, and each time that Orbit woke a bot.
+  yield* sql`CREATE TABLE IF NOT EXISTS orbit_bot_wake_rules (project TEXT PRIMARY KEY, pulls INTEGER NOT NULL, issues INTEGER NOT NULL,
+    morning TEXT NOT NULL, looked INTEGER, problem TEXT NOT NULL)`;
+  yield* sql`CREATE TABLE IF NOT EXISTS orbit_bot_seen (project TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, key))`;
+  yield* sql`CREATE TABLE IF NOT EXISTS orbit_bot_wakes (thread TEXT PRIMARY KEY, project TEXT NOT NULL, at INTEGER NOT NULL, day TEXT NOT NULL,
+    title TEXT NOT NULL, mode TEXT NOT NULL, raised INTEGER NOT NULL)`;
 });
 
 type Saved = { readonly project: string; readonly name: string; readonly rules: string; readonly ask: number; readonly retry: number };
+const defaultName = (projectName: string): string => `${projectName} bot`;
 /** A project has its bot from the start. A row exists only after the owner changes something. */
 const toBot = (project: { readonly id: string; readonly name: string }, row: Saved | undefined): ProjectBot => ({
   project: project.id,
   projectName: project.name,
-  name: row?.name || `${project.name} bot`,
+  name: row?.name || defaultName(project.name),
   rules: row?.rules ?? "",
   ask: row?.ask !== 0,
   retry: row?.retry !== 0,
@@ -78,11 +103,15 @@ export const botOfChat = Effect.fn("bots.ofChat")(function* (
   sql: Sql,
   chat: ChatOrigin & { readonly id: ThreadId; readonly projectId: string },
 ) {
-  if (!isOwnerChat(chat)) return null;
   yield* setup(sql);
+  // Only Orbit's code writes this table, so a chat cannot claim that Orbit woke it.
+  const woken = (yield* sql`SELECT 1 FROM orbit_bot_wakes WHERE thread = ${chat.id}`).length > 0;
+  if (!woken && !isOwnerChat(chat)) return null;
   const rows = yield* sql`SELECT 1 FROM orbit_bot_chats c WHERE c.thread = ${chat.id} AND c.project = ${chat.projectId}
     AND NOT EXISTS (SELECT 1 FROM task_runs t WHERE t.thread_id = c.thread)`;
-  return rows.length ? yield* botOf(sql, chat.projectId) : null;
+  const bot = rows.length ? yield* botOf(sql, chat.projectId) : null;
+  // The owner did not ask for this work, so the plan always waits.
+  return bot && woken ? { ...bot, ask: true } : bot;
 });
 
 /** The goal that a bot chat still plans, or null. */
@@ -108,7 +137,7 @@ const isOpen = (job: Job) =>
   (job.status === "approved" && job.parts.some((part) => part.dispatchState !== undefined && part.dispatchState !== "completed"));
 
 /** The jobs of a project from all chats. Open jobs come first. */
-const jobsOf = Effect.fn("bots.jobs")(function* (sql: Sql, project: string) {
+export const jobsOf = Effect.fn("bots.jobs")(function* (sql: Sql, project: string) {
   const rows = yield* sql<{ id: string; title: string | null; thread: string; chat: string; status: string; updated: string; portions: string }>`
     SELECT g.goal_task_id AS id, j.title, t.thread_id AS thread, json_extract(t.payload_json, '$.title') AS chat, g.status, g.updated_at AS updated, g.portions
     FROM goals g JOIN orchestration_v2_projection_threads t ON t.thread_id = g.manager_thread_id
@@ -144,7 +173,9 @@ const brief = (bot: ProjectBot): string =>
       "All your chats share the project notes and one job list, so this chat can continue work from another chat.",
     "You plan and check. Workers do the work. Answer questions, status and small talk yourself. " +
       "For work, call the agent tool with action list, then action split with title (the name of the job) and portions. One portion is enough for a small job. Any worker may work for you. " +
-      "Give each portion clear instructions and criteria, because a worker does not see this chat. Let another worker review important changes.",
+      "Give each portion clear instructions and criteria, because a worker does not see this chat. Let another worker review important changes. " +
+      "Give each portion a proof that the owner can look at: pictures for a page, a check command for code, a file for text or research. " +
+      "Orbit shows the proof under the job. Never call a part done when Orbit found no proof for it.",
     bot.ask
       ? "The owner approves each plan before work starts. After split, say the plan in short words and end your turn. "
       : "Orbit starts the plan at once. After split, end your turn. ",
@@ -192,17 +223,47 @@ export const finishedNote = Effect.fn("bots.finishedNote")(function* (goal: Goal
   yield* setup(sql);
   const [job] = yield* sql<{ title: string }>`SELECT title FROM orbit_bot_jobs WHERE goal = ${goal.goalTaskId}`;
   const first = (text: string | null | undefined) => (text ?? "").split("\n").map((line) => line.replace(/^[#>*\s-]+/u, "").trim()).find(Boolean)?.slice(0, 200) ?? "";
-  return [`Finished: ${job?.title || chat}`, ...goal.portions.map((part) => `- ${part.agentName}, ${part.title}. ${first(part.result)}`.trim())].join("\n");
+  return [`Finished: ${job?.title || chat}`, ...goal.portions.map((part) => `- ${part.agentName}, ${part.title}. ${part.proved?.state === "missing" ? "No proof. " : ""}${first(part.result)}`.trim())].join("\n");
 });
 
 const Request = Schema.Struct({
-  action: Schema.Literals(["list", "save", "chat"]),
+  action: Schema.Literals(["list", "save", "chat", "plain"]),
   project: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
   thread: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
   name: Schema.optional(Schema.String.check(Schema.isMaxLength(NAME_MAX))),
   rules: Schema.optional(Schema.String.check(Schema.isMaxLength(RULES_MAX))),
   ask: Schema.optional(Schema.Boolean),
   retry: Schema.optional(Schema.Boolean),
+  pulls: Schema.optional(Schema.Boolean),
+  issues: Schema.optional(Schema.Boolean),
+  morning: Schema.optional(Schema.String.check(Schema.isPattern(/^(?:(?:[01]\d|2[0-3]):[0-5]\d)?$/))),
+});
+type SavedRules = { readonly project: string; readonly pulls: number; readonly issues: number; readonly morning: string; readonly looked: number | null; readonly problem: string };
+const toRules = (row: SavedRules | undefined): WakeRules =>
+  row ? { pulls: row.pulls === 1, issues: row.issues === 1, morning: row.morning, looked: row.looked, problem: row.problem } : NO_WAKES;
+
+const twoDigits = (value: number) => String(value).padStart(2, "0");
+/** The day and the time on the clock of this Mac. */
+export const localClock = (now: number) => {
+  const { year, month, day, hour, minute } = DateTime.toParts(DateTime.setZone(DateTime.makeUnsafe(now), DateTime.zoneMakeLocal()));
+  return { day: `${year}-${twoDigits(month)}-${twoDigits(day)}`, time: `${twoDigits(hour)}:${twoDigits(minute)}` };
+};
+
+const saveRules = Effect.fn("bots.saveRules")(function* (sql: Sql, project: string, input: { readonly pulls?: boolean | undefined; readonly issues?: boolean | undefined; readonly morning?: string | undefined }) {
+  if (input.pulls === undefined && input.issues === undefined && input.morning === undefined) return;
+  const [row] = yield* sql<SavedRules>`SELECT * FROM orbit_bot_wake_rules WHERE project = ${project}`;
+  const old = toRules(row);
+  const next = { pulls: input.pulls ?? old.pulls, issues: input.issues ?? old.issues, morning: input.morning ?? old.morning };
+  // A rule that starts again must not report what happened while it was off.
+  if (next.pulls !== old.pulls) yield* sql`DELETE FROM orbit_bot_seen WHERE project = ${project} AND (key = 'pulls' OR key LIKE 'pull:%')`;
+  if (next.issues !== old.issues) yield* sql`DELETE FROM orbit_bot_seen WHERE project = ${project} AND key = 'issues'`;
+  // A time that has passed today starts tomorrow.
+  if (next.morning !== old.morning) {
+    const clock = localClock(yield* Clock.currentTimeMillis);
+    yield* sql`DELETE FROM orbit_bot_seen WHERE project = ${project} AND key LIKE 'morning-%'`;
+    if (next.morning && clock.time >= next.morning) yield* sql`INSERT INTO orbit_bot_seen VALUES (${project}, 'morning-day', ${clock.day})`;
+  }
+  yield* sql`INSERT OR REPLACE INTO orbit_bot_wake_rules VALUES (${project}, ${next.pulls ? 1 : 0}, ${next.issues ? 1 : 0}, ${next.morning}, NULL, '')`;
 });
 
 export const botRequest = Effect.fn("bots.request")(function* (input: typeof Request.Type) {
@@ -213,19 +274,26 @@ export const botRequest = Effect.fn("bots.request")(function* (input: typeof Req
     const project = all.find(({ id }) => id === input.project)?.id;
     const bot = project ? yield* botOf(sql, project) : null;
     if (!bot) return null;
-    if (input.action === "chat") {
+    if (input.action === "chat" || input.action === "plain") {
       if (!input.thread) return null;
       // A chat that has a message already stays what it is.
       const used = yield* sql`SELECT 1 FROM orchestration_v2_projection_threads WHERE thread_id = ${input.thread}`;
       if (used.length) return null;
-      yield* sql`INSERT OR IGNORE INTO orbit_bot_chats VALUES (${input.thread}, ${bot.project}, ${DateTime.formatIso(yield* DateTime.now)})`;
+      if (input.action === "plain") yield* sql`DELETE FROM orbit_bot_chats WHERE thread = ${input.thread}`;
+      else yield* sql`INSERT OR IGNORE INTO orbit_bot_chats VALUES (${input.thread}, ${bot.project}, ${DateTime.formatIso(yield* DateTime.now)})`;
     } else {
       const next = { name: input.name?.trim() ?? bot.name, rules: input.rules?.trim() ?? bot.rules, ask: input.ask ?? bot.ask, retry: input.retry ?? bot.retry };
-      yield* sql`INSERT OR REPLACE INTO orbit_bots VALUES (${bot.project}, ${next.name}, ${next.rules}, ${next.ask ? 1 : 0}, ${next.retry ? 1 : 0})`;
+      // The default name is not saved, so it follows the name of the project. The name of the bot never changes the project.
+      const name = next.name === defaultName(bot.projectName) ? "" : next.name;
+      yield* sql`INSERT OR REPLACE INTO orbit_bots VALUES (${bot.project}, ${name}, ${next.rules}, ${next.ask ? 1 : 0}, ${next.retry ? 1 : 0})`;
+      yield* saveRules(sql, bot.project, input);
     }
   }
   const saved = new Map((yield* sql<Saved>`SELECT * FROM orbit_bots`).map((row) => [row.project, row]));
   const chats = yield* sql<{ thread: string; project: string }>`SELECT thread, project FROM orbit_bot_chats`;
+  const rules = new Map((yield* sql<SavedRules>`SELECT * FROM orbit_bot_wake_rules`).map((row) => [row.project, row]));
+  const { day } = localClock(yield* Clock.currentTimeMillis);
+  const wakes = yield* sql<{ project: string; count: number }>`SELECT project, count(*) AS count FROM orbit_bot_wakes WHERE day = ${day} GROUP BY project`;
   // The newest run of a part wins.
   const workChats = new Map((yield* sql<{ task: string; thread: string }>`SELECT task_id AS task, thread_id AS thread FROM task_runs ORDER BY started_at`)
     .map((row) => [row.task, row.thread]));
@@ -235,11 +303,14 @@ export const botRequest = Effect.fn("bots.request")(function* (input: typeof Req
         Effect.map((jobs) => ({
           ...toBot(project, saved.get(project.id)),
           chats: chats.filter((chat) => chat.project === project.id).map((chat) => chat.thread),
+          wake: { ...toRules(rules.get(project.id)), perDay: WAKES_PER_DAY,
+            today: wakes.find((row) => row.project === project.id)?.count ?? 0 },
           jobs: jobs.map((job) => ({
             id: job.id, title: job.title, thread: job.thread, status: job.status, open: isOpen(job), updated: job.updated,
             parts: job.parts.map((part) => ({
               agent: part.agentId, name: part.agentName, title: part.title, state: part.dispatchState ?? null,
               thread: (part.startedTaskId && workChats.get(part.startedTaskId)) || null,
+              proof: part.proof ?? null, proved: part.proved ?? null, reviewed: part.execution?.evidence === "reviewed",
               retrying: part.dispatchError?.startsWith(PROJECT_BOT_RETRY) ?? false,
             })),
           })),

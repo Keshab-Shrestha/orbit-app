@@ -1,4 +1,6 @@
 import { macDesktop } from "../../lib/macDefaults";
+import { isJobResult, JobResult } from "../../orbit/bots/Proof";
+import { isWakeMessage, WakeNote } from "../../orbit/bots/WakeNote";
 import { ChatRecallDetails } from "../../orbit/knowledge/ChatRecall";
 import { useTeamActivity } from "./TeamActivity";
 import { OrbitIcon, ArrowRightIcon } from "lucide-react";
@@ -282,6 +284,15 @@ function UserMessageContent({ row }: { row: Extract<TimelineRow, { kind: "messag
     />
   ) : resolveUserMessagePresentation(row.message).attribution === "automation" ? (
     <AutomationMessageRow row={row} />
+  ) : isWakeMessage(row.message.id) ? (
+    <WakeNote text={row.message.text} />
+  ) : isJobResult(row.message.id) ? (
+    <JobResult
+      environmentId={ctx.activeThreadEnvironmentId}
+      messageId={row.message.id}
+      threadId={ctx.threadRef?.threadId}
+      fallback={<UserTimelineRow row={row} />}
+    />
   ) : (
     <>
       <UserTimelineRow row={row} />

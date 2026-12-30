@@ -3,7 +3,7 @@ import { progressContext } from "../goals/ProgressContext.ts";
 import {projectOutcomes} from "../agents/AgentEvaluation.ts";
 import { sessionFromAttempt, matchesSession, resumeUnavailable } from "./MacSessionRestore.ts";
 import { orbitIdentity } from "../agents/OrbitIdentity.ts";
-import { botNote, botOfChat } from "../bots/ProjectBots.ts";
+import { botNote, botOfChat, WAKE_MESSAGE } from "../bots/ProjectBots.ts";
 import { notesBlock } from "../projectNotes/ProjectNotesEffect.ts";
 import { styleContext } from "../rag/projectHistory.ts";
 import { recall, markSupplied, type RecallGuard } from "../rag/chatRecall.ts";
@@ -220,7 +220,7 @@ export const layer: Layer.Layer<
       readonly runId: RunId;
       readonly thread: Parameters<typeof isOwnerChat>[0] & { readonly id: ThreadId; readonly projectId:string };
       readonly model:string;
-      readonly message: Parameters<typeof isOwnerTypedMessage>[0] & { readonly text: string };
+      readonly message: Parameters<typeof isOwnerTypedMessage>[0] & { readonly id: string; readonly text: string };
       /** The chat starts, or its earlier context is gone. */
       readonly first: boolean;
     }) {
@@ -229,10 +229,12 @@ export const layer: Layer.Layer<
       const compute = Effect.gen(function* () {
         if (Option.isNone(triageSql)) return "";
         // The cheap checks come first. The role is read from the settings of the server, and only Laya counts for it.
-        if (!isOwnerTypedMessage(input.message) || !isOwnerChat(input.thread)) return "";
+        const woken = input.message.id.startsWith(WAKE_MESSAGE);
+        if (!woken && !isOwnerTypedMessage(input.message)) return "";
         // ADR-185. A chat with the bot of a project gets the job list, and the notes when it starts.
         const bot = yield* botOfChat(triageSql.value, input.thread);
         if (bot !== null) return yield* botNote(triageSql.value, bot, input.first, input.first ? yield* notesBlock(ProjectId.make(bot.project)) : "");
+        if (woken || !isOwnerChat(input.thread)) return "";
         const settings = Option.isSome(triageSettings) ? yield* triageSettings.value.getSettings.pipe(Effect.orElseSucceed(() => null)) : null;
         const triageEnabled = settings !== null && delegationRoleEnabled(settings.serverDecisionModels);
         if (!desktopRouting && !triageEnabled) return "";
