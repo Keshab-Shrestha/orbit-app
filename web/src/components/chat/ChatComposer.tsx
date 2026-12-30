@@ -362,6 +362,8 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  /** Replaces the usual hint in an empty message box. */
+  placeholder?: string | undefined;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -516,6 +518,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const {
     composerDraftTarget,
     environmentId,
+    placeholder,
     canOperateThread,
     attachmentUploadsCapabilityKnown,
     supportsAttachmentUploads,
@@ -3722,7 +3725,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? "Choose a project above to start a thread"
                             : showProviderUnavailable
                               ? "Enable a provider in Settings to send a message"
-                              : (offeredPromptSuggestion ?? DEFAULT_COMPOSER_PLACEHOLDER)
+                              : (offeredPromptSuggestion ?? placeholder ?? DEFAULT_COMPOSER_PLACEHOLDER)
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (

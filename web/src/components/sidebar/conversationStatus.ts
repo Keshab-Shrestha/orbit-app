@@ -1,4 +1,4 @@
-import { jobState, type Bot } from "../../orbit/bots/useBots";
+import { jobState, STATE_WORDS, type Bot } from "../../orbit/bots/useBots";
 import type { SidebarThreadStatus } from "../Sidebar.logic";
 import type { SidebarThreadSummary } from "../../types";
 
@@ -71,11 +71,11 @@ export function botJobStatus(bot: Bot, threadId: string): { status: Conversation
   if (!job) return null;
   switch (jobState(job)) {
     case "waiting":
-      return { status: { word: "Needs you", className: WARN }, summary: "Plan waits for your OK" };
+      return { status: { word: STATE_WORDS.waiting, className: WARN }, summary: "Waits for your OK" };
     case "failed":
-      return { status: { word: "Needs you", className: WARN }, summary: "A part stopped" };
+      return { status: { word: STATE_WORDS.failed, className: DANGER }, summary: "A part needs you" };
     default:
-      return { status: { word: "Working", className: LIVE },
+      return { status: { word: STATE_WORDS.working, className: LIVE },
         summary: `${job.parts.filter((part) => part.state === "completed").length} of ${job.parts.length} parts done` };
   }
 }

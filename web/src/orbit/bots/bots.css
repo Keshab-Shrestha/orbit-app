@@ -1,0 +1,145 @@
+/* The row of a bot in the chat list: one line. The buttons take the place of the state while the pointer is on the row. */
+.bot-row { position: relative; list-style: none; padding: 9px 6px 1px 2px; }
+.bot-row:first-child { padding-top: 2px; }
+.bot-row button { display: flex; align-items: center; cursor: pointer; }
+.bot-row-main { gap: 8px; width: 100%; min-height: 26px; padding: 0 8px 0 6px; border-radius: 8px; text-align: left; }
+.bot-row-main:is(:hover, [aria-current]) { background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+.bot-row .station-icon { flex: none; color: var(--muted-foreground); }
+.bot-row b { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; color: var(--foreground); text-overflow: ellipsis; white-space: nowrap; }
+.bot-row i { margin-left: 6px; font-size: 11.5px; font-style: normal; font-weight: 400; color: var(--muted-foreground); }
+.bot-row small { flex: none; font-size: 11.5px; }
+.bot-row > span { position: absolute; right: 10px; bottom: 2px; display: flex; gap: 2px; opacity: 0; }
+.bot-row > span button { justify-content: center; gap: 2px; min-width: 24px; height: 24px; border-radius: 7px; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.bot-row > span button:hover { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.bot-row > span svg { transition: rotate 150ms ease; }
+.bot-row:not([data-collapsed]) > span button[aria-expanded] svg { rotate: 90deg; }
+.bot-row:is(:hover, :focus-within) > span { opacity: 1; }
+.bot-row:is(:hover, :focus-within) small { visibility: hidden; }
+@media (hover: none) {
+  .bot-row > span { opacity: 1; }
+  .bot-row .bot-row-main { padding-right: 66px; }
+  .bot-row small { visibility: visible !important; }
+}
+
+/* The colors of the states of a bot. The word always stands next to the color. */
+:is(.bot-row, .bot-needs, .bot-window) [data-state="working"] { color: var(--orbit-live); }
+:is(.bot-row, .bot-needs, .bot-window) [data-state="waiting"] { color: var(--orbit-warn); }
+:is(.bot-row, .bot-needs, .bot-window) [data-state="failed"] { color: var(--orbit-danger); }
+:is(.bot-needs, .bot-window) [data-state="idle"] { color: var(--orbit-success); }
+
+.bot-tabs { display: flex; flex: none; gap: 4px; }
+.bot-tabs button { padding: 4px 9px; border-radius: 8px; font-size: 13px; color: var(--muted-foreground); cursor: pointer; }
+.bot-tabs button:hover { color: var(--foreground); }
+.bot-tabs [aria-current] { font-weight: 600; color: var(--foreground); }
+
+/* Jobs shows the same numbers, so the header keeps its space for the title. */
+header:has(.bot-tabs) [data-team-summary] { display: none; }
+
+/* Talk, before the first message. The station fills the free space and the message box stays at the bottom. */
+#root [data-chat-composer-overlay]:has(.bot-talk) { container: bot / inline-size; padding-block: 0 16px; overflow-x: clip; }
+#root [data-chat-composer-overlay]:has(.bot-talk) > div { display: flex; flex: 1 0 auto; flex-direction: column; margin-block: 0; }
+[data-chat-composer-stack]:has(.bot-talk), [data-draft-intro]:has(.bot-talk), [data-draft-intro]:has(.bot-talk) > div { display: flex; flex: 1; flex-direction: column; }
+.bot-talk { display: flex; flex: 1; flex-direction: column; align-items: center; text-align: center; }
+.bot-talk h1 { margin-top: 14px; }
+.bot-talk > p { margin-top: 8px; font-size: 15px; color: var(--muted-foreground); }
+.bot-stage { position: relative; flex: 1 1 150px; align-self: stretch; min-height: 150px; max-height: 340px; margin-top: 26px; }
+.bot-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bot-stage line { stroke: color-mix(in srgb, var(--foreground) 32%, transparent); }
+#root:not(:has(.orbit-sky)) .bot-stage { flex-basis: 0; min-height: 90px; max-height: 150px; }
+.bot-star { --star: var(--orbit-live); position: absolute; width: 150px; padding-left: 16px; translate: 0 -11px; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
+.bot-star[data-side="left"] { padding: 0 16px 0 0; translate: -100% -11px; text-align: right; }
+.bot-star[data-state="failed"] { --star: var(--orbit-danger); }
+.bot-star::before { content: ""; position: absolute; left: -4px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--star); box-shadow: 0 0 0 6px color-mix(in srgb, var(--star) 24%, transparent); }
+.bot-star[data-side="left"]::before { left: auto; right: -4px; }
+.bot-star b, .bot-star small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot-star b { font-weight: 600; color: var(--foreground); }
+.bot-star small { font-size: 12.5px; color: var(--star); }
+.bot-star:enabled:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@container bot (min-width: 1000px) { .bot-stage { margin-inline: -110px; } }
+
+.bot-needs { align-self: stretch; margin: 22px 0 6px; text-align: left; }
+.bot-needs li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 54px; }
+.bot-needs li + li { border-top: 1px solid var(--border); }
+.bot-needs em { font-size: 13px; font-style: normal; }
+.bot-needs li > button:not([data-slot]) { min-width: 0; text-align: left; cursor: pointer; }
+.bot-needs b, .bot-needs small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot-needs b { font-size: 14px; font-weight: 550; }
+.bot-needs li > button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.bot-needs small { font-size: 12.5px; color: var(--muted-foreground); }
+.bot-needs .proof-pictures { flex-wrap: nowrap; gap: 6px; }
+.bot-needs .proof-pictures :is(img, figure > span) { width: 64px; height: 40px; border-radius: 6px; font-size: 0; }
+.bot-needs .proof-pictures button { border-radius: 6px; }
+.bot-needs .proof-pictures figcaption { display: none; }
+.bot-more { margin-bottom: 8px; font-size: 13px; color: var(--muted-foreground); cursor: pointer; }
+.bot-more:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
+
+/* Jobs, Notes and Setup cover the messages of the chat. */
+[data-bot-away] { visibility: hidden; }
+.bot-window { position: absolute; inset: 0; z-index: 10; overflow-y: auto; overscroll-behavior: contain; container: bot / inline-size; }
+/* The station stands at the edge, behind no text. A narrow window has no free edge. */
+:root[data-sky="chat"][data-sky-body="station"]:has([data-reading-conversation]) .sky-stage { --x: 97vw; --y: 84vh; --size: .7; }
+@media (max-width: 1320px) { :root[data-sky="chat"][data-sky-body="station"]:has([data-reading-conversation]) .sky-stage { --dim: .22; } }
+:root[data-sky="chat"][data-sky-body="station"]:has([data-reading-conversation]):has([data-bot-view="jobs"]) .sky-stage { --dim: .1; }
+/* The page fades out above the message box, so no text shows through the box. */
+:root:has([data-chat-composer-overlay]:not([data-bot-away])) .bot-window { mask-image: linear-gradient(#000 calc(100% - 190px), transparent calc(100% - 130px)); }
+.bot-window h2 { font-size: 24px; font-weight: 660; line-height: 1.2; letter-spacing: -.02em; }
+.bot-window :is(p, small) { color: var(--muted-foreground); }
+.bot-window p { font-size: 13.5px; line-height: 1.55; }
+.bot-window code { font-size: 12.5px; }
+.bot-page { max-width: 760px; margin-inline: auto; padding: 44px 24px 60px; }
+.bot-page h2 { margin-bottom: 8px; }
+.bot-notes { padding-top: 6px; overflow-wrap: anywhere; }
+.bot-notes h3 { margin: 22px 0 6px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
+.bot-notes p { font-size: 14px; line-height: 1.6; color: var(--foreground); }
+.bot-notes p[data-item] { position: relative; padding: 2px 0 2px 16px; }
+.bot-notes p[data-item]::before { content: ""; position: absolute; left: 3px; top: 12px; width: 4px; height: 4px; border-radius: 50%; background: var(--muted-foreground); }
+
+.bot-jobs { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin-inline: auto; padding: 32px 32px 200px 20px; }
+.bot-jobs > ul button { width: 100%; padding: 9px 12px; border-radius: 12px; text-align: left; cursor: pointer; }
+.bot-jobs > ul button:hover { background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+.bot-jobs > ul [aria-current] { background: color-mix(in srgb, var(--foreground) 9%, transparent) !important; }
+.bot-jobs > ul :is(b, small) { display: block; }
+.bot-jobs > ul b { font-size: 14px; font-weight: 550; line-height: 1.35; }
+.bot-jobs > ul small { margin-top: 2px; font-size: 12.5px; }
+.bot-jobs header { display: flex; align-items: flex-start; gap: 10px; padding-top: 6px; }
+.bot-jobs header > div { flex: 1; min-width: 0; }
+.bot-jobs header p { margin-top: 5px; }
+.bot-jobs article > .proof-pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.bot-jobs article > .proof-pictures figure:only-of-type { grid-column: 1 / -1; }
+.bot-jobs article > .proof-pictures button { width: 100%; }
+.bot-jobs article > .proof-pictures :is(img, figure > span) { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+.bot-jobs article > ul { margin-top: 18px; }
+.bot-jobs article > ul > li + li { border-top: 1px solid var(--border); }
+.bot-jobs article > ul > li > button { display: grid; grid-template-columns: minmax(0, 1fr) 120px 110px 14px; align-items: center; gap: 12px; width: 100%; min-height: 50px; font-size: 13.5px; text-align: left; cursor: pointer; }
+.bot-jobs article > ul b { font-weight: 550; }
+.bot-jobs article > ul span, .bot-jobs article > ul svg { color: var(--muted-foreground); }
+.bot-jobs article > ul em { font-size: 13px; font-style: normal; text-align: right; }
+.bot-jobs article > ul > li > button:enabled:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.bot-jobs .proof { margin-top: -6px; padding-bottom: 12px; }
+@container bot (max-width: 820px) {
+  .bot-jobs { grid-template-columns: minmax(0, 1fr); padding-inline: 20px; }
+  .bot-jobs > ul { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .bot-jobs > ul li { flex: none; width: 210px; }
+  .bot-jobs > ul b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.bot-setup section { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 34px; }
+.bot-setup section > * { padding-block: 15px; border-top: 1px solid var(--border); }
+.bot-setup h2 { margin-bottom: 20px; }
+.bot-setup h3 { font-size: 14px; font-weight: 600; }
+.bot-setup :is(label, .bot-name) { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+.bot-setup label + label { margin-top: 10px; }
+.bot-setup :is(label, .bot-name) > span:first-child { flex: 1; min-width: 0; }
+.bot-setup :is(b, small) { display: block; }
+.bot-setup b { font-size: 14px; font-weight: 500; }
+.bot-setup small { font-size: 12.5px; line-height: 1.45; }
+.bot-setup section > div > small { margin-top: 12px; }
+.bot-setup form { display: grid; justify-items: start; gap: 8px; }
+.bot-setup form > :first-child { width: 100%; }
+.bot-setup .bot-time { flex: none; width: 124px; }
+@container bot (max-width: 620px) {
+  .bot-setup section { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .bot-setup section > div { padding-top: 0; border-top: 0; }
+  .bot-needs li { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
+  .bot-needs em { grid-column: 1 / -1; margin-bottom: -12px; }
+}

@@ -1,10 +1,13 @@
-import { scopeProjectRef } from "@orbit/client-runtime/environment";
-import { ProjectId, type EnvironmentId, type GoalPortion } from "@orbit/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@orbit/client-runtime/environment";
+import { ProjectId, ThreadId, type EnvironmentId, type GoalPortion } from "@orbit/contracts";
+import { useNavigate } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 
+import { useComposerDraftStore } from "../../composerDraftStore";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { showToast } from "../knowledge/Toast";
+import { lacksProof, proofWord, type ProofPart } from "./proofModel";
 
 // ADR-185. Each project has one bot. The owner talks with it in many chats. All its chats share the project notes and one job list.
 
@@ -63,7 +66,7 @@ export interface BotSettings {
 }
 type Fields =
   | { readonly action: "list" }
-  | { readonly action: "chat" | "plain"; readonly project: string; readonly thread: string }
+  | { readonly action: "chat"; readonly project: string; readonly thread: string }
   | ({ readonly action: "save"; readonly project: string } & BotSettings);
 
 let bots: ReadonlyArray<Bot> | null = null;
@@ -86,8 +89,7 @@ export async function botRequest(fields: Fields): Promise<void> {
   if (!response.ok || !value.bots) throw new Error(value.error ?? "The project bots are not available. Check the connection to Orbit.");
   if (text === seen) return;
   seen = text;
-  bots = value.bots;
-  for (const listener of listeners) listener();
+  show(value.bots);
 }
 
 // The next round tries again, so a missed round needs no message.
@@ -126,27 +128,86 @@ export const botState = (bot: Bot): BotState => {
   const states = bot.jobs.map(jobState);
   return (["waiting", "failed", "working"] as const).find((state) => states.includes(state)) ?? "idle";
 };
-/** What the bot does now, in a few words. */
-export function botLine(bot: Bot): string {
-  const open = bot.jobs.filter((job) => job.open);
-  const plans = open.filter((job) => job.status === "proposed").length;
-  const parts = open.flatMap((job) => job.parts);
-  const busy = parts.filter((part) => part.state === "running").length;
-  const stopped = parts.filter((part) => part.state === "needs_attention" && !part.retrying).length;
-  return [
-    plans && (plans === 1 ? "Plan ready for you" : `${plans} plans ready for you`),
-    stopped && `${stopped} stopped`,
-    busy && (busy === 1 ? "1 worker busy" : `${busy} workers busy`),
-  ].filter(Boolean).join(" · ") || (open.length ? "Work is queued" : "No open work");
+/** One word for each state, in every view. */
+export const STATE_WORDS = { waiting: "Plan ready", failed: "Stopped", working: "Working", idle: "Done" } as const;
+
+const isStopped = (part: BotPart) => part.state === "needs_attention" && !part.retrying;
+/** The parts that workers do now, and the parts that stopped. */
+export const openParts = (bot: Bot) => {
+  const parts = bot.jobs.filter((job) => job.open).flatMap((job) => job.parts);
+  return { busy: parts.filter((part) => part.state === "running" || part.retrying), stopped: parts.filter(isStopped) };
+};
+export const stoppedPart = (job: BotJob): BotPart | undefined => job.parts.find(isStopped);
+
+export const partProof = (part: BotPart): ProofPart => ({ ...part, done: part.state === "completed" });
+export const jobWord = (job: BotJob): string => {
+  if (job.status === "stopped") return "Stopped by you";
+  const state = jobState(job);
+  return state === "idle" && job.parts.some((part) => lacksProof(partProof(part))) ? "No proof" : STATE_WORDS[state];
+};
+/** The color of a job. A finished job without its proof still needs a look. */
+export const jobTone = (job: BotJob): BotState => (jobWord(job) === "No proof" ? "waiting" : jobState(job));
+const PART_WORDS = { waiting: "Waiting", queued: "Queued", running: "Working", completed: "Done", needs_attention: "Stopped" } as const;
+export const partWord = (part: BotPart): string =>
+  part.state === "completed" ? proofWord(partProof(part)) : part.retrying ? "Trying again" : part.state ? PART_WORDS[part.state] : "Not started";
+/** The color of a part: finished with proof, no proof, stopped or at work. */
+export const partState = (part: BotPart): BotState | undefined => {
+  if (part.state === "completed") return lacksProof(partProof(part)) ? "waiting" : "idle";
+  if (isStopped(part)) return "failed";
+  return part.state === "running" || part.retrying ? "working" : undefined;
+};
+
+const plansOf = (bot: Bot) => bot.jobs.filter((job) => jobState(job) === "waiting").length;
+
+/** The most important state of a bot in one or two words, or null when nothing is open. */
+export function botLine(bot: Bot): string | null {
+  const plans = plansOf(bot);
+  const { busy, stopped } = openParts(bot);
+  if (plans) return plans === 1 ? STATE_WORDS.waiting : `${plans} plans ready`;
+  if (stopped.length) return `${stopped.length} stopped`;
+  if (busy.length) return `${busy.length} working`;
+  return bot.jobs.some((job) => job.open) ? "Queued" : null;
+}
+
+const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+/** "One worker", "12 parts". */
+export const counted = (count: number, word: string): string => `${NUMBERS[count] ?? count} ${word}${count === 1 ? "" : "s"}`;
+const names = new Intl.ListFormat("en", { type: "conjunction" });
+export const nameList = (parts: ReadonlyArray<BotPart>): string => names.format(new Set(parts.map((part) => part.name)));
+
+/** What the bot does and what it needs, in one line for the owner. */
+export function botSentence(bot: Bot): string {
+  const { busy } = openParts(bot);
+  const needs = plansOf(bot) + bot.jobs.filter((job) => jobState(job) === "failed").length;
+  const line = [
+    busy.length && `${counted(busy.length, "worker")} ${busy.length === 1 ? "is" : "are"} busy.`,
+    needs && `${counted(needs, "thing")} ${needs === 1 ? "needs" : "need"} you.`,
+  ].filter(Boolean).join(" ");
+  if (line) return line;
+  if (bot.jobs.some((job) => job.open)) return "The work is queued.";
+  if (bot.jobs.length) return "All work is done.";
+  return bot.ask ? "Say what you want. You see a plan first, and work starts after your OK." : "Say what you want. Work starts at once.";
 }
 
 /** The owner gave the bot its own name. The default name comes from the project. */
 export const hasOwnName = (bot: Bot): boolean => bot.name !== `${bot.projectName} bot`;
+/** The name inside a sentence: "the website bot", or its own name. */
+export const nameInText = (bot: Bot): string => (hasOwnName(bot) ? bot.name : `the ${bot.name}`);
 
-/** Adds the bot to an empty chat, or takes it out. A chat with messages stays what it is. */
-export const setChatBot = (project: string, thread: string, on: boolean): Promise<void> =>
-  botRequest({ action: on ? "chat" : "plain", project, thread }).catch((cause: unknown) =>
-    showToast({ text: cause instanceof Error ? cause.message : "The bot of this chat did not change." }));
+function show(next: ReadonlyArray<Bot>): void {
+  bots = next;
+  for (const listener of listeners) listener();
+}
+
+/** Adds the bot to an empty chat. A chat with messages stays what it is. The window opens at once and Orbit saves it after that. */
+export function addChatBot(project: string, thread: string): Promise<void> {
+  show(read().map((bot) => (bot.project === project && !bot.chats.includes(thread) ? { ...bot, chats: [...bot.chats, thread] } : bot)));
+  seen = "";
+  return botRequest({ action: "chat", project, thread }).catch((cause: unknown) => {
+    showToast({ text: cause instanceof Error ? cause.message : "The bot of this chat did not change." });
+    refreshBots();
+  });
+}
 
 /** Opens a chat with the bot of a project. An empty chat that waits is used again. */
 export function useOpenBotChat(): (project: string, prompt?: string) => Promise<void> {
@@ -158,10 +219,21 @@ export function useOpenBotChat(): (project: string, prompt?: string) => Promise<
       bot: true, envMode: "local", worktreePath: null, branch: null, startFromOrigin: false,
       ...(prompt === undefined ? {} : { prompt }),
     });
-    if (opened) await setChatBot(project, opened.threadId, true);
+    if (opened) await addChatBot(project, opened.threadId);
   };
 }
 
-/** The chats of workers. The job in the bot panel opens them, so the chat list holds only the chats of the owner. */
+/** The chats of workers. The jobs of the bot open them, so the chat list holds only the chats of the owner. */
 export const workerChats = (all: ReadonlyArray<Bot>): ReadonlySet<string> =>
   new Set(all.flatMap((bot) => bot.jobs.flatMap((job) => job.parts.flatMap((part) => part.thread ?? []))));
+
+/** Opens a chat. With `text`, the message box holds it, and the owner sends it. A text that the owner wrote stays. */
+export function useOpenThread(environmentId: EnvironmentId): (thread: string, text?: string) => void {
+  const navigate = useNavigate();
+  return (thread, text) => {
+    const ref = scopeThreadRef(environmentId, ThreadId.make(thread));
+    const { getComposerDraft, setPrompt } = useComposerDraftStore.getState();
+    if (text && !getComposerDraft(ref)?.prompt.trim()) setPrompt(ref, text);
+    void navigate({ to: "/$environmentId/$threadId", params: { environmentId, threadId: ref.threadId } });
+  };
+}

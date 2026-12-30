@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
+import { stationLight } from "./station";
 import "./orbitSky.css";
 
-// A tilted gas giant. Distances are expressed in planet radii, in the ring plane.
-function paint(canvas: HTMLCanvasElement, dark: boolean) {
+// A tilted gas giant, or the station of a bot in the same place. Distances are expressed in planet radii, in the ring plane.
+function paint(canvas: HTMLCanvasElement, dark: boolean, isStation: boolean) {
   const ctx = canvas.getContext("2d");
   if (!ctx || !canvas.clientWidth || !canvas.clientHeight) return;
   const w = canvas.width = Math.ceil(canvas.clientWidth / 2);
@@ -34,9 +35,12 @@ function paint(canvas: HTMLCanvasElement, dark: boolean) {
       const y = dy * c - dx * s;
       const r = Math.hypot(x, y);
       const ring = Math.hypot(x, y / .28);
-      let light = random() < .003 ? .2 + random() * .62 : 0;
+      let light = random() < (isStation ? .0016 : .003) ? .2 + random() * .62 : 0;
       let warm = false;
-      if (r <= 1) {
+      if (isStation) {
+        const hit = stationLight(dx, dy);
+        if (hit) ({ light, isWarm: warm } = hit);
+      } else if (r <= 1) {
         const z = Math.sqrt(1 - r * r);
         const lat = y - .28 * z;
         const bands = .78 + .11 * Math.sin(lat * 25) + .07 * Math.sin(lat * 97 + Math.sin(x * 7));
@@ -47,7 +51,7 @@ function paint(canvas: HTMLCanvasElement, dark: boolean) {
         light += .18 * Math.exp(-(r - 1) * 26);
       }
       // The far edge disappears behind the globe. Leave a gap between the belts.
-      if ((r > 1 || y > 0) && ring > 1.22 && ring < 2.23) {
+      if (!isStation && (r > 1 || y > 0) && ring > 1.22 && ring < 2.23) {
         if (ring < 1.78 || ring > 1.85) {
           warm = ring < 1.78;
           const ice = .72 + .13 * Math.sin(ring * 62) + .12 * Math.cos(ring * 154);
@@ -116,6 +120,7 @@ export function OrbitSky() {
     const canvas = sky.current;
     if (!canvas) return;
     let lastPalette = "";
+    let wasStation = document.documentElement.dataset.skyBody === "station";
     let scene: Scene | undefined;
     let output: ImageData | undefined;
     let frame = 0;
@@ -165,17 +170,21 @@ export function OrbitSky() {
     const draw = () => {
       const style = getComputedStyle(canvas);
       const dark = document.documentElement.classList.contains("dark");
-      const key = [canvas.clientWidth, canvas.clientHeight, dark, style.color, style.borderTopColor].join("/");
+      const isStation = document.documentElement.dataset.skyBody === "station";
+      const key = [canvas.clientWidth, canvas.clientHeight, dark, style.color, style.borderTopColor, isStation].join("/");
       if (key === lastPalette) return;
+      // The planet and the station change places with a short fade.
+      if (wasStation !== isStation && !reduced) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+      wasStation = isStation;
       lastPalette = key;
       waves = [];
       output = undefined;
-      scene = paint(canvas, dark);
+      scene = paint(canvas, dark, isStation);
     };
     const resize = new ResizeObserver(draw);
     resize.observe(canvas);
     const theme = new MutationObserver(draw);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme-id", "style"] });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme-id", "style", "data-sky-body"] });
     return () => {
       resize.disconnect();
       theme.disconnect();

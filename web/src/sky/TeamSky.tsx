@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from "react";
-import { botLine, botState, jobState, useBots, type Bot } from "../orbit/bots/useBots";
+import { StationArt } from "../orbit/bots/StationArt";
+import { botLine, botState, jobState, STATE_WORDS, useBots, type Bot } from "../orbit/bots/useBots";
 import { LiveTeam } from "../orbit/helpers/LiveTeam";
 import type { Agent } from "../orbit/api";
 import { Craft } from "./Craft";
@@ -24,7 +25,7 @@ function toSystem(bot: Bot, agents: ReadonlyArray<Agent>): SkySystem {
   });
   return {
     id: `bot:${bot.project}`, name: bot.name, craft: "station", hue: nameHue(bot.projectName), state: botState(bot),
-    detail: [botLine(bot), bot.chats.length && plural(bot.chats.length, "chat")].filter(Boolean).join(" · "), items,
+    detail: [botLine(bot) ?? "No open work", bot.chats.length && plural(bot.chats.length, "chat")].filter(Boolean).join(" · "), items,
   };
 }
 
@@ -61,7 +62,7 @@ export function TeamSky(props: ComponentProps<typeof LiveTeam> & { readonly open
         <>
           {shown.length > 0 && (
             <div className="sky-room" data-fit="">
-              <SkyView systems={shown.map((bot) => toSystem(bot, agents))} label="Bots" center="You" maxRows={4}
+              <SkyView systems={shown.map((bot) => toSystem(bot, agents))} label="Bots" center="You" maxRows={4} words={STATE_WORDS}
                 onOpen={(id) => (id.startsWith("bot:") ? openBot(id.slice(4)) : open(id.slice(0, id.lastIndexOf(":"))))} />
             </div>
           )}
@@ -71,7 +72,7 @@ export function TeamSky(props: ComponentProps<typeof LiveTeam> & { readonly open
               <p>One for each project. They wait for you.</p>
               <ul>{rest.map((bot) => (
                 <li key={bot.project}><button type="button" onClick={() => openBot(bot.project)}>
-                  <Craft kind="station" size={36} name={bot.name} hue={nameHue(bot.projectName)} />
+                  <StationArt size={40} />
                   <span><b>{bot.name}</b><small>{bot.chats.length ? plural(bot.chats.length, "chat") : "No chats yet"}</small></span>
                 </button></li>
               ))}</ul>

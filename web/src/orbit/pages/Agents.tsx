@@ -5,8 +5,7 @@ import { useAliases } from "../voice/agentAliases";
 import { AgentAliasField } from "../voice/AgentAliasField";
 import { macDesktop } from "../../lib/macDefaults";
 import { TeamSky } from "../../sky/TeamSky";
-import { BotPanel } from "../bots/BotPanel";
-import { useBots } from "../bots/useBots";
+import { useOpenBotChat } from "../bots/useBots";
 import { AgentProfile } from "../helpers/TeamInsights";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { Plus } from "lucide-react";
@@ -39,8 +38,7 @@ export function AgentsPage() {
   const [taskFor, setTaskFor] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [pickedBot, setPickedBot] = useState<string | null>(null);
-  const bot = useBots().find((row) => row.project === pickedBot);
+  const openBot = useOpenBotChat();
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadTeam = useCallback(async (client: typeof api) => {
@@ -204,7 +202,7 @@ export function AgentsPage() {
         skills={team.data.skills}
         loads={loads}
         open={setPicked}
-        openBot={setPickedBot}
+        openBot={(project) => void openBot(project)}
         create={() => setCreating(true)}
       />
     );
@@ -235,7 +233,6 @@ export function AgentsPage() {
         create={() => setCreating(true)}
       />
       {body()}
-      {bot && environment && <BotPanel key={bot.project} bot={bot} environmentId={environment} onClose={() => setPickedBot(null)} />}
       {selected && (
         <Modal title={selected.name} variant="drawer" onClose={() => setPicked(null)}>
           {environment && (

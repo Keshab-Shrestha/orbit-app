@@ -191,6 +191,6 @@ export function TeamActivityButton() {
   return <button type="button" onClick={() => { if (macDesktop) team.setTeamView("Overview"); useRightPanelStore.getState().open(team.ref, "room"); }}
     aria-label={macDesktop ? "Open team board" : "Open team activity"} title={team.step ?? "View team activity"}
     className="inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium hover:bg-muted focus-visible:outline-ring">
-    <NetworkIcon aria-hidden className="size-3.5 shrink-0" />{macDesktop && <span>Team board</span>}<span className="max-w-48 truncate">{team.schedulerNotice ?? (macDesktop ? visibleGoalProgress(team.goal,team.rows)?.summary : null) ?? teamSummary(team.rows)}</span>
+    <NetworkIcon aria-hidden className="size-3.5 shrink-0" />{macDesktop && <span>Team board</span>}<span data-team-summary="" className="max-w-48 truncate">{team.schedulerNotice ?? (macDesktop ? visibleGoalProgress(team.goal,team.rows)?.summary : null) ?? teamSummary(team.rows)}</span>
   </button>;
 }

@@ -53,7 +53,7 @@ import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { ChatEmptyStateHero } from "../../synara/ChatEmptyStateHero";
 import { BotHero } from "../../orbit/bots/BotHero";
-import { setChatBot, useBotOfChat, useBots } from "../../orbit/bots/useBots";
+import { addChatBot, useBotOfChat, useBots } from "../../orbit/bots/useBots";
 import { TriageDraftHero } from "./TriageDraftHero";
 import { resolveProjectSettings } from "@orbit/shared/projectSettings";
 import { resolveProjectDefaultProviderModelSelection } from "../../providerInstances";
@@ -416,7 +416,7 @@ export function DraftHeroHeadline({
       </Tooltip>
     ) : null;
 
-  if (bot && draftThread) return <BotHero bot={bot} thread={draftThread} />;
+  if (bot && draftThread && activeProjectRef) return <BotHero bot={bot} thread={draftThread} environmentId={activeProjectRef.environmentId} />;
   const projectBot = isScratchDraft ? undefined : bots.find((row) => row.project === activeProject?.id);
 
   if (isScratchDraft && isTriageDraftPrompt) {
@@ -441,7 +441,7 @@ export function DraftHeroHeadline({
       )}
       {projectBot && draftThread && (
         <p className="mt-1 text-sm text-muted-foreground">
-          <InlineButton onClick={() => void setChatBot(projectBot.project, draftThread, true)}>Chat with {projectBot.name}</InlineButton>
+          <InlineButton onClick={() => void addChatBot(projectBot.project, draftThread)}>Talk to {projectBot.name}</InlineButton>
         </p>
       )}
     </div>

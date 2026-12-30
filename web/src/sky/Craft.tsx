@@ -98,37 +98,7 @@ const ART: Readonly<Record<Exclude<CraftShape, "base">, ReactNode>> = {
       </g>
     </>
   ),
-  station: (
-    <>
-      <g transform="rotate(-14 48 48)">
-        <path d="M48 6v84" stroke="var(--c-s)" strokeWidth="3"/>
-        <g fill="var(--c-q)">
-          <rect x="30" y="4" width="15" height="17" rx="1.5"/>
-          <rect x="30" y="75" width="15" height="17" rx="1.5"/>
-        </g>
-        <g fill="var(--c-p)">
-          <rect x="51" y="4" width="15" height="17" rx="1.5"/>
-          <rect x="51" y="75" width="15" height="17" rx="1.5"/>
-        </g>
-        <path d="M30 12.5h15M51 12.5h15M30 83.5h15M51 83.5h15M37.5 4v17M58.5 4v17M37.5 75v17M58.5 75v17" stroke="var(--c-d)" strokeWidth="1" opacity="0.75"/>
-        <path d="M10 48a38 15 0 0 1 76 0" fill="none" stroke="var(--c-s)" strokeWidth="6"/>
-        <rect x="37" y="26" width="22" height="44" rx="8" fill="var(--c-h)"/>
-        <path d="M51 26a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8z" fill="var(--c-s)"/>
-        <rect x="37" y="36" width="22" height="3.5" fill="var(--c-p)"/>
-        <path d="M10 48a38 15 0 0 0 76 0" fill="none" stroke="var(--c-d)" strokeWidth="9"/>
-        <path d="M10 48a38 15 0 0 0 76 0" fill="none" stroke="var(--c-h)" strokeWidth="6.5"/>
-        <g fill="var(--c-w,var(--c-q))">
-          <circle cx="17" cy="54.8" r="1.9"/>
-          <circle cx="27" cy="59.8" r="1.9"/>
-          <circle cx="38" cy="62.3" r="1.9"/>
-          <circle cx="48" cy="63" r="1.9"/>
-          <circle cx="58" cy="62.3" r="1.9"/>
-          <circle cx="69" cy="59.8" r="1.9"/>
-          <circle cx="79" cy="54.8" r="1.9"/>
-        </g>
-      </g>
-    </>
-  ),
+
 };
 
 const GROUND = 66;
@@ -208,7 +178,7 @@ export interface CraftProps {
 /** A picture for one agent, team or project. The text next to it carries the name. */
 export function Craft({ kind, size, name = "", hue, state = "idle" }: CraftProps) {
   const isTiny = kind === "base" && size < SMALL;
-  const isLarge = kind === "station" || kind === "base";
+  const isLarge = kind === "base";
   return (
     <span className="craft" aria-hidden data-craft={kind} data-state={state}
       style={{ "--craft": size + "px", ...(hue === undefined ? {} : { "--hue": hue }) } as CSSProperties}>

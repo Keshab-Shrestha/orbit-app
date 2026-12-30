@@ -1,9 +1,9 @@
-html:not([data-theme-id]) .orbit-sky { --planet: #c08c50; --belt: #edc784; }
-[data-theme-id="grove"] .orbit-sky { --planet: #8ca965; --belt: #d5bc7c; }
-[data-theme-id="ocean"] .orbit-sky { --planet: #42a68e; --belt: #9edec3; }
-[data-theme-id="iris"] .orbit-sky { --planet: #bd6078; --belt: #edac9a; }
-[data-theme-id="ember"] .orbit-sky { --planet: #d26b50; --belt: #e2aa5b; }
-[data-theme-id="orbit-chat"] .orbit-sky { --planet: #93948f; --belt: #cbcbc1; }
+html:not([data-theme-id]) :is(.orbit-sky, .station-art) { --planet: #c08c50; --belt: #edc784; }
+[data-theme-id="grove"] :is(.orbit-sky, .station-art) { --planet: #8ca965; --belt: #d5bc7c; }
+[data-theme-id="ocean"] :is(.orbit-sky, .station-art) { --planet: #42a68e; --belt: #9edec3; }
+[data-theme-id="iris"] :is(.orbit-sky, .station-art) { --planet: #bd6078; --belt: #edac9a; }
+[data-theme-id="ember"] :is(.orbit-sky, .station-art) { --planet: #d26b50; --belt: #e2aa5b; }
+[data-theme-id="orbit-chat"] :is(.orbit-sky, .station-art) { --planet: #93948f; --belt: #cbcbc1; }
 
 #root:has(.orbit-sky) .orbit-navigation :is([aria-current="page"], [data-active="true"]) {
   color: color-mix(in srgb, var(--ring) 48%, var(--foreground));
@@ -99,4 +99,9 @@ html:not([data-theme-id]) .orbit-sky { --planet: #c08c50; --belt: #edc784; }
     background-color: var(--background);
   }
 }
-[data-theme-id="monochrome"] .orbit-sky { --planet: #898989; --belt: #d2d2d2; filter:grayscale(1) }
+[data-theme-id="monochrome"] :is(.orbit-sky, .station-art) { --planet: #898989; --belt: #d2d2d2; filter:grayscale(1) }
+
+/* The window of a bot shows its station in place of the planet. */
+:root[data-sky-body="station"] .moon-path { display: none; }
+.station-art { --planet: var(--app-theme-focus, #7399e7); --belt: var(--app-theme-message-action, #e2ad72); display: block; flex: none; color: color-mix(in srgb, var(--planet) 78%, #173456); border-top-color: color-mix(in srgb, var(--belt) 76%, #321f30); image-rendering: pixelated; }
+.dark .station-art { color: var(--planet); border-top-color: var(--belt); }

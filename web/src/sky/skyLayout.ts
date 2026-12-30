@@ -12,7 +12,9 @@ export interface SkyItem {
   readonly hue?: number;
 }
 /** One card: a team with its crew, or a project with its chats. */
-export interface SkySystem extends SkyItem {
+export interface SkySystem extends Omit<SkyItem, "craft"> {
+  /** A bot is a station. */
+  readonly craft?: CraftShape | "station";
   readonly hue: number;
   readonly items: ReadonlyArray<SkyItem>;
 }

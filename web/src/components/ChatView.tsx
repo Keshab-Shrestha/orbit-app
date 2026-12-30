@@ -288,6 +288,9 @@ import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import { LinkedDraftNotice } from "./promptLinks/LinkedDraftNotice";
 import { BotPlan, useBotPlan } from "../orbit/bots/BotPlan";
+import { BotTabs, BotWindow, shownJob } from "../orbit/bots/BotWindow";
+import { showBotView, useBotView } from "../orbit/bots/botView";
+import { nameInText, useBotOfChat } from "../orbit/bots/useBots";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import {
@@ -1649,6 +1652,24 @@ export default function ChatView(props: ChatViewProps) {
     backgroundSubmissionPending,
     hasWorktreeSetupCard: worktreeSetup !== null,
   });
+  // ADR-187. A chat with a bot is the window of the bot. Talk is the chat, and the other views cover its messages.
+  const bot = useBotOfChat(embedded ? undefined : threadId);
+  const { view: botView, job: botJob } = useBotView(threadId);
+  const isBotChat = bot !== null;
+  const isBotAway = isBotChat && botView !== "talk";
+  // A message goes to this chat, so Jobs keeps the message box only for a job of this chat.
+  const isAskingJob = isBotAway && botView === "jobs" && isServerThread && shownJob(bot, threadId, botJob)?.thread === threadId;
+  // oxlint-disable-next-line orbit/no-unreasoned-state-sync -- the background is outside of this view and reads the root element
+  useLayoutEffect(() => {
+    if (!isBotChat) return;
+    // The window of a bot uses its full width. The Details button opens the card.
+    useRightPanelStore.getState().setThreadPanelOpen(scopeThreadRef(environmentId, threadId), "inline", false);
+    const { dataset } = document.documentElement;
+    dataset.skyBody = "station";
+    return () => {
+      delete dataset.skyBody;
+    };
+  }, [isBotChat, environmentId, threadId]);
   const draftNeedsProvider = isDraftHeroState && serverConfig !== null && !providerStatuses.some(isFirstChatProviderReady);
   const {
     transitionGroupRef: draftHeroTransitionGroupRef,
@@ -3074,7 +3095,10 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
-  const onComposerSendStable = useStableCallback(onSend);
+  const onComposerSendStable = useStableCallback((...input: Parameters<typeof onSend>) => {
+    if (isBotAway) showBotView(threadId, "talk");
+    return onSend(...input);
+  });
   const sendPreviewAnnotation = (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -3438,7 +3462,7 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
-              activeThreadTitle={activeThread.title}
+              activeThreadTitle={bot && !isServerThread ? bot.name : activeThread.title}
               activeThreadLinkOrigin={activeThreadShell?.linkOrigin?.label ?? null}
               activeProject={activeProject ?? null}
               parentThreadLink={headerParentThreadLink}
@@ -3457,6 +3481,7 @@ export default function ChatView(props: ChatViewProps) {
                     needsYou={pendingApprovals.length > 0 || pendingUserInputs.length > 0}
                     working={isWorking}
                   />
+                  {bot && <BotTabs thread={threadId} />}
                 </>
               }
             />
@@ -3537,7 +3562,9 @@ export default function ChatView(props: ChatViewProps) {
             />
             <div
               {...conversationArea}
-              data-reading-conversation={isDraftHeroState ? undefined : ""}
+              data-reading-conversation={isDraftHeroState && !isBotAway ? undefined : ""}
+              data-bot-away={isBotAway || undefined}
+              inert={isBotAway}
               className="relative flex min-h-0 flex-1 flex-col bg-(--field-surface)"
             >
               <WorkspaceMutationIdContext value={workspaceMutationId}>
@@ -3653,14 +3680,16 @@ export default function ChatView(props: ChatViewProps) {
               )}
             </div>
 
+            {isBotAway && <BotWindow bot={bot} thread={threadId} environmentId={environmentId} />}
             <div
               {...composerArea}
               ref={(overlay: HTMLDivElement | null) => {
                 setComposerOverlayElement(overlay);
                 attachFollowComposerOverlay(overlay);
               }}
-              inert={isRevertingCheckpoint}
+              inert={isRevertingCheckpoint || (isBotAway && !isAskingJob)}
               data-chat-composer-overlay="true"
+              data-bot-away={(isBotAway && !isAskingJob) || undefined}
               className={
                 isDraftHeroState
                   ? "absolute inset-0 z-20 flex flex-col overflow-y-auto overscroll-contain py-6"
@@ -3696,7 +3725,7 @@ export default function ChatView(props: ChatViewProps) {
                             </Button>
                           </div>
                         ) : null}
-                        {(!draftNeedsProvider || (macDesktop && activeProjectIsScratch)) && (
+                        {(!draftNeedsProvider || (macDesktop && activeProjectIsScratch)) && !bot?.jobs.length && (
                           <DraftSuggestions personal={macDesktop && (activeProjectIsScratch || !activeProjectRef)} onPick={(text) => setComposerDraftPrompt(composerDraftTarget, text)} />
                         )}
                       </div>
@@ -3758,6 +3787,7 @@ export default function ChatView(props: ChatViewProps) {
                             {!composerMounted ? null : (
                               <ChatComposer
                                 canOperateThread={canOperateThread}
+                                placeholder={bot ? (isAskingJob ? "Ask about this job, or say what to change" : `Tell ${nameInText(bot)} what you want`) : undefined}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={

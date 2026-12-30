@@ -1,7 +1,7 @@
 /** What the shape of a craft says about the work of an agent. */
 export type CraftKind = "scope" | "dish" | "sat" | "pod" | "lander" | "rocket";
-/** A manager is a station, a project is a base, and an agent has the craft of its work. */
-export type CraftShape = CraftKind | "station" | "base";
+/** A project is a base, and an agent has the craft of its work. */
+export type CraftShape = CraftKind | "base";
 
 const WORK: ReadonlyArray<readonly [CraftKind, RegExp]> = [
   // Telescope: looks and finds.

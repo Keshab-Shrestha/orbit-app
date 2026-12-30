@@ -1,4 +1,3 @@
-import { BotPanel } from "../orbit/bots/BotPanel";
 import { BotRow } from "../orbit/bots/BotRow";
 import { useBots, workerChats } from "../orbit/bots/useBots";
 import {
@@ -1054,8 +1053,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : EMPTY_THREADS;
   // ADR-185. A worker that needs the owner stays in the list.
   const projectBots = useBots();
-  const [openBot, setOpenBot] = useState<string | null>(null);
-  const shownBot = projectBots.find((row) => row.project === openBot);
   const workerThreads = workerChats(projectBots);
   const isQuietWorker = (thread: EnvironmentThreadShell) =>
     workerThreads.has(thread.id) && thread.environmentId === primaryEnvironmentId &&
@@ -3328,7 +3325,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               <BotRow key={`project:${group.key}`} bot={bot} label={group.label} count={group.threads.length} collapsed={isCollapsed}
                                 hint={!isCollapsed ? null : waiting > 0 ? { text: needYouText(waiting), state: "waiting" }
                                   : running > 0 ? { text: `${running} working`, state: "working" } : null}
-                                onToggle={() => toggleProjectCollapsed(group.key)} onOpen={() => setOpenBot(bot.project)} />,
+                                isOpen={routeDraftThread != null && bot.chats.includes(routeDraftThread.threadId)} onToggle={() => toggleProjectCollapsed(group.key)} />,
                             );
                             else items.push(
                               <li
@@ -3520,9 +3517,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />
-      {shownBot && primaryEnvironmentId && (
-        <BotPanel key={shownBot.project} bot={shownBot} environmentId={primaryEnvironmentId} onClose={() => setOpenBot(null)} />
-      )}
     </SidebarFolderDrop>
   );
   if (separateNav) return threadPane;
