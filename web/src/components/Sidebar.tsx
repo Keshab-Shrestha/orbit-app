@@ -8,7 +8,6 @@ import { GitHubCalendar } from "./sidebar/GitHubCalendar";
 import { quickChat, quickChats } from "../orbit/mini/quickChat";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import {macDesktop} from "../lib/macDefaults";
-import { useCheckoutWaits } from "../lib/checkoutWaits";
 import {newMacTab} from "./chat/MacChatTabs";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { blockingVoiceDialog } from "../orbit/voice/voiceDialog";
@@ -1220,9 +1219,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const visits = useUiStateStore((s) => (macDesktop ? s.threadLastVisitedAtById : undefined));
   const attentionKeys = new Set<string>();
   const busyKeys = new Set<string>();
-  const checkoutWaits = useCheckoutWaits(
-    macDesktop && threads.some((thread) => thread.runtime?.status === "starting"),
-  );
   let completions = 0;
   if (macDesktop) {
     for (const t of [
@@ -1236,7 +1232,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const status = resolveSidebarThreadStatus(t);
       if (status === "approval" || status === "input" || status === "request")
         attentionKeys.add(threadShellKey(t));
-      else if (isThreadWorking(t) && !checkoutWaits.has(t.id)) busyKeys.add(threadShellKey(t));
+      else if (isThreadWorking(t)) busyKeys.add(threadShellKey(t));
       else if (
         t.latestRun?.status === "completed" &&
         hasUnseenCompletion({

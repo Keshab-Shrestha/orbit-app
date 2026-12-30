@@ -1,4 +1,4 @@
-import { CheckoutOwner, managersOf } from "../workspace/checkoutOwnership.ts";
+import { CheckoutOwner } from "../workspace/checkoutOwnership.ts";
 import { progressContext } from "../goals/ProgressContext.ts";
 import {projectOutcomes} from "../agents/AgentEvaluation.ts";
 import { sessionFromAttempt, matchesSession, resumeUnavailable } from "./MacSessionRestore.ts";
@@ -99,7 +99,6 @@ export class ProviderTurnStartError extends Schema.TaggedError<ProviderTurnStart
   "ProviderTurnStartError",
   {
     runId: RunId,
-    checkoutBusy: Schema.optionalKey(Schema.Boolean),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {}
@@ -159,7 +158,6 @@ export interface ProviderTurnStartServiceV2Shape {
     readonly threadId: ThreadId;
     readonly runId: RunId;
     readonly willRetry?: boolean;
-    readonly waitedForCheckout?: boolean;
   }) => Effect.Effect<void, ProviderTurnStartError>;
 }
 
@@ -373,7 +371,6 @@ export const layer: Layer.Layer<
       readonly threadId: ThreadId;
       readonly runId: RunId;
       readonly willRetry?: boolean;
-      readonly waitedForCheckout?: boolean;
       readonly owner: CheckoutOwner;
     }) {
       const { runId } = input;
@@ -761,16 +758,9 @@ export const layer: Layer.Layer<
             error: new Error(reserved.failure), message: reserved.failure,
           });
         }
-        if (reserved.success === "busy") {
-          return yield* new ProviderTurnStartError({ runId, checkoutBusy: true });
-        }
-        if (reserved.success === "git") {
-          workspaceNote = yield* Effect.promise(() => input.owner.context(
-            !!input.waitedForCheckout, projection.thread.worktreePath !== null && run.ordinal === 1,
-          ));
-        } else if (input.waitedForCheckout) {
-          workspaceNote = "Another turn just used this folder. Recheck affected files before editing.";
-        }
+        workspaceNote = yield* Effect.promise(() => input.owner.context(
+          projection.thread.worktreePath !== null && run.ordinal === 1,
+        ));
       }
       const existingSessionProjection = projection.providerSessions.find(
         (candidate) => candidate.id === providerSessionId,
@@ -2008,13 +1998,7 @@ export const layer: Layer.Layer<
     return ProviderTurnStartServiceV2.of({
       start: Effect.fn("ProviderTurnStartService.start")(
         function* (request) {
-          // Without the managers the turn waits for the folder, which is slower but safe.
-          const managers = Option.isSome(triageSql)
-            ? yield* managersOf(triageSql.value, request.threadId).pipe(
-                Effect.orElseSucceed(() => []),
-              )
-            : [];
-          const owner = new CheckoutOwner(stateDir, request.threadId, request.runId, managers);
+          const owner = new CheckoutOwner(stateDir, request.threadId, request.runId);
           const input = { ...request, owner };
           yield* Effect.gen(function* () {
             // The short startup lease excludes cleanup. The independent writer claim

@@ -49,7 +49,6 @@ import * as Option from "effect/Option";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { readAgentCapacity, readAgentRunSkills, sendComputerCommand } from "../computer/ComputerClient.ts";
-import * as DelegationLimits from "../delegation/DelegationLimits.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
@@ -60,7 +59,7 @@ import { ProjectService } from "../project/ProjectService.ts";
 /** A thread status that means the agent still works or waits for the owner. `idle` and the settled statuses are not active. */
 export const ACTIVE_STATUSES: ReadonlySet<string> = new Set(["preparing", "queued", "starting", "running", "waiting"]);
 /** Maximum concurrent active task runs before refusing additional starts. */
-export const MAX_ACTIVE_TASK_RUNS = 4;
+export const MAX_ACTIVE_TASK_RUNS = 8;
 
 interface TaskRunRow {
   readonly id: string;
@@ -169,8 +168,6 @@ export const layer = Layer.effect(
     const projects = yield* ProjectService;
     // Keyed per task id so unrelated tasks and workflows can start concurrently without racing on the same task.
     const taskLocks = yield* KeyedLock.make<string>();
-    // Keyed per project so two runs cannot both pass the shared-folder check at once (ADR-111).
-    const projectLocks = yield* KeyedLock.make<string>();
     // ADR-176. One lock for the two concurrency limits of all tasks, and the starts that passed them but have not saved their run yet
     // (task id to agent id). The count of active runs reads saved runs, so without this a second start could pass while the first is launching.
     const capLocks = yield* KeyedLock.make<string>();
@@ -517,9 +514,7 @@ export const layer = Layer.effect(
       }));
 
     const start: TaskRunService["Service"]["start"] = Effect.fn("TaskRunService.start")(function* (input, options) {
-      // A read-only run (ADR-114) does not write in the shared folder, so it is neither refused nor counted for the one-run-per-folder rule.
       const sharedCheckout = input.workspaceStrategy?.type === "existing_worktree" ? input.workspaceStrategy.worktreePath : null;
-      const writesSharedCheckout = input.workspaceStrategy?.type !== "worktree" && input.readOnly !== true;
       const body = Effect.gen(function* () {
           const allRuns = yield* readRuns(undefined);
           const revision = options?.revision;
@@ -638,27 +633,6 @@ export const layer = Layer.effect(
           );
           if (refusal !== null) return yield* fail("concurrency_limit", refusal);
 
-        // ADR-111: a run in the shared project folder (no worktree) must be the only active one there.
-        // Two agents that write in one folder can overwrite each other. A worktree run is isolated and skips this.
-        if (writesSharedCheckout) {
-          // ADR-136: a caller that delegates waits for its worker. Its own run, and the runs above it in the delegation chain, do not block the worker.
-          const waiting =
-            input.callerThreadId === undefined
-              ? new Set<ThreadId>()
-              : yield* DelegationLimits.delegationChain(threadManagement, input.callerThreadId);
-          for (const row of allRuns) {
-            if (row.project_id !== input.projectId) continue;
-            if (waiting.has(toRun(row).threadId)) continue;
-            const shell = yield* activeShell(toRun(row));
-            if (shell !== null && (shell.worktreePath ?? null) === sharedCheckout) {
-              return yield* fail(
-                "workspace_busy",
-                "Another run is already working in this checkout. Wait for it to finish, or start this run in its own worktree.",
-              );
-            }
-          }
-        }
-
         const project = yield* projects
           .getById(input.projectId)
           .pipe(Effect.mapError((cause) => new TaskRunError({ reason: "failed", message: "The project could not be read.", cause })));
@@ -676,9 +650,6 @@ export const layer = Layer.effect(
           if (!source || source.archivedAt || source.deletedAt || source.projectId !== input.projectId ||
               (source.worktreePath ?? null) !== sharedCheckout || source.branch !== chat.branch) {
             return yield* fail("failed", "The chat checkout changed. Reopen the run form to check its current location.");
-          }
-          if (source.activeRunId !== null || ACTIVE_STATUSES.has(source.status)) {
-            return yield* fail("workspace_busy", "Wait for the current chat to finish before starting another run in this checkout.");
           }
         }
         const baseModel = input.modelSelection ?? project.value.defaultModelSelection;
@@ -859,7 +830,7 @@ export const layer = Layer.effect(
       });
       // Any exit frees the slot that the start reserved: a refusal, a failed launch, an interrupt or a defect.
       const guarded = body.pipe(Effect.ensuring(Effect.sync(() => inFlight.delete(input.taskId))));
-      return yield* taskLocks.withLock(input.taskId, writesSharedCheckout ? projectLocks.withLock(input.projectId, guarded) : guarded);
+      return yield* taskLocks.withLock(input.taskId, guarded);
     });
 
     const requestChanges: TaskRunService["Service"]["requestChanges"] = Effect.fn("TaskRunService.requestChanges")(function* (input, options) {

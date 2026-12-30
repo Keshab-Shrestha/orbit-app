@@ -1,7 +1,6 @@
 import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
-import { CHECKOUT_WAIT } from "../orchestration-v2/EffectOutbox.ts";
-import { checkoutHolders, inspectCheckout, managersOf } from "../workspace/checkoutOwnership.ts";
+import { inspectCheckout } from "../workspace/checkoutOwnership.ts";
 import {
   AuthFilesystemReadScope,
   AuthDiagnosticsReadScope,
@@ -22,7 +21,6 @@ const input = Schema.Union([
     project: Schema.String,
     verify: Schema.Boolean,
   }),
-  Schema.Struct({ action: Schema.Literal("waits") }),
   Schema.Struct({ action: Schema.Literal("agents") }),
   Schema.Struct({ action: Schema.Literal("status") }),
   Schema.Struct({ action: Schema.Literal("cleanup"), enabled: Schema.optional(Schema.Boolean) }),
@@ -49,34 +47,6 @@ export const macResourcesRoute = HttpRouter.add(
         inspectCheckout(dir, row.workspace_root, body.verify).catch(() => null),
       );
       return state ? data(state) : HttpServerResponse.empty({ status: 503 });
-    }
-    if (body.action === "waits") {
-      yield* authenticateRawRouteWithScope(AuthFilesystemReadScope, true);
-      const db = yield* SqlClient.SqlClient;
-      const rows = yield* db<{ thread: string; folder: string }>`
-        SELECT DISTINCT o.thread_id AS thread,
-          COALESCE(json_extract(t.payload_json, '$.worktreePath'), p.workspace_root) AS folder
-        FROM orchestration_v2_effect_outbox o
-        JOIN orchestration_v2_projection_threads t ON t.thread_id = o.thread_id
-        JOIN projection_projects p ON p.project_id = t.project_id
-        WHERE o.status IN ('pending', 'running') AND o.last_error = ${CHECKOUT_WAIT}`;
-      if (!rows.length) return data([]);
-      const dir = (yield* ServerConfig.ServerConfig).stateDir;
-      const holders = yield* Effect.try({
-        try: () => checkoutHolders(dir, rows.map((row) => row.folder)),
-        catch: () => "unavailable" as const,
-      }).pipe(Effect.orElseSucceed(() => null));
-      if (!holders) return HttpServerResponse.empty({ status: 503 });
-      const waits = yield* Effect.forEach(rows, ({ thread }, index) =>
-        managersOf(db, thread).pipe(
-          Effect.map((managers) => {
-            const blocker = holders[index]?.find((id) => id !== thread && !managers.includes(id));
-            // Without a blocker the chat starts within one retry.
-            return blocker ? [{ thread, blocker }] : [];
-          }),
-        ),
-      );
-      return data(waits.flat());
     }
     if (body.action === "agents") {
       yield* authenticateRawRouteWithScope(AuthDiagnosticsReadScope, true);

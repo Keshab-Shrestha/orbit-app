@@ -71,7 +71,6 @@ import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
 import { useEnvironmentQuery } from "../../state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useSidebarLayout } from "../settings/StudioAppearance";
-import { useCheckoutWaits } from "../../lib/checkoutWaits";
 import { macDesktop } from "../../lib/macDefaults";
 import { conversationStatus } from "./conversationStatus";
 import { formatRelativeTimeLabel, parseTimestampDate } from "../../timestampFormat";
@@ -665,8 +664,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     : null;
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const waitsForFolder = useCheckoutWaits(thread.runtime?.status === "starting").has(thread.id);
-  const status = waitsForFolder ? "waiting" : resolveSidebarThreadStatus(thread);
+  const status = resolveSidebarThreadStatus(thread);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =

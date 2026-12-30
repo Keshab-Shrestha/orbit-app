@@ -3,7 +3,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { resolveThreadStatusPill } from "../components/Sidebar.logic";
 import { conversationStatus } from "../components/sidebar/conversationStatus";
-import { useCheckoutWaits, type CheckoutWaits } from "../lib/checkoutWaits";
 import { useOrbitQuery, type OrbitApi } from "../orbit/api";
 import type { useInbox } from "../orbit/inbox/useInbox";
 import { writeWorkspaceChoice } from "../orbit/overview/workspaceChoice";
@@ -25,10 +24,9 @@ type Props = {
 const readAgents = (api: OrbitApi) => api.agents.list();
 const greeting = (hour: number) => (hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
 
-function chatState(thread: Threads[number], waits: CheckoutWaits): { state: SkyState; detail: string } {
+function chatState(thread: Threads[number]): { state: SkyState; detail: string } {
   const label = resolveThreadStatusPill({ thread })?.label;
   if (label === "Pending Approval" || label === "Awaiting Input" || label === "Guest Request") return { state: "waiting", detail: "Needs you" };
-  if (waits.has(thread.id)) return { state: "idle", detail: "Waiting" };
   if (label === "Working" || label === "Connecting") return { state: "working", detail: "Working" };
   if (label === "Failed") return { state: "failed", detail: "Failed" };
   return { state: "idle", detail: conversationStatus("ready", thread.latestRun, false).word };
@@ -39,7 +37,6 @@ export function HomeHero({ inbox, projects, threads, doneToday }: Props) {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const agents = useOrbitQuery(["agents"], readAgents).data;
-  const waits = useCheckoutWaits(threads.some((thread) => thread.runtime?.status === "starting"));
   const pending = inbox.decisions.pending;
   const running = inbox.tasks.filter((task) => task.state === "running");
   const { systems, open } = useMemo(() => {
@@ -64,12 +61,12 @@ export function HomeHero({ inbox, projects, threads, doneToday }: Props) {
       });
       const items = own.map((thread): SkyItem => {
         open.set(thread.id, () => void navigate({ to: "/$environmentId/$threadId", params: { environmentId: thread.environmentId, threadId: thread.id } }));
-        return { id: thread.id, name: thread.title, ...chatState(thread, waits) };
+        return { id: thread.id, name: thread.title, ...chatState(thread) };
       });
       return { id: project.id, name: project.title, detail: own.length ? own.length + (own.length === 1 ? " recent chat" : " recent chats") : "No chats yet", hue: nameHue(project.title), state: "idle", craft: "base", items };
     });
     return { open, systems: [...(running.length ? [work] : []), ...systems] };
-  }, [agents, navigate, projects, running, threads, waits]);
+  }, [agents, navigate, projects, running, threads]);
   return (
     <section className="home-hero" aria-label="Today">
       <div className="home-panel">

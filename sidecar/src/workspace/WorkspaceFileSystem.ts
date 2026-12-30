@@ -643,7 +643,7 @@ export const make = Effect.gen(function* () {
     return yield* Effect.acquireUseRelease(
       Effect.try({
         try: () => {
-          if (owner.reserve(input.cwd) === "busy")
+          if (owner.reserve(input.cwd, true) === "busy")
             throw new Error("Checkout in use. Wait for the active edit or use a worktree.");
           return owner;
         },

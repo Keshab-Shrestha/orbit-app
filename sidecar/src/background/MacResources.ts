@@ -140,12 +140,13 @@ export function setForeground(value: boolean) {
   interactive = value;
 }
 export function agentLimit(max: number) {
-  return macResources && fresh() ? Math.min(max, limit) : max;
+  // 4 is the top step of pressureBudget: the Mac has room, so only the limit of the caller applies.
+  return macResources && fresh() && limit < 4 ? Math.min(max, limit) : max;
 }
 export function capacityHold(key: string, used: number, max: number, background: boolean) {
   if (!macResources) return null;
   const allowed = agentLimit(max);
-  const ceiling = background && interactive && allowed > 1 ? allowed - 1 : allowed;
+  const ceiling = background && interactive && allowed > 1 && allowed < max ? allowed - 1 : allowed;
   if (used < ceiling || ceiling >= max) {
     labels.delete(key);
     return null;

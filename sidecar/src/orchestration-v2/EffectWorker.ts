@@ -165,8 +165,7 @@ export const layerExecutor: Layer.Layer<
               );
           case "provider-turn.start":
             return providerTurnStart
-              .start({ threadId: effect.threadId, runId: effect.request.runId, willRetry,
-                waitedForCheckout: effect.lastError === EffectOutbox.CHECKOUT_WAIT })
+              .start({ threadId: effect.threadId, runId: effect.request.runId, willRetry })
               .pipe(
                 Effect.mapError(
                   (cause) =>
@@ -383,13 +382,6 @@ export const layerExecutor: Layer.Layer<
                 ),
               );
           case "provider-turn.restart":
-            if (effect.lastError === EffectOutbox.CHECKOUT_WAIT) {
-              return providerTurnStart.start({
-                threadId: effect.threadId, runId: effect.request.runId, willRetry, waitedForCheckout: true,
-              }).pipe(Effect.mapError(cause => new OrchestrationEffectExecutionError({
-                effectId: effect.id, effectType: effect.request.type, cause,
-              })));
-            }
             return providerTurnControl
               .interruptAndAwaitTerminal({
                 threadId: effect.threadId,
@@ -875,19 +867,6 @@ export const layerWithOptions = (
           }
 
           const failure = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
-          if (failure && Schema.is(ProviderTurnStartService.ProviderTurnStartError)(failure.cause) && failure.cause.checkoutBusy) {
-            // Return the worker slot so approvals, cancellation and unrelated projects stay responsive.
-            const queued = yield* outbox.retry({
-              effectId: effect.id, workerId, error: EffectOutbox.CHECKOUT_WAIT,
-              delayMs: 1500, waitingForCheckout: true,
-            }).pipe(Effect.onError(cause => requeueClaim(effect, cause)));
-            if (!queued && !(yield* wasCancelled(effect.id))) {
-              return yield* new OrchestrationEffectWorkerError({
-                operation: "reschedule", effectId: effect.id, cause: "Lost checkout wait lease.",
-              });
-            }
-            return true;
-          }
           const error = Cause.pretty(exit.cause);
           const nonRetryable = isNonRetryableProviderTurnControlFailure(effect.request.type, error);
           yield* Effect.logWarning("Orchestration effect execution failed", {

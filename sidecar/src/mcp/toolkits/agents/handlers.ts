@@ -445,7 +445,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
           });
         return yield* result(!desktopRouting ? reply : { ...reply, text: reply.text + (isolated
           ? " Separate checkout. Review and integrate its changes before building."
-          : " Shared folder. Finish this turn so queued work can start. Do not wait or poll.") });
+          : " Shared folder. The agent works at the same time as you. Do not edit its files. Do not wait or poll.") });
         });
         return yield* withAssignmentLaunchLock(proceed).pipe(Effect.onExit((exit) => (Exit.isSuccess(exit) || owned ? Effect.void : release)));
       }),

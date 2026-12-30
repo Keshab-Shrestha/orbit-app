@@ -40,19 +40,6 @@ export const delegationDepth = Effect.fn("delegation.depth")(function* (threads:
   return depth;
 });
 
-/** `threadId` and every thread above it in the delegation chain (at most MAX_DELEGATION_DEPTH hops). A cycle stops the walk. */
-export const delegationChain = Effect.fn("delegation.chain")(function* (threads: Threads, threadId: ThreadId) {
-  const chain = new Set<ThreadId>([threadId]);
-  let current: ThreadId | null = threadId;
-  for (let hop = 0; hop < MAX_DELEGATION_DEPTH && current !== null; hop += 1) {
-    const parentId: ThreadId | null = yield* parentThreadOf(threads, current);
-    if (parentId === null || chain.has(parentId)) break;
-    chain.add(parentId);
-    current = parentId;
-  }
-  return chain;
-});
-
 const ENDED: ReadonlySet<OrchestrationV2Subagent["status"]> = new Set(["completed", "failed", "cancelled", "interrupted"]);
 
 /** Sub-agents that `runId` started (origin app_owned) and that have not ended. */

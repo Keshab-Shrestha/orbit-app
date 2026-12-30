@@ -6,7 +6,6 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import * as Effect from "effect/Effect";
-import type * as SqlClient from "effect/sql/SqlClient";
 import { checkoutInputs } from "./verification.ts";
 import { desktopRouting } from "../agents/SpecialistRouting.ts";
 
@@ -172,44 +171,15 @@ export async function inspectCheckout(dir: string, cwd: string, verify: boolean)
   };
 }
 
-/**
- * The chats that delegated this one, nearest first. A helper shares the folder with them: a manager
- * that waits for its helper would otherwise hold the folder that the helper needs.
- */
-export const managersOf = (sql: SqlClient.SqlClient, thread: string) =>
-  sql<{ id: string }>`
-    WITH RECURSIVE line(id, depth) AS (
-      SELECT ${thread}, 0
-      UNION
-      SELECT json_extract(t.payload_json, '$.lineage.parentThreadId'), line.depth + 1
-      FROM line JOIN orchestration_v2_projection_threads t ON t.thread_id = line.id
-      WHERE json_extract(t.payload_json, '$.lineage.relationshipToParent') = 'subagent'
-        AND json_extract(t.payload_json, '$.lineage.parentThreadId') IS NOT NULL
-        AND line.depth < 16)
-    SELECT id FROM line WHERE depth > 0 ORDER BY depth`.pipe(
-    Effect.map((rows) => rows.map((row) => row.id)),
-  );
+const SHARED_NOTE =
+  "Other Orbit chats can edit this folder at the same time. Read a file again right before you edit it. Do not use git stash, reset, checkout, restore or clean on files that you did not change.";
 
-/** The chats that hold each folder now. A folder that cannot be read has none. */
-export function checkoutHolders(dir: string, folders: readonly string[]): string[][] {
-  return transaction(dir, (db) => {
-    const owners = active(db);
-    return folders.map((cwd) => {
-      try {
-        const { root } = checkout(cwd);
-        return owners.filter((other) => overlaps(other.root, root)).map((other) => other.thread);
-      } catch {
-        return [];
-      }
-    });
-  });
-}
-
-// Claims cover the full checkout because arbitrary shell commands need not declare outputs.
+// A claim records who works in a checkout. It does not stop another chat (ADR-184).
 export class CheckoutOwner {
   private readonly id = randomUUID();
   private root = "";
   private cwd = "";
+  private git = false;
   private claimed = false;
   private attached = false;
   private readonly files = new Set<string>();
@@ -217,23 +187,20 @@ export class CheckoutOwner {
   private readonly dir: string;
   private readonly thread: string;
   private readonly run: string;
-  private readonly managers: readonly string[];
-  constructor(dir: string, thread: string, run: string, managers: readonly string[] = []) {
-    this.managers = managers;
+  constructor(dir: string, thread: string, run: string) {
     this.dir = dir;
     this.thread = thread;
     this.run = run;
   }
 
-  reserve(cwd: string) {
+  /** An `exclusive` claim fails while a chat works in the folder. The file editor uses it. */
+  reserve(cwd: string, exclusive = false) {
     this.cwd = realpathSync.native(cwd);
     const repo = checkout(this.cwd);
     this.root = repo.root;
+    this.git = repo.git;
     const occupied = transaction(this.dir, (db) => {
-      const blocker = active(db).find(
-        (other) => overlaps(other.root, this.root) && !this.managers.includes(other.thread),
-      );
-      if (blocker) return true;
+      if (exclusive && active(db).some((other) => overlaps(other.root, this.root))) return true;
       db.prepare("INSERT INTO writers VALUES(?,?,?,?,?,unixepoch()*1000)").run(
         this.id,
         this.root,
@@ -248,16 +215,13 @@ export class CheckoutOwner {
     return occupied ? "busy" : repo.git ? "git" : "folder";
   }
 
-  async context(waited: boolean, isolated: boolean) {
-    const notes: string[] = [];
-    if (waited)
-      notes.push(
-        "Another turn owned this checkout. Re-read affected files and recheck any previous results before editing.",
-      );
+  async context(isolated: boolean) {
+    const notes = [SHARED_NOTE];
     if (isolated)
       notes.push(
         "This is a separate checkout. Uncommitted parent edits are absent. Report any changed paths and the commit for integration before release.",
       );
+    if (!this.git) return "Workspace status: " + notes.join(" ");
     try {
       const { count, conflicts, files } = await changes(this.root);
       if (count) {
@@ -295,7 +259,7 @@ export class CheckoutOwner {
     } catch {
       notes.push("Git state could not be confirmed. Inspect changes before editing or building.");
     }
-    return notes.length ? "Workspace status: " + notes.join(" ") : "";
+    return "Workspace status: " + notes.join(" ");
   }
 
   attach() {

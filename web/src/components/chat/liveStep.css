@@ -6,8 +6,6 @@
 
 .live-step { display: block; width: 100%; min-width: 0; padding: 2px; text-align: start; font-size: 12.5px; line-height: 20px; color: var(--secondary-label, var(--muted-foreground)); border-radius: 6px; }
 button.live-step { cursor: pointer; }
-.checkout-wait { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 21px; }
-.checkout-wait > svg { color: var(--warning); }
 button.live-step:hover .live-step-head > svg { color: var(--foreground); }
 button.live-step:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
 .live-step-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline-start: 5px; }
