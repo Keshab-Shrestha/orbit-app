@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import * as Effect from "effect/Effect";
+import type * as SqlClient from "effect/sql/SqlClient";
 import { checkoutInputs } from "./verification.ts";
 import { desktopRouting } from "../agents/SpecialistRouting.ts";
 
@@ -93,6 +94,7 @@ function transaction<T>(dir: string, op: (db: DatabaseSync) => T): T {
 }
 
 const writing = new Map<string, Set<string>>();
+const overlaps = (a: string, b: string) => inside(a, b) || inside(b, a);
 interface Owner {
   started: number;
   id: string;
@@ -132,7 +134,7 @@ export async function inspectCheckout(dir: string, cwd: string, verify: boolean)
       .digest("hex");
   }
   const { writers, edits } = transaction(dir, (db) => {
-    const owners = active(db).filter((r) => inside(r.root, root) || inside(root, r.root));
+    const owners = active(db).filter((r) => overlaps(r.root, root));
     const latest = new Map(
       db
         .prepare("SELECT * FROM edits WHERE root=? AND updated>(unixepoch()-2592000)*1000")
@@ -170,6 +172,39 @@ export async function inspectCheckout(dir: string, cwd: string, verify: boolean)
   };
 }
 
+/**
+ * The chats that delegated this one, nearest first. A helper shares the folder with them: a manager
+ * that waits for its helper would otherwise hold the folder that the helper needs.
+ */
+export const managersOf = (sql: SqlClient.SqlClient, thread: string) =>
+  sql<{ id: string }>`
+    WITH RECURSIVE line(id, depth) AS (
+      SELECT ${thread}, 0
+      UNION
+      SELECT json_extract(t.payload_json, '$.lineage.parentThreadId'), line.depth + 1
+      FROM line JOIN orchestration_v2_projection_threads t ON t.thread_id = line.id
+      WHERE json_extract(t.payload_json, '$.lineage.relationshipToParent') = 'subagent'
+        AND json_extract(t.payload_json, '$.lineage.parentThreadId') IS NOT NULL
+        AND line.depth < 16)
+    SELECT id FROM line WHERE depth > 0 ORDER BY depth`.pipe(
+    Effect.map((rows) => rows.map((row) => row.id)),
+  );
+
+/** The chats that hold each folder now. A folder that cannot be read has none. */
+export function checkoutHolders(dir: string, folders: readonly string[]): string[][] {
+  return transaction(dir, (db) => {
+    const owners = active(db);
+    return folders.map((cwd) => {
+      try {
+        const { root } = checkout(cwd);
+        return owners.filter((other) => overlaps(other.root, root)).map((other) => other.thread);
+      } catch {
+        return [];
+      }
+    });
+  });
+}
+
 // Claims cover the full checkout because arbitrary shell commands need not declare outputs.
 export class CheckoutOwner {
   private readonly id = randomUUID();
@@ -182,7 +217,9 @@ export class CheckoutOwner {
   private readonly dir: string;
   private readonly thread: string;
   private readonly run: string;
-  constructor(dir: string, thread: string, run: string) {
+  private readonly managers: readonly string[];
+  constructor(dir: string, thread: string, run: string, managers: readonly string[] = []) {
+    this.managers = managers;
     this.dir = dir;
     this.thread = thread;
     this.run = run;
@@ -194,7 +231,7 @@ export class CheckoutOwner {
     this.root = repo.root;
     const occupied = transaction(this.dir, (db) => {
       const blocker = active(db).find(
-        (other) => inside(other.root, this.root) || inside(this.root, other.root),
+        (other) => overlaps(other.root, this.root) && !this.managers.includes(other.thread),
       );
       if (blocker) return true;
       db.prepare("INSERT INTO writers VALUES(?,?,?,?,?,unixepoch()*1000)").run(

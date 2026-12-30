@@ -1,4 +1,4 @@
-import { CheckoutOwner } from "../workspace/checkoutOwnership.ts";
+import { CheckoutOwner, managersOf } from "../workspace/checkoutOwnership.ts";
 import { progressContext } from "../goals/ProgressContext.ts";
 import {projectOutcomes} from "../agents/AgentEvaluation.ts";
 import { sessionFromAttempt, matchesSession, resumeUnavailable } from "./MacSessionRestore.ts";
@@ -2008,7 +2008,13 @@ export const layer: Layer.Layer<
     return ProviderTurnStartServiceV2.of({
       start: Effect.fn("ProviderTurnStartService.start")(
         function* (request) {
-          const owner = new CheckoutOwner(stateDir, request.threadId, request.runId);
+          // Without the managers the turn waits for the folder, which is slower but safe.
+          const managers = Option.isSome(triageSql)
+            ? yield* managersOf(triageSql.value, request.threadId).pipe(
+                Effect.orElseSucceed(() => []),
+              )
+            : [];
+          const owner = new CheckoutOwner(stateDir, request.threadId, request.runId, managers);
           const input = { ...request, owner };
           yield* Effect.gen(function* () {
             // The short startup lease excludes cleanup. The independent writer claim

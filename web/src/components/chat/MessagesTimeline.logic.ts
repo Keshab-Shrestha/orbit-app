@@ -6,10 +6,7 @@ import {
   isToolStep,
   stepFacts,
   stepFailed,
-  stepIcon,
 } from "./workFacts";
-import type { WorkEntryIconName } from "./TimelineToolActivityIcon";
-import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 import * as DateTime from "effect/DateTime";
 import { worktreeSetupAgentStarted } from "@orbit/client-runtime/worktree-setup";
 import { resolveUserMessagePresentation } from "@orbit/client-runtime/user-message";
@@ -521,18 +518,18 @@ export type TimelineLatestRun = Pick<
 
 const LIVE_ACTIVITY_ROW_ID = "live-activity-row";
 
-/** The part of the flight path that one row draws. Rows are virtual, so each row draws its own. */
-export interface RowPath {
-  readonly mark: "leg" | "failed" | "live" | "ask" | "none";
-  readonly icon?: WorkEntryIconName;
-  readonly edge?: "start" | "end" | "only";
-  /** The next row is the facts line of this sentence, so the two sit close together. */
+/** How a row of the running answer looks: the words of the agent, or the work behind them. */
+export interface RunningRow {
+  readonly kind: "words" | "work";
+  /** The step that runs or waits now. */
+  readonly isLive?: true;
+  /** The work of this sentence is in the next row, so the two sit close together. */
   readonly tight?: true;
 }
 
 export type MessagesTimelineRow = MessagesTimelineRowContent & {
   readonly continuesWorkLog?: boolean;
-  readonly path?: RowPath;
+  readonly running?: RunningRow;
 };
 
 type MessagesTimelineRowContent =
@@ -561,7 +558,7 @@ type MessagesTimelineRowContent =
       expanded: boolean;
       active: boolean;
       thought?: WorkLogEntry;
-      /** The start of the turn, for the clock on the flight path. */
+      /** The start of the turn, for the clock on the live step. */
       since?: string | null;
     }
   | {
@@ -1899,7 +1896,7 @@ export function deriveMessagesTimelineRows(input: {
     latestRunningToolEntry === undefined &&
     latestVisibleToolEntry !== undefined &&
     latestVisibleToolEntry.entry.toolLifecycleStatus !== "declined" &&
-    // On the flight path a failed step is a row of its own, never the tail of a group.
+    // While the answer runs, a failed step is a row of its own, never the tail of a group.
     !macDesktop &&
     workEntryDisplayIndicatesToolFailure(latestVisibleToolEntry.entry);
 
@@ -2033,7 +2030,6 @@ export function deriveMessagesTimelineRows(input: {
     const id = nativeItemId(entry);
     return id !== undefined && waitingItemIds.has(id);
   };
-  const groupEntriesByRowId = new Map<string, WorkLogEntry[]>();
   /** The row of a group whose steps are done, and its steps when it is open. */
   const appendSettledGroup = (
     anchor: Extract<TimelineEntry, { kind: "work" }>,
@@ -2067,7 +2063,6 @@ export function deriveMessagesTimelineRows(input: {
     const latestToolEntry = entries.findLast(workLogEntryIsToolLike);
     const singleEntry = entries.length === 1 ? entries[0]! : null;
     const rowId = `work-toggle:${anchor.id}`;
-    groupEntriesByRowId.set(rowId, entries);
     nextRows.push({
       kind: "work-toggle",
       id: rowId,
@@ -2604,11 +2599,7 @@ export function deriveMessagesTimelineRows(input: {
     return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
   });
   return macDesktop && input.isWorking
-    ? withFlightPath(groupedRows, {
-        entriesOf: (row) =>
-          row.kind === "work" || row.kind === "work-live"
-            ? row.groupedEntries
-            : groupEntriesByRowId.get(row.id),
+    ? withRunningRows(groupedRows, {
         isPendingApproval,
         keepHeader: Boolean(input.worktreeSetup),
         turnEnded: input.latestRun?.turnEnded === true,
@@ -2621,13 +2612,12 @@ function assistantRowStreams(row: MessagesTimelineRow | undefined): boolean {
 }
 
 /**
- * Marks the rows of the running answer as one flight path: a leg for each sentence or lone step,
- * and the craft at the step that runs or waits. The path replaces the "Working for" header.
+ * Marks the rows of the running answer, so that words and work look different.
+ * The step that runs shows the clock, so it replaces the "Working for" header.
  */
-function withFlightPath(
+function withRunningRows(
   rows: MessagesTimelineRow[],
   input: {
-    entriesOf: (row: MessagesTimelineRow) => ReadonlyArray<WorkLogEntry> | undefined;
     isPendingApproval: (entry: WorkLogEntry) => boolean;
     /** The header also carries the setup of a worktree. */
     keepHeader: boolean;
@@ -2636,69 +2626,31 @@ function withFlightPath(
 ): MessagesTimelineRow[] {
   const header = rows.findIndex((row) => row.kind === "working");
   if (header === -1) return rows;
-  const asks = (row: MessagesTimelineRow) =>
-    row.kind === "work" && !row.isExpandedToolGroup && row.groupedEntries.some(input.isPendingApproval);
-  const craft = rows.findLastIndex(
+  const live = rows.findLastIndex(
     (row, index) =>
-      index > header && (row.kind === "thinking" || (row.kind === "work-live" && row.active) || asks(row)),
+      index > header &&
+      (row.kind === "thinking" ||
+        (row.kind === "work-live" && row.active) ||
+        (row.kind === "work" && !row.isExpandedToolGroup && row.groupedEntries.some(input.isPendingApproval))),
   );
-  // Without a craft only the header says that the agent works. A turn that just ended needs neither.
-  const dropsHeader = !input.keepHeader && (craft !== -1 || input.turnEnded);
-  const isSentence = (row: MessagesTimelineRow | undefined) =>
-    row?.kind === "message" && row.message.role === "assistant";
+  // Without a live step only the header says that the agent works. A turn that just ended needs neither.
+  const dropsHeader = !input.keepHeader && (live !== -1 || input.turnEnded);
   const isFacts = (row: MessagesTimelineRow | undefined) =>
     row?.kind === "work-toggle" ||
     (row?.kind === "work" && !row.isExpandedToolGroup && row.groupedEntries.every(isPlainStep));
 
-  const paths = rows.map((row, index): RowPath | undefined => {
-    if (index <= header) return undefined;
-    if (index === craft) {
-      const waits =
-        asks(row) || (row.kind === "work-live" && row.entry.itemType === "user_input_request");
-      return { mark: waits ? "ask" : "live" };
-    }
-    const entries = input.entriesOf(row);
-    if (isSentence(row)) {
-      const next = rows[index + 1];
-      const work = next && next.kind !== "thinking" ? input.entriesOf(next) : undefined;
-      return {
-        mark: "leg",
-        icon: work?.length && !work.some(stepFailed) ? stepIcon(work) : "message-circle",
-        ...(isFacts(next) ? { tight: true as const } : {}),
-      };
-    }
-    if (isFacts(row) && isSentence(rows[index - 1])) return { mark: "none" };
-    switch (row.kind) {
-      case "work":
-        if (row.isExpandedToolGroup) return { mark: "none" };
-        return entries?.some(stepFailed)
-          ? { mark: "failed", icon: "x" }
-          : {
-              mark: "leg",
-              icon: isFacts(row)
-                ? stepIcon(row.groupedEntries)
-                : workEntryIconName(row.groupedEntries[0]!),
-            };
-      case "work-toggle":
-      case "work-live":
-        return { mark: "leg", icon: stepIcon(entries ?? []) };
-      case "event":
-        return { mark: "leg", icon: "bot" };
-      case "proposed-plan":
-        return { mark: "leg", icon: "list-todo" };
-      default:
-        return { mark: "none" };
-    }
-  });
-  const last = paths.findLastIndex((path) => path !== undefined && path.mark !== "none");
-  if (last === -1) return rows;
-  const first = header + 1;
   return rows.flatMap((row, index) => {
-    const path = paths[index];
     if (row.kind === "working" && !row.compacting && dropsHeader) return [];
-    if (!path || index > last) return [row];
-    const edge = first === last ? "only" : index === first ? "start" : index === last ? "end" : null;
-    return [{ ...row, path: edge ? { ...path, edge } : path }];
+    if (index <= header) return [row];
+    if (row.kind === "message" && row.message.role === "assistant") {
+      const running: RunningRow = isFacts(rows[index + 1])
+        ? { kind: "words", tight: true }
+        : { kind: "words" };
+      return [{ ...row, running }];
+    }
+    if (!timelineRowIsWorkLog(row)) return [row];
+    const running: RunningRow = index === live ? { kind: "work", isLive: true } : { kind: "work" };
+    return [{ ...row, running }];
   });
 }
 
@@ -3035,7 +2987,7 @@ export function computeStableMessagesTimelineRows(
 }
 
 function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean {
-  if (a.kind !== b.kind || a.id !== b.id || !shallow(a.path, b.path)) return false;
+  if (a.kind !== b.kind || a.id !== b.id || !shallow(a.running, b.running)) return false;
 
   switch (a.kind) {
     case "working":

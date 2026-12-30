@@ -6,7 +6,6 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { TraceSignal } from "./TraceSignal";
-import { FlightMark } from "./FlightPath";
 import { macDesktop } from "../../lib/macDefaults";
 import { useReducedDrawing } from "../../lib/reducedDrawing";
 import { BackgroundThreadContext } from "./backgroundThread";
@@ -1411,7 +1410,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
         onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
         onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
       >
-        {item.path ? <FlightMark path={item.path} /> : null}
         <div
           ref={observeLaneWidth}
           className="chat-content-lane overflow-x-clip"
@@ -1675,8 +1673,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
   return (
     <div
       className={cn(
-        row.path && !isExpandedToolGroup
-          ? row.path.tight
+        row.running
+          ? row.running.tight
             ? undefined
             : isWorkLogRow
               ? "pb-2.5"
@@ -1705,7 +1703,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       )}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
-      data-path={row.path && !isExpandedToolGroup ? row.path.mark : undefined}
+      data-running={row.running?.kind}
       data-message-id={
         row.kind === "message" || row.kind === "assistant-meta" ? row.message.id : undefined
       }

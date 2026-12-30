@@ -71,8 +71,9 @@ import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
 import { useEnvironmentQuery } from "../../state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useSidebarLayout } from "../settings/StudioAppearance";
+import { useCheckoutWaits } from "../../lib/checkoutWaits";
 import { macDesktop } from "../../lib/macDefaults";
-import { ConversationDot, conversationState } from "./ConversationDot";
+import { conversationStatus } from "./conversationStatus";
 import { formatRelativeTimeLabel, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@orbit/client-runtime/state/shell";
@@ -228,7 +229,7 @@ function SidebarProviderStack(props: {
 
 function SidebarThreadTooltip({
   thread,
-  indicator,
+  statusWord,
   project,
   projectDisplayName,
   environmentLabel,
@@ -243,7 +244,7 @@ function SidebarThreadTooltip({
   terminalProcessCount,
 }: {
   thread: SidebarThreadSummary;
-  indicator?: { state: ReturnType<typeof conversationState>; label: string } | null;
+  statusWord?: string | null;
   project: ProjectFaviconProject | null;
   projectDisplayName: string | null;
   environmentLabel: string | null;
@@ -277,12 +278,7 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
-        {indicator && (
-          <div className="flex items-center gap-2">
-            <ConversationDot state={indicator.state} />
-            {indicator.label}
-          </div>
-        )}
+        {statusWord ? <div>{statusWord}</div> : null}
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
@@ -669,7 +665,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     : null;
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveSidebarThreadStatus(thread);
+  const waitsForFolder = useCheckoutWaits(thread.runtime?.status === "starting").has(thread.id);
+  const status = waitsForFolder ? "waiting" : resolveSidebarThreadStatus(thread);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =
@@ -770,11 +767,14 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const layout = useSidebarLayout();
   const branch = macDesktop && layout.branch ? checkoutThread.branch : null;
   const extra = macDesktop ? [branch, layout.project && props.projectDisplayName].filter(Boolean).join(" · ") : "";
-  const dotState = conversationState(status, thread.latestRun, isWokeStatus);
-  const outcome = dotState === "done" ? "Done" : dotState === "stopped" ? "Stopped"
-    : dotState === "failed" ? "Failed" : "Ready";
-  const dotLabel = topStatus?.icon === "done" ? outcome + " · Unread" : topStatus?.label ?? outcome;
-  const indicator = macDesktop && variant === "card" ? { state: dotState, label: dotLabel } : null;
+  const rowStatus =
+    macDesktop && variant === "card" ? conversationStatus(status, thread.latestRun, isUnread) : null;
+  // "Needs you" says who acts next. The detail says what for.
+  const detail =
+    topStatus !== null && ["approval", "input", "request", "done", "woke"].includes(topStatus.icon)
+      ? topStatus.label
+      : null;
+  const statusWord = rowStatus && [rowStatus.word, detail].filter(Boolean).join(" · ");
   const running = status === "preparing" || status === "working";
   const waitingOnChild = status === "waiting" && thread.runtime?.status === "running";
   const elapsedFrom = running ? resolveWorkingStartedAt(thread)
@@ -784,7 +784,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const detailsTooltip = (
     <SidebarThreadTooltip
       thread={checkoutThread}
-      indicator={indicator}
+      statusWord={statusWord}
       project={props.project}
       projectDisplayName={props.projectDisplayName}
       environmentLabel={props.environmentLabel}
@@ -954,7 +954,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: indicator?.label ?? topStatus?.label ?? null,
+    statusLabel: statusWord ?? topStatus?.label ?? null,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -1388,13 +1388,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         ? "pointer-events-auto"
                         : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
                       "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
-                      macDesktop && "min-w-6 flex-col items-end gap-px text-[10.5px] leading-[14px]",
+                      macDesktop && "min-w-10 flex-col items-end gap-px text-[11px] leading-[14px]",
                     )}
                   >
-                    {indicator && !isWokeStatus ? (
-                      <span className="inline-flex h-[14px] items-center pe-0.5">
-                        <ConversationDot state={indicator.state} />
-                      </span>
+                    {rowStatus && !isWokeStatus ? (
+                      <span className={cn("font-medium", rowStatus.className)}>{rowStatus.word}</span>
                     ) : topStatus ? (
                       isWokeStatus ? (
                         <Tooltip>
@@ -1409,16 +1407,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                                   topStatus.className,
                                 )}
                               >
-                                {indicator ? (
-                                  <span className="inline-flex h-4 w-6 items-center justify-end pe-0.5">
-                                    <ConversationDot state={indicator.state} />
-                                  </span>
-                                ) : (
-                                  <>
-                                    <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
-                                    <span role="status">{topStatus.label}</span>
-                                  </>
-                                )}
+                                <AlarmClockIcon
+                                  aria-hidden
+                                  className={cn("shrink-0", macDesktop ? "size-3" : "size-4")}
+                                />
+                                <span role="status">{topStatus.label}</span>
                               </button>
                             }
                           />

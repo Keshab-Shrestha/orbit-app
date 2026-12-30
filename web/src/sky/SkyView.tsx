@@ -56,7 +56,7 @@ function TeamCard({ system, maxRows, onOpen }: { readonly system: SkySystem; rea
               <button type="button" onClick={() => onOpen(item.id)} aria-label={nameOf(item)} title={item.detail}>
                 {item.craft && <Craft kind={item.craft} size={30} state={item.state} {...(item.hue === undefined ? {} : { hue: item.hue })} />}
                 <span><b>{item.name}</b>{item.craft && <small>{item.detail}</small>}</span>
-                {item.state !== "idle" && <em data-state={item.state}>{STATE_WORDS[item.state]}</em>}
+                {item.state !== "idle" ? <em data-state={item.state}>{STATE_WORDS[item.state]}</em> : !item.craft && <small>{item.detail}</small>}
               </button>
             </li>
           ))}

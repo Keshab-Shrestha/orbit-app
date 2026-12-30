@@ -203,21 +203,6 @@ html:not([data-theme-id]) :is(.orbit-side-by-side, .orbit-page-picker) {
     opacity: 0;
   }
 }
-.orbit-project-running {
-  display: inline-block;
-  flex: none;
-  width: 7px;
-  height: 7px;
-  background: var(--success-foreground, #76d6b2);
-  border-radius: 50%;
-}
-.orbit-project-waiting {
-  color: var(--shortcut-accent);
-  background: var(--shortcut-tint);
-  border-radius: 5px;
-  padding: 1px 5px;
-  font-size: 11px;
-}
 
 #root .orbit-side-by-side .orbit-navigation [aria-current="page"] {
   color: var(--shortcut-accent);

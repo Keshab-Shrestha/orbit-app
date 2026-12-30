@@ -18,6 +18,7 @@ import { startFreshChat } from "../hooks/startFreshChat";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { shortcutLabelForCommand } from "../keybindings";
+import { useCheckoutWaits } from "../lib/checkoutWaits";
 import { useInbox } from "../orbit/inbox/useInbox";
 import { StatusDot } from "../orbit/ui";
 import { useVisibleThreadShells } from "../state/entities";
@@ -214,11 +215,12 @@ function ConnectedWindowTopBar() {
   const connected = new Set(
     environments.filter((e) => e.connection.phase === "connected").map((e) => e.environmentId),
   );
+  const waits = useCheckoutWaits(threads.some((thread) => thread.runtime?.status === "starting"));
   return (
     <WindowTopBarView
       limits={usePlanLimits()}
       needsYou={useInbox().counts.attention}
-      working={workingChats(threads, connected)}
+      working={workingChats(threads, connected).filter((thread) => !waits.has(thread.id))}
       onNewChat={() => void startFreshChat(newThreadContext)}
     />
   );

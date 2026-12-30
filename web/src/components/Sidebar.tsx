@@ -8,6 +8,7 @@ import { GitHubCalendar } from "./sidebar/GitHubCalendar";
 import { quickChat, quickChats } from "../orbit/mini/quickChat";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import {macDesktop} from "../lib/macDefaults";
+import { useCheckoutWaits } from "../lib/checkoutWaits";
 import {newMacTab} from "./chat/MacChatTabs";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { blockingVoiceDialog } from "../orbit/voice/voiceDialog";
@@ -326,6 +327,8 @@ const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 const SETTLED_TAIL_INITIAL_COUNT = 10;
 const SETTLED_TAIL_PAGE_COUNT = 25;
 const SETTLED_SHELF_EXPANDED_KEY = "orbit:sidebar:settled-expanded";
+const needYouText = (count: number) =>
+  count === 0 ? "" : count === 1 ? "1 needs you" : `${count} need you`;
 const COLLAPSED_PROJECTS_KEY = "orbit:sidebar:collapsed-projects";
 const SNOOZED_SHELF_EXPANDED_KEY = "orbit:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "orbit:sidebar:working-expanded";
@@ -1217,6 +1220,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const visits = useUiStateStore((s) => (macDesktop ? s.threadLastVisitedAtById : undefined));
   const attentionKeys = new Set<string>();
   const busyKeys = new Set<string>();
+  const checkoutWaits = useCheckoutWaits(
+    macDesktop && threads.some((thread) => thread.runtime?.status === "starting"),
+  );
   let completions = 0;
   if (macDesktop) {
     for (const t of [
@@ -1230,7 +1236,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const status = resolveSidebarThreadStatus(t);
       if (status === "approval" || status === "input" || status === "request")
         attentionKeys.add(threadShellKey(t));
-      else if (isThreadWorking(t)) busyKeys.add(threadShellKey(t));
+      else if (isThreadWorking(t) && !checkoutWaits.has(t.id)) busyKeys.add(threadShellKey(t));
       else if (
         t.latestRun?.status === "completed" &&
         hasUnseenCompletion({
@@ -2967,7 +2973,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {macDesktop && !isSearchingThreads && (attentionKeys.size > 0 || busyKeys.size > 0) && (
               <div className="orbit-sidebar-switch">
                 <span className="mr-auto truncate px-1 text-xs text-muted-foreground" aria-live="polite">
-                  {[attentionKeys.size ? attentionKeys.size+" waiting" : "",busyKeys.size ? busyKeys.size+" working" : ""].filter(Boolean).join(" · ")}
+                  {[needYouText(attentionKeys.size),busyKeys.size ? busyKeys.size+" working" : ""].filter(Boolean).join(" · ")}
                 </span>
               </div>
             )}
@@ -3303,6 +3309,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             />,
                           );
                           for (const group of projectRowGroups) {
+                            // An open project shows the status on each chat.
+                            const isCollapsed=collapsedProjects.has(group.key);
                             const waiting=group.threads.filter(t=>attentionKeys.has(threadShellKey(t))).length;
                             const running=group.threads.filter(t=>busyKeys.has(threadShellKey(t))).length;
                             items.push(
@@ -3327,8 +3335,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   <FolderIcon aria-hidden="true" className="size-3 shrink-0" />
                                   <span className="min-w-0 flex-1 truncate">{group.label}</span>
                                 </button>
-                                {waiting>0 && <span className="orbit-project-waiting" title={waiting+" waiting for input"} aria-label={waiting+" waiting for input"}>{waiting}</span>}
-                                {running>0 && <span className="orbit-project-running" title={running+" working"} aria-label={running+" working"}/>}
+                                {isCollapsed && waiting>0 && <span className="shrink-0 text-[11px] font-medium text-[var(--orbit-warn)]">{needYouText(waiting)}</span>}
+                                {isCollapsed && waiting===0 && running>0 && <span className="shrink-0 text-[11px] font-medium text-[var(--orbit-live)]">{running} working</span>}
                                 <span className="shrink-0 tabular-nums">{group.threads.length}</span>
                                 {group.isScratch || group.threads[0] === undefined ? null : (
                                   <button

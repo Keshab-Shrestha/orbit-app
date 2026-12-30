@@ -2,7 +2,7 @@ import { AgentOrb, WorkBeam } from "../../motion/OrbitMotion";
 import { useVoiceActions } from "../../orbit/voice/voiceActions";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { WorkLogButton, WorkLogList, WorkLogRow } from "./WorkLog";
-import { FlightBox } from "./FlightPath";
+import { LiveStep } from "./LiveStep";
 import { liveThought } from "./workFacts";
 import { commandDisplayText } from "@orbit/client-runtime/work-log/command-label";
 import type { WorktreeSetupSnapshot } from "@orbit/contracts";
@@ -386,9 +386,10 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     use(TimelineRowActivityCtx);
   const team = useTeamActivity();
   useStepVoiceActions(row, !isPreparingWorktree && !isCompacting);
-  if (row.path) {
+  if (row.running) {
     return (
-      <FlightBox
+      <LiveStep
+        icon="brain"
         title={
           isCompacting
             ? "Compacting context"
@@ -474,7 +475,7 @@ export function LiveWorkEntryTimelineRow({
   row: Extract<TimelineRow, { kind: "work-live" }>;
 }) {
   const ctx = use(TimelineRowCtx);
-  useStepVoiceActions(row, row.path !== undefined);
+  useStepVoiceActions(row, row.running !== undefined);
   const threadTarget = useThreadReadTarget(row.entry, ctx.activeThreadEnvironmentId);
   const label = liveWorkEntryLabel(row.entry, ctx.workspaceRoot, row.active);
   const threadLabel = threadReadLabel(label, threadTarget);
@@ -484,19 +485,20 @@ export function LiveWorkEntryTimelineRow({
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
 
-  if (row.path) {
+  if (row.running) {
     const { entry } = row;
     const thought = entry.itemType === "reasoning" ? liveThought(entry.detail ?? "") : null;
     const command = entry.command ? commandDisplayText(entry.command) : null;
     const isShort = command !== null && command.length <= 60 && !command.includes("\n");
     return (
-      <FlightBox
+      <LiveStep
+        icon={workEntryIconName(entry)}
         title={
           thought ? thought.title : isShort ? `Running ${command}` : threadLabel ? threadLabel.text : label
         }
         body={thought ? thought.body : isShort ? undefined : (command ?? undefined)}
         isCode={command !== null}
-        more={row.path.mark === "live" ? row.groupedEntries.length - 1 : 0}
+        more={row.running.isLive ? row.groupedEntries.length - 1 : 0}
         since={row.since ?? row.createdAt}
         expanded={row.expanded}
         onToggle={() => ctx.onToggleWorkGroup(row.groupId, row.id)}

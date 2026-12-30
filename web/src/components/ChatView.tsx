@@ -210,6 +210,7 @@ import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@orbit/shared/keybindings";
 import { shortcutLabelForCommand } from "../keybindings";
+import { useCheckoutWaits } from "~/lib/checkoutWaits";
 import { cn } from "~/lib/utils";
 import { isModelPickerOpen } from "../modelPickerVisibility";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
@@ -384,6 +385,7 @@ import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
 import { branchMismatchBannerItem, extensionStatusBannerItem } from "./chat/ThreadActivityBanners";
+import { CheckoutWaitRow } from "./chat/CheckoutWaitRow";
 import { ThreadNow } from "./chat/ThreadNow";
 import type { ThreadStructure } from "@orbit/client-runtime/state/shell";
 import { useDelayedStatus } from "../hooks/useDelayedStatus";
@@ -1524,6 +1526,10 @@ export default function ChatView(props: ChatViewProps) {
     deriveActiveWorkStartedAt(activeActivityRun, activeRuntime, localDispatchStartedAt) ??
     runlessWorkStartedAt;
   const activeRunPreparing = activeActivityRun?.status === "preparing";
+  const checkoutWaits = useCheckoutWaits(
+    isServerThread && activeActivityRun?.status === "starting",
+  );
+  const checkoutWait = activeThread ? checkoutWaits.get(activeThread.id) : undefined;
   const sendQueuesBehindSetup =
     isServerThread && (activeRunPreparing || activeActivityRun?.status === "starting");
   const [setupQueueSendThreadKey, setSetupQueueSendThreadKey] = useState<string | null>(null);
@@ -3203,6 +3209,7 @@ export default function ChatView(props: ChatViewProps) {
   // The end of the timeline holds the thread's present and next turns: what it is doing now,
   // its lifecycle status, guest messages awaiting you, then your queued messages.
   const timelineFooter =
+    checkoutWait === undefined &&
     pendingHandoff === null &&
     !hasThreadNow &&
     threadStatusLine === null &&
@@ -3219,6 +3226,13 @@ export default function ChatView(props: ChatViewProps) {
             />
           </div>
         )}
+        {checkoutWait !== undefined && activeThread ? (
+          <CheckoutWaitRow
+            environmentId={activeThread.environmentId}
+            folder={activeProject?.title ?? null}
+            blocker={checkoutWait}
+          />
+        ) : null}
         <ThreadNow
           key={routeThreadKey}
           attention={attentionNow}
@@ -3556,7 +3570,8 @@ export default function ChatView(props: ChatViewProps) {
                   {...(activeProject
                     ? { onRunShellCommand: parentPanel?.runShellCommand ?? runShellCommandStable }
                     : {})}
-                  isWorking={isWorking}
+                  // The wait row says it all. "Starting" would be wrong next to it.
+                  isWorking={isWorking && checkoutWait === undefined}
                   runlessWorkActive={runlessWorkStartedAt !== null}
                   isCompacting={isCompacting}
                   awaitingUser={

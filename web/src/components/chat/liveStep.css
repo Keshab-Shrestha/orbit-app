@@ -1,0 +1,39 @@
+/* While an answer runs, the words of the agent look like an answer. The work under them is small and gray. */
+[data-running="work"] { padding-inline-start: 14px; }
+[data-running="work"] [data-work-icon] { width: 20px; }
+[data-running="work"] [data-work-icon] svg { width: 14px; height: 14px; }
+[data-running="work"] [data-work-icon] + div { font-size: 12.5px; }
+
+.live-step { display: block; width: 100%; min-width: 0; padding: 2px; text-align: start; font-size: 12.5px; line-height: 20px; color: var(--secondary-label, var(--muted-foreground)); border-radius: 6px; }
+button.live-step { cursor: pointer; }
+.checkout-wait { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 21px; }
+.checkout-wait > svg { color: var(--warning); }
+button.live-step:hover .live-step-head > svg { color: var(--foreground); }
+button.live-step:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
+.live-step-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline-start: 5px; }
+/* Only the step that runs has a color. */
+.live-step-icon { flex: none; width: 14px; height: 14px; color: var(--orbit-live); }
+.live-step-title { min-width: 0; overflow: hidden; color: var(--orbit-live); text-overflow: ellipsis; white-space: nowrap; }
+.live-step-time { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+/* The newest words are at the bottom. Older lines fade out at the top. */
+.live-stream {
+  display: flex; flex-direction: column; justify-content: flex-end; max-height: 63px; margin: 3px 0 0 26px; overflow: hidden;
+  color: var(--muted-foreground); overflow-wrap: anywhere;
+  mask-image: linear-gradient(to top, #000 40px, transparent 66px);
+}
+.live-code {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin: 4px 0 0 26px; overflow: hidden;
+  font: 12px/18px var(--orbit-font-mono, ui-monospace, monospace); color: var(--muted-foreground); overflow-wrap: anywhere;
+}
+
+.fold-line { display: flex; flex: 1; align-items: baseline; gap: 8px; min-width: 0; padding: 4px; text-align: start; font-size: 14px; line-height: 21px; color: var(--muted-foreground); border-radius: 8px; cursor: pointer; }
+.fold-line:hover { color: var(--foreground); }
+.fold-line:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
+.fold-line > svg { flex: none; align-self: flex-start; margin-top: 2.5px; }
+.fold-line b { font-weight: 600; color: var(--foreground); }
+.fold-line [data-open] { color: var(--destructive); }
+
+/* Headings inside an answer are quieter than page titles. */
+[data-timeline-root] .chat-markdown :is(h1, h2, h3) { margin-block: 1.1rem .35rem; font-size: .9375rem; }
+[data-timeline-root] .chat-markdown h1 { font-size: 1.0625rem; }
+[data-timeline-root] .chat-markdown h3 { font-size: .875rem; }

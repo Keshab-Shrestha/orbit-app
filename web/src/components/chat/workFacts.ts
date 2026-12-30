@@ -5,7 +5,6 @@ import {
 } from "@orbit/client-runtime/work-log/command-label";
 import { summarizeToolGroup, toolGroupAction } from "@orbit/client-runtime/work-log/presentation";
 import { formatDuration, workEntryDisplayIndicatesToolFailure, type WorkLogEntry } from "../../session-logic";
-import type { WorkEntryIconName } from "./TimelineToolActivityIcon";
 
 /** One step in plain words. Agents read and search through the shell, so the program decides. */
 type StepKind = "thought" | "search" | "read" | "edit" | "command" | "other" | "update";
@@ -142,16 +141,6 @@ export function answerProblem(
   );
   const text = failed.length === 1 ? failedStepName(failed[0]!) : `${failed.length} steps failed`;
   return { text: open ? text : `${text}, then passed`, open };
-}
-
-/** The icon for a leg shows the work with the most effect. */
-export function stepIcon(entries: ReadonlyArray<WorkLogEntry>): WorkEntryIconName {
-  const found = new Set(entries.map(stepKind));
-  if (found.has("edit")) return "square-pen";
-  if (found.has("command")) return "terminal";
-  if (found.has("other")) return "wrench";
-  if (found.has("search")) return "search";
-  return found.has("read") ? "eye" : "brain";
 }
 
 /** The last heading of a thought and the text under it. Providers put headings in bold on their own line. */
