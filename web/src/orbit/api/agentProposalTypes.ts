@@ -1,4 +1,4 @@
-// Agent proposals (ADR-146): a new agent that an agent proposes. Nothing exists until the owner approves it on the Agents page.
+// Agent proposals (ADR-146): a new agent that an agent proposes. Nothing exists until the owner approves it on the Crew page.
 // The shapes match core/API.md, section Agent proposals.
 import type { Agent, AgentTier, Id } from "./types";
 

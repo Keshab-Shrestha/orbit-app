@@ -5,6 +5,8 @@ import { useAliases } from "../voice/agentAliases";
 import { AgentAliasField } from "../voice/AgentAliasField";
 import { macDesktop } from "../../lib/macDefaults";
 import { TeamSky } from "../../sky/TeamSky";
+import { BotPanel } from "../bots/BotPanel";
+import { useBots } from "../bots/useBots";
 import { AgentProfile } from "../helpers/TeamInsights";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { Plus } from "lucide-react";
@@ -37,6 +39,8 @@ export function AgentsPage() {
   const [taskFor, setTaskFor] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [pickedBot, setPickedBot] = useState<string | null>(null);
+  const bot = useBots().find((row) => row.project === pickedBot);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadTeam = useCallback(async (client: typeof api) => {
@@ -56,7 +60,7 @@ export function AgentsPage() {
   const [handoff, setHandoff] = useState<{ from: string; title: string; id: string } | null>(null);
   const { aliases } = useAliases(environment);
   const agents: ReadonlyArray<Agent> = team.data?.agents ?? [];
-  // ADR-181 (S5c). What the CEO made at once, with a Remove button for each.
+  // ADR-181 (S5c). What the chats of the owner made at once, with a Remove button for each.
   const ceoItems = ceoActivity(agents, team.data?.skills ?? []);
   const loads = useAgentLoads(agents, team.data?.tasks ?? NO_TASKS);
   const selected = agents.find((agent) => agent.id === picked) ?? null;
@@ -167,7 +171,6 @@ export function AgentsPage() {
       onChat={() =>
         void navigate({ href: `/new?prompt=${encodeURIComponent(agentMentionPrompt(selected))}` })
       }
-      onSetManager={(managerId) => run(() => api.helpers.setReportsTo(selected.id, managerId))}
       onDelete={() => {
         setPicked(null);
         run(() => api.agents.remove(selected.id));
@@ -183,12 +186,12 @@ export function AgentsPage() {
       return (
         <EmptyState
           motif="team"
-          title="Create your first agent"
-          description="Give your agent a role and choose the tools it can use."
+          title="Create your first worker"
+          description="Give the worker a role and choose the tools it can use."
           action={
             <Button size="orbit" onClick={() => setCreating(true)}>
               <Plus aria-hidden />
-              New agent
+              New worker
             </Button>
           }
         />
@@ -201,6 +204,7 @@ export function AgentsPage() {
         skills={team.data.skills}
         loads={loads}
         open={setPicked}
+        openBot={setPickedBot}
         create={() => setCreating(true)}
       />
     );
@@ -216,7 +220,7 @@ export function AgentsPage() {
         agents.length > 0 && (
           <Button size="orbit" variant="default" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
-            New agent
+            New worker
           </Button>
         )
       }
@@ -231,8 +235,9 @@ export function AgentsPage() {
         create={() => setCreating(true)}
       />
       {body()}
+      {bot && environment && <BotPanel key={bot.project} bot={bot} environmentId={environment} onClose={() => setPickedBot(null)} />}
       {selected && (
-        <Modal title={`Agent ${selected.name}`} variant="drawer" onClose={() => setPicked(null)}>
+        <Modal title={selected.name} variant="drawer" onClose={() => setPicked(null)}>
           {environment && (
             <DeliverySettings
               key={selected.id}

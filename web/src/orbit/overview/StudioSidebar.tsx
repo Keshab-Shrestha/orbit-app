@@ -71,7 +71,7 @@ export function StudioSidebar() {
   }
   useVoiceActions([
     ...pages.map((page) => ({
-      phrases: ["toggle sidebar " + page.label, ...(page.id === "agents" ? ["toggle sidebar Team"] : [])],
+      phrases: ["toggle sidebar " + page.label, ...(page.id === "agents" ? ["toggle sidebar Agents", "toggle sidebar Team"] : [])],
       run: () => change(togglePinned(draft, page.id, ids)),
     })),
     { phrases: ["previous sidebar"], run: restore },

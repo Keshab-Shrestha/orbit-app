@@ -54,7 +54,7 @@ export function assignments(
       task: task.id,
       run: info?.run.id,
       parent,
-      agent: agent ? (names.get(agent) ?? "Agent") : "Unassigned",
+      agent: agent ? (names.get(agent) ?? (agent.startsWith("bot:") ? "Project bot" : "Agent")) : "Unassigned",
       title: task.title,
       label: review && info?.view.label === "Done" ? "Finished, needs your approval" : info?.view.label ?? (review ? "Needs your approval" : task.state === "needs-you" ? "Chat" : task.state),
       tone:

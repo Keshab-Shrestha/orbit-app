@@ -52,7 +52,7 @@ const allPages: ReadonlyArray<OrbitPageMeta> = [
     "Follow assignments, review decisions and hear your daily briefing.",
   ),
   page("fleet", "Activity", Activity, "Connected environments, agent activity, and resource status."),
-  page("agents", "Agents", Bot, "The team: who they are, what they may touch and how they work."),
+  page("agents", "Crew", Bot, "You lead. Each project has one bot. Bots give work to workers."),
   page("work", "Work", SquareKanban, "Tasks across all agents, big goals split between agents, and the inbox of what waits for you."),
   page(
     "automations",

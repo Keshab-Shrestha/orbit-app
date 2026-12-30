@@ -58,13 +58,13 @@ export type ComputerCommand =
   /** ADR-082: list the agents or make a queued task for one of them. The sidecar then starts the run. Not computer control. */
   | {
       readonly cmd: "agent";
-      readonly op: "list" | "task" | "propose" | "capacity" | "skill";
+      readonly op: "list" | "task" | "goal" | "propose" | "capacity" | "skill";
       readonly agent?: string;
       /** Owner-approved capacity limit per agent, op capacity: the task whose agent is asked about. */
       readonly taskId?: string;
       readonly title?: string;
       readonly detail?: string;
-      /** ADR-146, op propose: a new agent that waits for the owner to approve it on the Agents page. */
+      /** ADR-146, op propose: a new agent that waits for the owner to approve it on the Crew page. */
       readonly name?: string;
       readonly role?: string;
       readonly soul?: string;

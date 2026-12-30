@@ -287,6 +287,7 @@ import {
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import { LinkedDraftNotice } from "./promptLinks/LinkedDraftNotice";
+import { BotPlan, useBotPlan } from "../orbit/bots/BotPlan";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import {
@@ -3186,6 +3187,7 @@ export default function ChatView(props: ChatViewProps) {
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
   const hasThreadNow =
     attentionNow !== null || workNow !== null || goalNow !== null || shownThreadSyncPhase !== null;
+  const botPlan = useBotPlan(environmentId, isServerThread ? activeThreadId : null);
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3205,6 +3207,7 @@ export default function ChatView(props: ChatViewProps) {
   const timelineFooter =
     pendingHandoff === null &&
     !hasThreadNow &&
+    botPlan === null &&
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
     !hasQueuedTurns ? null : (
@@ -3226,6 +3229,7 @@ export default function ChatView(props: ChatViewProps) {
           syncPhase={shownThreadSyncPhase}
           goal={goalNow}
         />
+        {botPlan && <BotPlan key={botPlan.goalTaskId} goal={botPlan} environmentId={environmentId} />}
         {threadStatusLine}
         {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
           <GuestPendingMessages

@@ -1,3 +1,5 @@
+import { BotRow } from "../orbit/bots/BotRow";
+import { useBots, workerChats } from "../orbit/bots/useBots";
 import {
   hasUnseenCompletion,
   resolveSidebarThreadStatus,
@@ -1049,6 +1051,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     telegram.shown && primaryEnvironmentId !== null
       ? telegramThreadsOf(listedThreads, primaryEnvironmentId)
       : EMPTY_THREADS;
+  // ADR-185. A worker that needs the owner stays in the list.
+  const workerThreads = workerChats(useBots());
+  const isQuietWorker = (thread: EnvironmentThreadShell) =>
+    workerThreads.has(thread.id) && thread.environmentId === primaryEnvironmentId &&
+    !["approval", "input", "request"].includes(resolveSidebarThreadStatus(thread));
   const quickThreads = macDesktop ? quickChats(listedThreads, primaryEnvironmentId) : [];
   const quickIds = new Set(quickThreads.map(threadShellKey));
   const [quickExpanded, setQuickExpanded] = useLocalStorage(
@@ -1200,11 +1207,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
-    threads: withoutTelegramThreads(quickIds.size ? listedThreads.filter(t => !quickIds.has(threadShellKey(t))) : listedThreads, primaryEnvironmentId, telegram.shown),
+    threads: withoutTelegramThreads(quickIds.size ? listedThreads.filter(t => !quickIds.has(threadShellKey(t))) : listedThreads, primaryEnvironmentId, telegram.shown)
+      .filter((thread) => !isQuietWorker(thread)),
     delegatedUnderParent,
     routeRowThreadKey,
   });
-  const searchableThreads = searchableWithTelegram(partitionSearchableThreads, [...quickThreads, ...telegramThreads]);
+  const searchableThreads = searchableWithTelegram(partitionSearchableThreads, [...quickThreads, ...telegramThreads, ...listedThreads.filter(isQuietWorker)]);
   // ADR-140: the active chats sit under their project. The chats with no project come last.
   const [collapsedProjectList, setCollapsedProjectList] = useLocalStorage(
     COLLAPSED_PROJECTS_KEY,
@@ -3350,6 +3358,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 )}
                               </li>,
                             );
+                            if (!isCollapsed && !group.isScratch && group.threads[0]?.environmentId === primaryEnvironmentId)
+                              items.push(<BotRow key={`bot:${group.key}`} project={group.threads[0].projectId} />);
                             for (const thread of group.threads) {
                               if (collapsedProjects.has(group.key)) continue;
                               items.push(renderThreadRow(thread, "active"));

@@ -1,3 +1,4 @@
+import { jobState, type Bot } from "../../orbit/bots/useBots";
 import type { SidebarThreadStatus } from "../Sidebar.logic";
 import type { SidebarThreadSummary } from "../../types";
 
@@ -61,5 +62,20 @@ export function conversationStatus(
         default:
           return { word: "Ready", className: QUIET };
       }
+  }
+}
+
+/** The open job of a bot chat, or null when the chat has none. */
+export function botJobStatus(bot: Bot, threadId: string): { status: ConversationStatus; summary: string } | null {
+  const job = bot.jobs.find((row) => row.thread === threadId && row.open);
+  if (!job) return null;
+  switch (jobState(job)) {
+    case "waiting":
+      return { status: { word: "Needs you", className: WARN }, summary: "Plan waits for your OK" };
+    case "failed":
+      return { status: { word: "Needs you", className: WARN }, summary: "A part stopped" };
+    default:
+      return { status: { word: "Working", className: LIVE },
+        summary: `${job.parts.filter((part) => part.state === "completed").length} of ${job.parts.length} parts done` };
   }
 }

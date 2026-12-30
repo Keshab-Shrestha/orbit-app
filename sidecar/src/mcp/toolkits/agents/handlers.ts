@@ -29,6 +29,8 @@ import { ProjectService } from "../../../project/ProjectService.ts";
 import { notesBlock } from "../../../projectNotes/ProjectNotesEffect.ts";
 import { coordinatedSplit, listedAgents, resolveAgent, validateSplit } from "../../../goals/GoalPortions.ts";
 import { MAX_DELEGATION_DEPTH, delegationDepth, depthLimitMessage } from "../../../delegation/DelegationLimits.ts";
+import * as SqlClient from "effect/sql/SqlClient";
+import { botAgentId, botOfChat, nameJob, openPlan } from "../../../bots/ProjectBots.ts";
 import * as TaskRunService from "../../../taskRuns/TaskRunService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -72,18 +74,24 @@ export interface AgentsLayerOptions {
 export const layerWith = (options: AgentsLayerOptions = {}) => {
   const sendCommand = options.sendCommand ?? sendComputerCommand;
   // G3: the manager proposes a split. The sidecar stores it and the owner decides.
-  const splitFlow = Effect.fn("agent.split")(function* (input: { readonly portions?: Parameters<typeof validateSplit>[0];readonly coordinated?:boolean|undefined;readonly designer?:string|undefined;readonly reviewer?:string|undefined }) {
-      const { caller } = yield* loadCaller();
+  // ADR-185: the bot of the project plans in its own chats. The managers of older goals keep their split until those goals end.
+  const splitFlow = Effect.fn("agent.split")(function* (input: { readonly portions?: Parameters<typeof validateSplit>[0];readonly coordinated?:boolean|undefined;readonly designer?:string|undefined;readonly reviewer?:string|undefined;readonly title?:string|undefined }) {
+    const { caller, threads } = yield* loadCaller();
     if (caller === undefined) {
       return yield* result({ ok: false, text: "This call has no thread, so no project to work in. Call agent from a chat." });
     }
     const taskRuns = yield* TaskRunService.TaskRunService;
     const goals = yield* GoalService.GoalService;
     const callerRun = yield* readCallerRun(taskRuns, caller.id);
-    if (callerRun === null) return yield* result({ ok: false, text: "split works only in the run of a goal. Do not call it here." });
-    const goal = yield* goals.get(callerRun.taskId).pipe(Effect.mapError(goalFailure));
-    if (goal === null) return yield* result({ ok: false, text: "This task is not a goal, so it has no split. Do not call split here." });
-    if (goal.status !== "planning" && goal.status !== "proposed") {
+    // ADR-185. A bot chat has no run of its own. Each plan makes its own job, so one chat can have many jobs.
+    const sql = yield* SqlClient.SqlClient;
+    const bot = callerRun === null ? yield* botOfChat(sql, caller).pipe(Effect.mapError(unavailable)) : null;
+    if (callerRun === null && bot === null)
+      return yield* result({ ok: false, text: "split works only in a chat with the bot of the project. Tell the owner to open one, or use action run." });
+    const goalId = callerRun?.taskId ?? (yield* openPlan(sql, caller.id).pipe(Effect.mapError(unavailable)));
+    let goal = goalId === null ? null : yield* goals.get(goalId).pipe(Effect.mapError(goalFailure));
+    if (goal === null && bot === null) return yield* result({ ok: false, text: "This task is not a goal, so it has no split. Do not call split here." });
+    if (goal !== null && goal.status !== "planning" && goal.status !== "proposed") {
       return yield* result({
         ok: false,
         text: goal.status === "stopped" ? "The owner stopped this goal." : "The goal already has an approved split. Follow the work in its chat.",
@@ -119,7 +127,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
         }
         const authors = new Set(row.reviewRole==="review" ? row.dependsOn?.map(n=>chosen.get(n)) : []);
         const reserved = input.coordinated && index===0 ? resolveAgent(agents,portions?.[1]?.agent??"")?.id : null;
-        const candidates = profiles.filter(p=>available.has(p.id) && p.id!==callerRun.agentId && p.id!==reserved && !authors.has(p.id) &&
+        const candidates = profiles.filter(p=>available.has(p.id) && p.id!==callerRun?.agentId && p.id!==reserved && !authors.has(p.id) &&
           !(input.coordinated && index===0 && p.id===resolveAgent(agents,input.reviewer??"")?.id) &&
           !(input.coordinated && index===1 && (p.id===chosen.get(1) || p.id===resolveAgent(agents,input.reviewer??"")?.id)));
         const ranked = candidates.map(p=>({...p,busy:!!p.busy || busy.has(p.id) ||
@@ -136,12 +144,25 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
     if (!checked.ok) return yield* result({ ok: false, text: `${checked.text} Fix it and call split again.` });
     if (input.coordinated && checked.portions[0]?.agentId===checked.portions[1]?.agentId)
       return yield* result({ok:false,text:"Select a designer distinct from the implementation owner."});
-    const scheduled = yield* goals.schedule(goal.goalTaskId, checked.portions.map((part,index)=>reasons.has(index)?{...part,automaticAgent:true,routingReason:reasons.get(index)!}:part)).pipe(Effect.mapError(goalFailure));
+    if (goal === null && bot !== null) {
+      const { messages } = yield* threads.getThreadRecords(caller.id, ["messages"], { messageRoles: ["user"] }).pipe(Effect.mapError(unavailable));
+      const title = input.title?.trim() || checked.portions[0]!.title;
+      const made = yield* Effect.promise(() => sendCommand({ cmd: "agent", op: "goal", title, detail: `Planned by ${bot.name}.` }));
+      const taskId = made.kind === "reply" && made.reply.ok === true ? made.reply.task_id : undefined;
+      if (typeof taskId !== "string") return yield* result({ ok: false, text: "Orbit could not save the job. Try again." });
+      goal = yield* goals.create({ goalTaskId: taskId, managerAgentId: botAgentId(bot.project), managerThreadId: caller.id,
+        supervised: supervisedRequest(messages) }).pipe(Effect.mapError(goalFailure));
+      yield* nameJob(sql, taskId, title).pipe(Effect.mapError(unavailable));
+    }
+    if (goal === null) return yield* result({ ok: false, text: "Orbit could not find the job. Try again." });
+    const scheduled = yield* goals.schedule(goal.goalTaskId, checked.portions.map((part,index)=>reasons.has(index)?{...part,automaticAgent:true,routingReason:reasons.get(index)!}:part), bot?.ask ?? false).pipe(Effect.mapError(goalFailure));
+    if (scheduled.status === "proposed" && !scheduled.portions[0]?.supervision)
+      return yield* result({ ok: true, text: "The plan waits for the approval of the owner in this chat. No work has started. Say the plan in short words and end your turn." });
     if(scheduled.portions[0]?.supervision)return yield* result({ok:true,text:"The plan is waiting for owner review on the Board. No work has started. End your turn."});
     return yield* result({ ok: true, text: "Orbit queued the assignments. End your turn. Results and requests for help return to this chat." });
   });
 
-  // ADR-181 (S5, S5b). True when the caller is a chat that the owner started and that is not the run of a Board task. That chat acts as the CEO.
+  // ADR-181 (S5, S5b). True when the caller is a chat that the owner started and that is not the run of a Board task. That chat acts for the owner.
   const isCeoChat = Effect.gen(function* () {
     const { caller, threads } = yield* loadCaller();
     if (caller === undefined || !isOwnerChat(caller)) return false;
@@ -182,12 +203,12 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
           return {text:advice};
         }
         if (desktopRouting && input.action === "create") {
-          return yield* result({ ok: false, text: "Use an existing teammate. Orbit copies a busy specialist at launch. Manual additions belong in Agents." });
+          return yield* result({ ok: false, text: "Use an existing teammate. Orbit copies a busy specialist at launch. Manual additions belong on the Crew page." });
         }
         const auto = desktopRouting && input.action === "run" && automatic(input.agent);
         const requested = toAgentCommand({...input, agent:auto?"auto":input.agent, action:input.action});
         if ("ok" in requested) return yield* result(requested);
-        // ADR-146: a proposal makes no agent. The owner approves it on the Agents page.
+        // ADR-146: a proposal makes no agent. The owner approves it on the Crew page.
         if (requested.op === "propose") {
           // ADR-181 (S5). A chat that the owner started acts as the CEO: the hub makes the agent at once when a CEO agent exists and the limits allow it.
           // The rule is here, in code. A chat that an agent started, or the run of a Board task, only proposes.
@@ -224,6 +245,8 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
         // The caller's own task, when it works on a Board task (G1: the parent of a delegation; G3: the task of a goal).
         const callerRun = yield* readCallerRun(taskRuns, caller.id);
 
+        if (callerRun === null && (yield* botOfChat(yield* SqlClient.SqlClient, caller).pipe(Effect.mapError(unavailable))) !== null)
+          return yield* result({ ok: false, text: "In a chat with the project bot give all work with action split. One portion is enough for a small job." });
         if(callerRun && goals.supervisedChild && (yield* goals.supervisedChild(callerRun.taskId).pipe(Effect.mapError(goalFailure))))
           return yield* result({ok:false,text:"Supervised assignments cannot delegate. Report any missing work for owner review."});
         const supervised=desktopRouting&&!callerRun?supervisedRequest((yield* threads.getThreadRecords(caller.id,["messages"],{messageRoles:["user"]}).pipe(Effect.mapError(unavailable))).messages):"";
@@ -276,7 +299,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
         const read = yield* prepareAgentAssignment({ command, projectId: caller.projectId, assignmentKey, sendCommand });
         if (!("called" in read)) return yield* result(read);
         const { called } = read;
-        if(supervised && !called.team.length)return yield* result({ok:false,text:"Select a manager with a team to propose the supervised plan. No assignment was started."});
+        if(supervised && !called.team.length)return yield* result({ok:false,text:"Only the bot of a project can plan a supervised project. Tell the owner to open a chat with the project bot. No assignment was started."});
         if (routingReason && taskRuns.recordRouting) yield* taskRuns.recordRouting(called.taskId,called.agentId,routingReason);
         const auto = desktopRouting && !supervised && input.isolated === undefined && !called.team.length &&
           (called.copied || implementationTask(command.title + " " + (command.detail ?? "")));

@@ -1,9 +1,10 @@
 import type { ProjectId, ReadProjectNotesResult } from "@orbit/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import { ProjectService } from "../project/ProjectService.ts";
-import { notesContext, readNotes } from "./ProjectNotes.ts";
+import { notesContext, readNotes, saveNote } from "./ProjectNotes.ts";
 
 // ADR-181 (S3). The notes of a project, found from the project of a chat.
 
@@ -51,3 +52,14 @@ export const readProjectNotesResult = (
 /** The block of notes for a prompt, or an empty text. */
 export const notesBlock = (projectId: ProjectId) =>
   workspaceRootOf(projectId).pipe(Effect.flatMap((root) => (root === null ? Effect.succeed("") : Effect.promise(() => notesContext(root)))));
+
+/** Orbit writes a note by itself. A project with no folder has no notes. No work may fail for a note. */
+export const saveProjectNote = Effect.fn("projectNotes.save")(
+  function* (projectId: ProjectId, text: string) {
+    const root = yield* workspaceRootOf(projectId);
+    if (root === null) return;
+    const at = DateTime.toDateUtc(yield* DateTime.now);
+    if (!(yield* Effect.promise(() => saveNote(root, text, at)))) yield* Effect.logWarning("A project note was not saved", { projectId });
+  },
+  Effect.catchCause((cause) => Effect.logWarning("A project note was not saved", cause)),
+);

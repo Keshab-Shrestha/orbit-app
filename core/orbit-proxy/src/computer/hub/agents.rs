@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 /// The label of a task that an agent made in a chat.
 const FROM_CHAT: &str = "from-chat";
 
-/// One `agent` line from the sidecar, already parsed. `op` is `list`, `capacity`, `task` or `propose`.
+/// One `agent` line from the sidecar, already parsed. `op` is `list`, `capacity`, `task`, `goal`, `propose` or `skill`.
 #[derive(Debug, Default)]
 pub struct AgentCall {
     pub op: String,
@@ -62,7 +62,7 @@ fn propose(store: &Store, agents: &[Agent], call: AgentCall) -> Result<Value, Hu
     Ok(json!({"ok": true, "cmd": "agent", "proposal": proposal}))
 }
 
-/// ADR-181 (S5b). The CEO makes an own skill at once. Only a chat of the owner (`ceo`) may, only when a CEO agent exists and the limit allows it.
+/// ADR-181 (S5b). A chat of the owner makes an own skill at once. Only such a chat (`ceo`) may, and only when the limit allows it.
 /// The fields `name`, `role` and `soul` carry the name, the description and the text of the skill. There is no proposal for a skill: a refusal says why.
 fn skill(store: &Store, call: AgentCall) -> Result<Value, HubError> {
     if call.ceo != Some(true) {
@@ -75,7 +75,7 @@ fn skill(store: &Store, call: AgentCall) -> Result<Value, HubError> {
         Some(made) => Ok(json!({"ok": true, "cmd": "agent", "skill": {"id": made.id, "name": made.name, "description": made.description}})),
         None => Err(HubError::new(
             "REFUSED",
-            "the CEO cannot make a skill now: the owner made no CEO agent, or the CEO made its limit of skills. Ask the owner",
+            "chats have made the limit of skills. Ask the owner to remove some on the Library page",
         )),
     }
 }
@@ -128,9 +128,16 @@ fn run(store: &Store, call: AgentCall) -> Result<Value, HubError> {
                 "agent_name": assigned.name, "model": assigned.model, "manager": manager, "team": team, "soul": assigned.soul,
                 "copied": assigned.id != id}))
         }
+        // ADR-185. The job of a project bot on the Board. A bot is not an agent, so the task has none.
+        "goal" => {
+            let title = call.title.ok_or_else(|| HubError::new("BAD_REQUEST", "goal needs a title"))?;
+            let input = NewTask { title, detail: call.detail, agent_id: None, labels: Some(vec![FROM_CHAT.to_owned()]), parent_id: None };
+            let task = store.create_task(input).map_err(refusal)?;
+            Ok(json!({"ok": true, "cmd": "agent", "task_id": task.id}))
+        }
         "propose" => propose(store, &agents, call),
         "skill" => skill(store, call),
-        _ => Err(HubError::new("BAD_REQUEST", "op is list, capacity, task, propose or skill")),
+        _ => Err(HubError::new("BAD_REQUEST", "op is list, capacity, task, goal, propose or skill")),
     }
 }
 

@@ -264,7 +264,7 @@ async function capture(page, name) {
 async function smokeShell(page, origin) {
   const routes = [
     ["dashboard", "Home"], ["work", "Work"],
-    ["agents", "Agents"], ["automations", "Automations"], ["memory", "Memory"],
+    ["agents", "Crew"], ["automations", "Automations"], ["memory", "Memory"],
     ["workspace", "Workspace"], ["library", "Library"],
   ];
   const applyDesktopLayout = () => page.evaluate(() =>

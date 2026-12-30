@@ -1,7 +1,7 @@
 import { companionRoute } from "../assistance/Companion.ts";
 import {workflowPilotRoute} from "../workflows/WorkflowPilotRoute.ts";
 import { botRoute } from "../workflows/BotRoute.ts";
-import { projectBotRoute } from "../goals/ProjectBot.ts";
+import { projectBotRoute } from "../bots/ProjectBots.ts";
 import {operationRoute} from "../workflows/OperationRoute.ts";
 import { workflowInsightsRoute } from "../workflows/WorkflowInsights.ts";
 import { githubCalendarRoute } from "../background/GitHubCalendar.ts";

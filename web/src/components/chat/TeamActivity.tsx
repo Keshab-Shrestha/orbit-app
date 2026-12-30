@@ -20,6 +20,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useVoiceActions } from "../../orbit/voice/voiceActions";
 import { teamFlow, phase, phaseLabel } from "../../orbit/helpers/teamFlow";
 import { liveTeam, currentTeamStep, teamAssignments, teamSummary } from "../../orbit/helpers/teamActivity";
+import { isUnstartedBotPlan } from "../../orbit/helpers/goalModel";
 import { useGoalOfChat } from "../../orbit/helpers/useGoalOfChat";
 import { useHiddenThreadKeys, useQuietThreadProjection, useQuietThreadShell, useQuietThreadShells } from "../../state/entities";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
@@ -28,7 +29,9 @@ import { useRightPanelStore } from "../../rightPanelStore";
 
 export function useTeamActivityData(environmentId: EnvironmentId, threadId: ThreadId, withRecall = false) {
   const [teamView, setTeamView] = useState<TeamView>("Overview");
-  const { goal, goals, runs, runsError } = useGoalOfChat(environmentId, threadId);
+  const { goal: found, goals, runs, runsError } = useGoalOfChat(environmentId, threadId);
+  // A plan that waits is a card in the chat, and a dropped plan never had a team.
+  const goal = found && isUnstartedBotPlan(found) ? null : found;
   const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
   const shell = useQuietThreadShell(ref);
   const parentId = shell?.lineage.relationshipToParent === "subagent" ? shell.lineage.parentThreadId : null;
@@ -151,7 +154,8 @@ export function TeamActivityProvider({ thread, desktop, children }: {
   }]);
   const wide = useMediaQuery("(min-width: 1100px)");
   const automatic = useVoiceFeature("panel");
-  const hasLiveWork = automatic && activity.rows.some(row => row.active || row.needsHelp || row.status === "Queued");
+  // The bot shows its work in the chat list and in the dock, so its panel opens only when the owner asks.
+  const hasLiveWork = automatic && !activity.goal?.managerAgentId.startsWith("bot:") && activity.rows.some(row => row.active || row.needsHelp || row.status === "Queued");
   useEffect(() => {
     if (!desktop || !hasLiveWork || (macDesktop && !wide)) return;
     const store = useRightPanelStore.getState();

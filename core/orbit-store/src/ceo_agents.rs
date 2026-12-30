@@ -66,7 +66,8 @@ impl Store {
         Ok(Some(agent))
     }
 
-    /// ADR-181 (S5b). Make an own skill for the CEO now. `Ok(None)` means not now: no CEO agent exists, or the CEO has made [`MAX_CEO_SKILLS`] skills.
+    /// ADR-181 (S5b). Make an own skill for a chat of the owner now. `Ok(None)` means not now: such chats have made [`MAX_CEO_SKILLS`] skills.
+    /// ADR-185: the owner is the CEO, so no CEO agent is necessary.
     /// An error means the input broke a rule: nothing is made. The text must not look like a secret and is at most [`MAX_CEO_SKILL_BYTES`].
     /// The skill is the same file as an own skill of the owner, plus a `CEO.json` marker, so the owner can list and delete it. It is not given to any agent:
     /// the owner grants a skill to an agent.
@@ -79,10 +80,6 @@ impl Store {
         }
         // One step: the lock keeps two calls from passing the limit together.
         let conn = self.lock();
-        let has_ceo: bool = conn.query_row("SELECT EXISTS (SELECT 1 FROM agents WHERE tier = 'ceo')", [], |r| r.get(0))?;
-        if !has_ceo {
-            return Ok(None);
-        }
         let root = self.skills_root();
         if count_ceo_skills(&root) >= MAX_CEO_SKILLS {
             return Ok(None);

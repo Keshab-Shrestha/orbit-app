@@ -52,6 +52,8 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { ChatEmptyStateHero } from "../../synara/ChatEmptyStateHero";
+import { BotHero } from "../../orbit/bots/BotHero";
+import { useBotOfChat } from "../../orbit/bots/useBots";
 import { TriageDraftHero } from "./TriageDraftHero";
 import { resolveProjectSettings } from "@orbit/shared/projectSettings";
 import { resolveProjectDefaultProviderModelSelection } from "../../providerInstances";
@@ -87,6 +89,7 @@ export function DraftHeroHeadline({
     (store) => store.setLogicalProjectDraftThreadId,
   );
   const getComposerDraft = useComposerDraftStore((store) => store.getComposerDraft);
+  const bot = useBotOfChat(useComposerDraftStore((store) => (draftId ? store.getDraftSession(draftId)?.threadId : undefined)));
   // A boolean, so typing in a draft does not re-render the hero.
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
@@ -410,6 +413,8 @@ export function DraftHeroHeadline({
         {noProjectShortcut ? <TooltipPopup side="bottom">{noProjectShortcut}</TooltipPopup> : null}
       </Tooltip>
     ) : null;
+
+  if (bot) return <BotHero bot={bot} />;
 
   if (isScratchDraft && isTriageDraftPrompt) {
     const environment = environments.find(

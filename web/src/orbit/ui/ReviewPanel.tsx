@@ -292,7 +292,7 @@ function RecordView({
         )}
         {area === "agents" && (
           <Link className="underline" to="/orbit/agents">
-            Agents
+            Crew
           </Link>
         )}
         {(area === "skills" || area === "apps" || area === "plugins") && (

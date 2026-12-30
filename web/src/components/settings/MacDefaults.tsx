@@ -132,7 +132,7 @@ function Picker({
             ? "Unable to save on this Mac."
             : !choices.length
               ? agent
-                ? "Create an agent in Agents to choose one here."
+                ? "Create a worker in Crew to choose one here."
                 : "Open a project in Conversations to choose it here."
               : ""}
       </div>

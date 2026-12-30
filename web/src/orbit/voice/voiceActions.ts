@@ -22,9 +22,10 @@ export const spokenSettings = {
 export const destinations = [
   ...ORBIT_PAGES.map((page) => ({ label: page.label, path: page.path })),
   { label: "Pull requests", path: "/pull-requests" },
-  // The page had this name before. Keep the spoken name.
-  { label: "Source control", path: "/pull-requests" },
-  { label: "Team", path: "/orbit/agents" },
+  // The pages had these names before. Keep the spoken names. Search does not list them.
+  { label: "Source control", path: "/pull-requests", old: true },
+  { label: "Agents", path: "/orbit/agents", old: true },
+  { label: "Team", path: "/orbit/agents", old: true },
   { label: "Settings", path: "/settings" },
   ...(Object.keys(spokenSettings) as SettingsPath[]).map((path) => ({
     label: spokenSettings[path] + " settings",
@@ -303,7 +304,7 @@ function commandSnapshot() {
         "Show board",
         "Show run history",
         "Show inbox",
-        ...destinations.map((entry) => "Open " + entry.label),
+        ...destinations.flatMap((entry) => ("old" in entry ? [] : ["Open " + entry.label])),
       ];
   return JSON.stringify([...new Set([...registered, ...common])]);
 }

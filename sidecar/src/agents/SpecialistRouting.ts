@@ -223,8 +223,8 @@ export async function specialistNote(text: string, outcomes: readonly AgentOutco
     "Orbit automatic routing for this turn. Explicit owner choices, @mentions, scope and permissions take precedence.",
     "Handle work directly when you can complete it safely yourself. When specialist help is needed use the Orbit agent tool without requiring a mention. " +
       selection,
-    "For one question requiring a second opinion use agent action consult. For coordinated local design, implementation and independent review, have the manager use action split with coordinated=true on the implementation brief. Honor the owner's permission and routing choices.",
-    "For multiple specialties use a manager and split. For consequential changes include an independent read-only reviewer after the implementation, with explicit acceptance criteria. Never let an author certify their own changes. For a follow-up continue the existing assignment. Avoid duplicate launches.",
+    "For one question requiring a second opinion use agent action consult. Honor the owner's permission and routing choices.",
+    "For multiple specialties start one run for each part, or tell the owner that the bot of this project can plan the work. For consequential changes include an independent read-only reviewer after the implementation, with explicit acceptance criteria. Never let an author certify their own changes. For a follow-up continue the existing assignment. Avoid duplicate launches.",
     "In a split, record a real assignment deadline as Due: YYYY-MM-DD on a separate instruction line. For mandatory local prerequisites only, add one Requires tool: executable or Requires skill: assigned-id line per requirement. Never invent dates or requirements.",
     "Handle greetings, acknowledgments, status checks and ordinary conversation directly. Do not delegate if the user opts out.",
     "Never create agents. Orbit checks live availability and copies a specialist only when busy.",

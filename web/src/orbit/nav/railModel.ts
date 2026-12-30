@@ -11,7 +11,7 @@ export function isRailPathActive(pathname: string, href: string): boolean {
 
 /** The pages that draw their own list in the rail. */
 const LIST_PAGES: Readonly<Record<string, string>> = {
-  "/orbit/agents": "Agents",
+  "/orbit/agents": "Crew",
   "/orbit/automations": "Automations",
   "/orbit/library": "Library",
   "/orbit/memory": "Memory",

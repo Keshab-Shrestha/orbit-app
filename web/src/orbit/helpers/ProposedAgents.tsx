@@ -34,15 +34,13 @@ export function ProposedAgents({ proposals, onApprove, onReject }: ProposedAgent
       <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">An agent asks for these. Nothing exists until you approve.</p>
       <ul className="flex flex-col gap-2">
         {proposals.map((proposal) => {
-          const manager = proposal.reportsToName;
           const soulText = proposal.soul.trim();
           return (
             <li key={proposal.id} className="flex flex-col gap-1.5 border-t border-[var(--orbit-border-subtle)] pt-2 first:border-t-0 first:pt-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-[var(--orbit-fg)]">{proposal.name}</span>
-                <Chip>{proposal.tier === "manager" ? "Manager" : "Agent"}</Chip>
+                <Chip>Worker</Chip>
                 {proposal.department ? <Chip>{proposal.department}</Chip> : null}
-                {manager ? <Chip>Reports to {manager}</Chip> : null}
               </div>
               <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)] [overflow-wrap:anywhere]">{proposal.role}</p>
               {soulText === "" ? null : (
@@ -53,7 +51,7 @@ export function ProposedAgents({ proposals, onApprove, onReject }: ProposedAgent
               )}
               {proposal.worker ? (
                 <div className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2 text-[length:var(--orbit-text-caption)]">
-                  <p className="font-medium text-[var(--orbit-fg)]">{proposal.worker.name} reports to {proposal.name}</p>
+                  <p className="font-medium text-[var(--orbit-fg)]">{proposal.worker.name}</p>
                   <p className="text-[var(--orbit-fg-2)] [overflow-wrap:anywhere]">{proposal.worker.role}</p>
                   {proposal.worker.soul ? (
                     <details className="text-[var(--orbit-fg-2)]">

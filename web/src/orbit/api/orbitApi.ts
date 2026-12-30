@@ -128,7 +128,7 @@ export interface OrbitApi {
   readonly plugins: PluginsApi;
   /** Small apps that an agent writes (ADR-076). The owner approves each change on the Apps page. */
   readonly apps: AppsApi;
-  /** New agents that an agent proposes (ADR-146). The owner approves each one on the Agents page. */
+  /** New agents that an agent proposes (ADR-146). The owner approves each one on the Crew page. */
   readonly agentProposals: AgentProposalsApi;
   /** Edits that an Improver agent makes to souls and own skills. Small ones apply at once; the owner approves the rest and can revert any. */
   readonly improvements: ImprovementsApi;

@@ -27,6 +27,8 @@ use std::{
 
 const POLL_EVERY: Duration = Duration::from_secs(2);
 const INERT_KIT: &str = "think";
+/// The level and the manager of each agent before ADR-185.
+const OLD_LEVELS: &str = ".levels-before-bots.json";
 
 /// One bad agent folder. `problem` is a sentence for the owner.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -115,9 +117,44 @@ impl Store {
 
     /// At open: export once, then reconcile. A failure is logged and does not stop the store.
     pub(crate) fn open_agent_files(&self) {
-        if let Err(err) = self.export_agents().and_then(|()| self.reconcile_agents()) {
+        if let Err(err) = self.export_agents().and_then(|()| self.make_all_workers()).and_then(|()| self.reconcile_agents()) {
             tracing::error!(error = %err, "the agent files did not sync at open");
         }
+    }
+
+    /// ADR-185. The owner leads and each project has a bot, so every agent is a worker with no manager. The files win, so this changes the files.
+    /// The levels from before stay in [`OLD_LEVELS`], written once and before the first change. A second start finds nothing to do.
+    fn make_all_workers(&self) -> Result<()> {
+        let root = self.agents_root();
+        if fs::symlink_metadata(root.join(EXPORT_MARKER)).is_err() {
+            return Ok(());
+        }
+        let Ok((entries, _)) = scan(&root) else { return Ok(()) };
+        let agents: Vec<(String, AgentFile)> = entries
+            .into_iter()
+            .filter_map(|entry| match entry {
+                Entry::Folder(slug) => read_folder(&root, &slug).1.ok().map(|raw| (slug, raw.file)),
+                Entry::Refused(..) => None,
+            })
+            .filter(|(_, file)| file.tier != AgentTier::Agent.as_str() || file.reports_to.is_some())
+            .collect();
+        if agents.is_empty() {
+            return Ok(());
+        }
+        let snapshot = root.join(OLD_LEVELS);
+        if fs::symlink_metadata(&snapshot).is_err() {
+            let old: serde_json::Map<String, serde_json::Value> = agents
+                .iter()
+                .map(|(slug, file)| (slug.clone(), serde_json::json!({"tier": file.tier, "reportsTo": file.reports_to})))
+                .collect();
+            write_atomic(&snapshot, serde_json::Value::Object(old).to_string().as_bytes())?;
+        }
+        for (slug, mut file) in agents {
+            file.tier = AgentTier::Agent.as_str().to_owned();
+            file.reports_to = None;
+            write_json(&root, &slug, &file)?;
+        }
+        Ok(())
     }
 
     /// Start the 2 second poll. It stops when the store is dropped.

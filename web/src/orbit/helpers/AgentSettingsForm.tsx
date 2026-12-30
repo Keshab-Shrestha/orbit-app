@@ -82,17 +82,6 @@ export function AgentSettingsForm({ agent, skills, agents = [], onSave, onCancel
         if (!invalid && !saving) save();
       }}
     >
-      <Field label="Tier" htmlFor="agent-tier">
-        <SelectInput
-          id="agent-tier"
-          value={form.tier}
-          onChange={(event) => setForm({ ...form, tier: event.target.value as AgentTier })}
-        >
-          <option value="ceo">CEO</option>
-          <option value="manager">Manager</option>
-          <option value="agent">Agent</option>
-        </SelectInput>
-      </Field>
       <Field label="Department" htmlFor="agent-department">
         <TextInput
           id="agent-department"

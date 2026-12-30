@@ -92,7 +92,7 @@ export function messageRoutes(
     const first = goal ? group.get(goal.goalTaskId) : group.values().next().value;
     const label = first?.routing;
     if (goal) {
-      routes.set(id, { name: label?.name ?? "Manager", ...goalSummary(goal) });
+      routes.set(id, { name: label?.name ?? (goal.managerAgentId.startsWith("bot:") ? "Project bot" : "Manager"), ...goalSummary(goal) });
     } else if (group.size > 1) {
       routes.set(id, { detail: group.size + " assignments" });
     } else if (label) {

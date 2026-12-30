@@ -161,3 +161,48 @@
 .deck-steps { display: flex; gap: 8px; margin-top: 10px; }
 @media (prefers-reduced-motion: no-preference) { .deck-card { animation: deck-in 260ms cubic-bezier(.2, .8, .2, 1); } }
 @keyframes deck-in { from { opacity: 0; translate: 26px 0; } }
+
+/* Bots and workers (ADR-185) */
+.sky-room[data-fit] { min-height: 460px; }
+.crew { padding: 16px 18px 12px; border: 1px solid var(--border); border-radius: 20px; background: color-mix(in srgb, var(--card) 92%, transparent); }
+.crew h2 { font-size: 15px; font-weight: 650; }
+.crew > p { margin: 1px 0 8px; font-size: 12.5px; color: var(--muted-foreground); }
+.crew ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 8px; }
+.crew button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 12px; text-align: left; cursor: pointer; }
+.crew button:hover, .bot-row button:hover, .bot-panel li button:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.crew .craft, .bot-row .craft { flex: none; }
+.crew span:not(.craft), .bot-row span:not(.craft), .bot-panel li button > span, .bot-panel label > span:first-child { min-width: 0; flex: 1; }
+.crew b, .crew small, .bot-row b, .bot-row small, .bot-panel li b, .bot-panel li small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crew b { font-size: 13px; font-weight: 550; }
+.crew small, .bot-row small, .bot-panel small, .bot-plan small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.crew small[data-busy], .bot-row small[data-state="working"], .bot-panel em[data-state="working"] { color: var(--orbit-live); }
+.bot-row small[data-state="waiting"], .bot-panel em[data-state="waiting"] { color: var(--orbit-warn); }
+.bot-row small[data-state="failed"], .bot-panel em[data-state="failed"] { color: var(--orbit-danger); }
+.bot-row { list-style: none; padding: 0 6px 4px; }
+.bot-row button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 10px 5px 6px; border-radius: 12px; text-align: left; cursor: pointer; background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.bot-row b { font-size: 13px; font-weight: 600; color: var(--foreground); }
+.bot-row svg:last-child { flex: none; color: var(--muted-foreground); }
+.bot-panel { display: grid; gap: 22px; }
+.bot-panel header { display: flex; align-items: center; gap: 14px; }
+.bot-panel header p { flex: 1; min-width: 0; }
+.bot-panel header strong, .bot-panel header small, .bot-panel label b, .bot-panel label small { display: block; }
+.bot-panel h3 { margin-bottom: 6px; font-size: 13px; font-weight: 650; }
+.bot-panel li button, .bot-panel label { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; cursor: pointer; }
+.bot-panel b { font-size: 13px; font-weight: 550; }
+.bot-panel .bot-parts { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 8px; }
+.bot-panel .bot-parts button { width: auto; padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--muted-foreground); }
+.bot-panel em { font-size: 12px; font-style: normal; color: var(--muted-foreground); }
+.bot-panel form { display: grid; justify-items: start; gap: 12px; padding: 10px; }
+.bot-panel form > :not(button) { width: 100%; }
+.bot-panel form label { padding: 0 0 6px; }
+.bot-notes { max-height: 300px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--foreground) 5%, transparent); font: 12px/1.55 var(--font-sans, sans-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bot-hero { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.bot-hero h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+.bot-hero p { font-size: 13.5px; color: var(--muted-foreground); }
+.bot-plan > div { max-width: 640px; margin: 8px 0 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
+.bot-plan h3 { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; font-size: 14.5px; font-weight: 600; }
+.bot-plan li { border-top: 1px solid var(--border); }
+.bot-plan summary { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13.5px; cursor: pointer; list-style: none; }
+.bot-plan summary b { font-weight: 500; }
+.bot-plan details p { padding-bottom: 9px; font-size: 13px; color: var(--muted-foreground); white-space: pre-wrap; }
+.bot-plan footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }

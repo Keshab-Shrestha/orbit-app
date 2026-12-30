@@ -16,7 +16,6 @@ import { AgentStateChip } from "./AgentStateChip";
 import { agentTasksSearch, type AgentFormPatch } from "./agentForm";
 import { AgentSettingsForm } from "./AgentSettingsForm";
 import { compactCount } from "./format";
-import { managerChoices } from "./orgModel";
 import { SoulEditor } from "./SoulEditor";
 
 export interface AgentDetailProps {
@@ -31,7 +30,6 @@ export interface AgentDetailProps {
   readonly load?: AgentLoad | undefined;
   readonly onSetPaused: (paused: boolean) => void;
   readonly onSaveSoul: (text: string) => Promise<void>;
-  readonly onSetManager: (managerId: string | null) => void;
   readonly onSaveSettings: (patch: AgentFormPatch) => Promise<void>;
   readonly onGiveTask: () => void;
   readonly onChat: () => void;
@@ -45,7 +43,6 @@ export function AgentDetail(props: AgentDetailProps) {
   const skillNames = skills.filter((s) => agent.skillIds.includes(s.id)).map((s) => s.name);
   const [confirming, setConfirming] = useState(false);
   const paused = agent.status === "paused";
-  const choices = managerChoices(agents, agent.id);
   const [gate] = useState(() => new VoiceConfirmation());
   const change = paused ? "Resume" : "Pause";
   const revision = JSON.stringify([agent.id, agent.name, agent.status, editingSettings, confirming]);
@@ -153,24 +150,6 @@ export function AgentDetail(props: AgentDetailProps) {
           ...(editingSettings ? [] : [
           { key: "Model", value: <Mono>{agent.model ?? "default model"}</Mono> },
           ]),
-          {
-            key: "Reports to",
-            value: (
-              <SelectInput
-                aria-label="Reports to"
-                value={agent.reportsTo ?? ""}
-                onChange={(event) => props.onSetManager(event.target.value || null)}
-                className="max-w-56"
-              >
-                <option value="">You</option>
-                {choices.map((choice) => (
-                  <option key={choice.id} value={choice.id}>
-                    {choice.name}
-                  </option>
-                ))}
-              </SelectInput>
-            ),
-          },
           ...(editingSettings ? [] : [
           { key: "Browser", value: agent.browser ? "Allowed" : "Not allowed" },
           {

@@ -57,12 +57,10 @@ export function ProjectsPage() {
           const current = projects.find((project) => project.id === openId) ?? null;
           if (current) {
             const checkout = checkouts.find((project) => project.environmentId === environmentId && project.id === current.id && project.workspaceRoot === current.path);
-            const start = (prompt?: string) => {
+            const start = () => {
               if (!checkout || current.archived || current.missing) return;
-              setGoalOpen(false);
               void startThread(scopeProjectRef(checkout.environmentId, ProjectId.make(current.id)), {
                 envMode: "local", worktreePath: null, branch: null, startFromOrigin: false,
-                ...(prompt === undefined ? {} : { prompt }),
               });
             };
             return (
@@ -79,7 +77,7 @@ export function ProjectsPage() {
                   {...(checkout ? { onChat: () => start(), onGoal: () => setGoalOpen(true) } : {})}
                   onOpenWorkspace={() => openFiles(current.id)}
                 />
-                <NewGoalDialog open={goalOpen} onClose={() => setGoalOpen(false)} onStart={start} />
+                <NewGoalDialog open={goalOpen} onClose={() => setGoalOpen(false)} project={current.id} />
               </>
             );
           }

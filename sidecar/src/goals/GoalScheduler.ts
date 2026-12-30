@@ -44,7 +44,8 @@ import { delegationDepth, depthLimitMessage, MAX_DELEGATION_DEPTH } from "../del
 import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
-import { notesBlock } from "../projectNotes/ProjectNotesEffect.ts";
+import { finishedNote, isBotGoal, saveBotNotes } from "../bots/ProjectBots.ts";
+import { notesBlock, saveProjectNote } from "../projectNotes/ProjectNotesEffect.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import { inboxSweep } from "../taskRuns/InboxReview.ts";
 import { recoverTeamPortion } from "../taskRuns/TeamPortionRecovery.ts";
@@ -113,6 +114,11 @@ const deliver = Effect.fn("GoalScheduler.deliver")(function* (goal: Goal, assign
       return;
     }
   }
+  // ADR-185. Orbit writes the note, so no agent can forget it.
+  if (complete) {
+    const chat = yield* threads.getThreadShell(current.managerThreadId);
+    if (chat) yield* saveProjectNote(chat.projectId, yield* finishedNote(current, chat.title));
+  }
   const audit = current.portions.some(p=>p.execution?.audit) ? goalProgress(current) : null;
   if (audit && (complete || assignment.dispatchState==="needs_attention")) {
     const lead = yield* threads.getThreadShell(current.managerThreadId);
@@ -125,7 +131,8 @@ const deliver = Effect.fn("GoalScheduler.deliver")(function* (goal: Goal, assign
   const assignmentKey = `${assignment.assignmentId}:${assignment.dispatchState}:${assignment.lastRunId ?? "start"}`;
   const group = recoveryGroup(assignment);
   const prior = assignment.execution?.audit && group && current.portions.find(p => p.execution?.audit && p.notified && recoveryGroup(p) === group);
-  if (!complete && prior) {
+  // A bot reads all results at the end. One answer for each part would only use tokens.
+  if (!complete && (prior || (isBotGoal(current) && assignment.dispatchState === "completed"))) {
     yield* goals.updateAssignment(goal.goalTaskId, {...assignment,notified:true});
     return;
   }
@@ -686,6 +693,7 @@ export const layer = Layer.effectDiscard(Effect.gen(function* () {
   if (desktopRouting) yield* installJournal().pipe(Effect.catch(()=>Effect.logWarning("Mac process history unavailable")));
   const runtime=desktopRouting ? yield* teamRuntime : undefined;
   yield* scheduler.register("goal-assignments", sweep(undefined,runtime));
+  yield* scheduler.register("bot-notes", saveBotNotes());
   if (desktopRouting) {
     yield* scheduler.register("improver-review", lessonSweep());
     yield* scheduler.register("inbox-review", inboxSweep());

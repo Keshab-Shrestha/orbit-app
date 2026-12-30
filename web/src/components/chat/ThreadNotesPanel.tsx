@@ -2,19 +2,20 @@ import { NotebookPen } from "lucide-react";
 import { scopeThreadRef } from "@orbit/client-runtime/environment";
 import { NOTES_MAX_BYTES, NOTES_RELATIVE_PATH, type EnvironmentId, type ProjectId, type ReadProjectNotesResult, type ThreadId } from "@orbit/contracts";
 
+import { useBotOfChat } from "../../orbit/bots/useBots";
 import { useGoalOfChat } from "../../orbit/helpers/useGoalOfChat";
 import { useThreadShell } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 
-// ADR-181 (S7b). The notes of the project, in the side panel: the file `.orbit/PROJECT.md` in the project folder. The manager keeps it. The owner can edit it in
+// ADR-181 (S7b). The notes of the project, in the side panel: the file `.orbit/PROJECT.md` in the project folder. Orbit and the project bot keep it. The owner can edit it in
 // any editor. The text shows as plain text: it is never parsed as markdown or HTML, so nothing in a note can run or load.
 
 export const NOTES_PATH = NOTES_RELATIVE_PATH;
 
 const PROBLEMS: Readonly<Record<NonNullable<ReadProjectNotesResult["problem"]>, string>> = {
-  no_folder: "This project has no folder that can hold a notes file. The manager keeps the notes in its chat.",
+  no_folder: "This project has no folder that can hold a notes file. Orbit cannot keep notes for it.",
   unsafe_path: `${NOTES_PATH} must be a regular file with no other links.`,
   unreadable: "The notes file could not be read.",
 };
@@ -23,7 +24,7 @@ const PROBLEMS: Readonly<Record<NonNullable<ReadProjectNotesResult["problem"]>, 
 export function notesView(result: ReadProjectNotesResult): { readonly kind: "text" | "empty" | "problem"; readonly text: string; readonly note: string | null } {
   if (result.problem !== null) return { kind: "problem", text: PROBLEMS[result.problem], note: null };
   if (!result.exists || result.text.trim() === "") {
-    return { kind: "empty", text: `No notes yet. The manager writes them in ${NOTES_PATH} in the project folder.`, note: null };
+    return { kind: "empty", text: `No notes yet. Orbit writes them in ${NOTES_PATH} in the project folder when a job ends.`, note: null };
   }
   return { kind: "text", text: result.text.trim(), note: result.truncated ? `The file is longer. Only the first ${NOTES_MAX_BYTES / 1024} KB are shown.` : null };
 }
@@ -65,10 +66,11 @@ interface ThreadNotesPanelProps {
   readonly threadId: ThreadId;
 }
 
-/** Shows only in a chat that belongs to a project with a team, so the other chats do not read the file. */
+/** Shows only in a chat with the project bot or with a team, so the other chats do not read the file. */
 export function ThreadNotesPanel({ environmentId, threadId }: ThreadNotesPanelProps) {
   const { goal } = useGoalOfChat(environmentId, threadId);
   const shell = useThreadShell(scopeThreadRef(environmentId, threadId));
-  if (goal === null || shell === null) return null;
+  const bot = useBotOfChat(threadId);
+  if ((goal === null && bot === null) || shell === null) return null;
   return <NotesOfProject environmentId={environmentId} projectId={shell.projectId} />;
 }

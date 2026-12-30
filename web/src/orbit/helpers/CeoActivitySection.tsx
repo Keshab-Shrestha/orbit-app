@@ -25,11 +25,11 @@ export function CeoActivitySection({ items, onRemove }: CeoActivitySectionProps)
   };
   return (
     <section
-      aria-label="Made by the CEO"
+      aria-label="Made by your chats"
       className="mb-4 flex flex-col gap-2 rounded-[var(--orbit-radius-md)] border border-l-[3px] border-[var(--orbit-border)] border-l-[var(--orbit-accent)] bg-[var(--orbit-card-bg)] p-3.5"
     >
-      <h2 className="text-[length:var(--orbit-text-body)] font-semibold text-[var(--orbit-fg)]">Made by the CEO ({items.length})</h2>
-      <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">The CEO made these at once. Remove any that you do not want.</p>
+      <h2 className="text-[length:var(--orbit-text-body)] font-semibold text-[var(--orbit-fg)]">Made by your chats ({items.length})</h2>
+      <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">Your chats made these at once. Remove any that you do not want.</p>
       <ul className="flex flex-col gap-2">
         {items.map((item) => (
           <li key={`${item.kind}:${item.id}`} className="flex flex-wrap items-center gap-2 border-t border-[var(--orbit-border-subtle)] pt-2 first:border-t-0 first:pt-0">

@@ -159,12 +159,12 @@ export const describeSkillCreated = (outcome: ComputerOutcome): AgentText => {
   return {
     ok: true,
     text:
-      `Created the skill ${name} (${str(made?.id)}). It exists now but no agent has it: the owner gives a skill to an agent on the Agents page, and can delete it on the Library page. ` +
+      `Created the skill ${name} (${str(made?.id)}). It exists now but no agent has it: the owner gives a skill to an agent on the Crew page, and can delete it on the Library page. ` +
       "Tell the owner what you made and which agent should have it.",
   };
 };
 
-/** The answer of `propose`: the agent is not made yet. The owner approves it on the Agents page (ADR-146). */
+/** The answer of `propose`: the agent is not made yet. The owner approves it on the Crew page (ADR-146). */
 export const describeProposed = (outcome: ComputerOutcome): AgentText => {
   if (outcome.kind === "unavailable") return UNAVAILABLE;
   const reply = outcome.reply;
@@ -177,7 +177,7 @@ export const describeProposed = (outcome: ComputerOutcome): AgentText => {
       ok: true,
       text:
         `Created the agent ${str(created.name)}${str(created.tier) === "manager" ? " (a manager)" : ""}${manager === "" ? "" : `, who reports to ${manager}`}. It exists now. ` +
-        "It has no tools, folders, browser or skills: the owner grants them on the Agents page, and can remove the agent there. You may call run for it. Tell the owner what you made.",
+        "It has no tools, folders, browser or skills: the owner grants them on the Crew page, and can remove the agent there. You may call run for it. Tell the owner what you made.",
     };
   }
   const proposal = objectOf(reply.proposal);
@@ -185,12 +185,12 @@ export const describeProposed = (outcome: ComputerOutcome): AgentText => {
   if (name === "") return UNAVAILABLE;
   const worker = str(objectOf(proposal?.worker)?.name);
   if (worker !== "") {
-    return { ok: true, text: `Proposed ${name} as manager and ${worker} as their worker. One approval on the Agents page creates both. Tell the owner to review the proposal and end your turn until it is approved.` };
+    return { ok: true, text: `Proposed ${name} as manager and ${worker} as their worker. One approval on the Crew page creates both. Tell the owner to review the proposal and end your turn until it is approved.` };
   }
   return {
     ok: true,
     text:
-      `Proposed the agent ${name}${str(proposal?.tier) === "manager" ? " (a manager)" : ""}. It does not exist yet: the owner must approve it on the Agents page. ` +
+      `Proposed the agent ${name}${str(proposal?.tier) === "manager" ? " (a manager)" : ""}. It does not exist yet: the owner must approve it on the Crew page. ` +
       "Tell the owner to approve it. You cannot use it until then. Do not call run for it now. End your turn.",
   };
 };
@@ -288,6 +288,8 @@ const teamPlace = (manager: CalledAgent["manager"], team: ReadonlyArray<TeamMemb
         "Orbit starts ready assignments automatically and brings their results back here. " +
         "Wait until every portion has answered, then combine the answers into one answer.",
     );
+  } else {
+    lines.push("You are a worker. Do the work yourself. Do not split it or pass it on.");
   }
   return lines.length ? `Your place in the team:\n${lines.join("\n")}` : "";
 };

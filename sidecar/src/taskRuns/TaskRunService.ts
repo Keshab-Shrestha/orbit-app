@@ -611,7 +611,7 @@ export const layer = Layer.effect(
                 if (agentActive >= capacity.maxRuns) {
                   return (
                     `Agent ${capacity.agentName ?? capacity.agentId} already has ${agentActive} active runs (limit ${capacity.maxRuns}). ` +
-                    "Wait for one to finish, give the task to another agent, or raise the limit on the Agents page."
+                    "Wait for one to finish, give the task to another agent, or raise the limit on the Crew page."
                   );
                 }
               }

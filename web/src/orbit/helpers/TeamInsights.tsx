@@ -433,7 +433,7 @@ export function AgentProfile({
         )}
         {tab === "Relationships" && (
           <>
-            <p>Reports to {agents.find((a) => a.id === agent.reportsTo)?.name || "you"}</p>
+            <p>Works for any project bot.</p>
             {[...links]
               .sort((a, b) => b[1] - a[1])
               .map(([id, n]) => (

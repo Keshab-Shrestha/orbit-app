@@ -13,7 +13,6 @@ export const MAX_RUNS = 10;
 export const DEFAULT_MAX_RUNS = 3;
 
 export interface AgentForm {
-  readonly tier: AgentTier;
   /** Empty means: no department. */
   readonly department: string;
   /** The text of the number field. */
@@ -32,14 +31,13 @@ export interface AgentFormErrors {
   readonly folders?: string;
 }
 
-export type AgentFormPatch = Partial<Pick<Agent, "model" | "browser" | "tier" | "department" | "maxRuns">> & {
+export type AgentFormPatch = Partial<Pick<Agent, "model" | "browser" | "department" | "maxRuns">> & {
   readonly folderGrants?: ReadonlyArray<string>;
   readonly skillIds?: ReadonlyArray<string>;
 };
 
 export function formFromAgent(agent: Agent): AgentForm {
   return {
-    tier: agent.tier,
     department: agent.department ?? "",
     maxRuns: String(agent.maxRuns),
     model: agent.model ?? "",
@@ -87,7 +85,6 @@ export function buildAgentPatch(agent: Agent, form: AgentForm): AgentFormPatch {
   const model = form.model.trim() === "" ? null : form.model.trim();
   const department = form.department.trim() === "" ? null : form.department.trim();
   return {
-    ...(form.tier !== agent.tier ? { tier: form.tier } : {}),
     ...(department !== agent.department ? { department } : {}),
     ...(Number(form.maxRuns) !== agent.maxRuns ? { maxRuns: Number(form.maxRuns) } : {}),
     ...(model !== agent.model ? { model } : {}),
@@ -112,8 +109,6 @@ export function newAgentFromValues(values: NewAgentValues): NewAgent {
   return {
     name: values.name,
     role: values.role,
-    ...(values.reportsTo !== null ? { reportsTo: values.reportsTo } : {}),
-    tier: values.tier,
     ...(values.department !== "" ? { department: values.department } : {}),
     ...(values.soul !== "" ? { soul: values.soul } : {}),
   };

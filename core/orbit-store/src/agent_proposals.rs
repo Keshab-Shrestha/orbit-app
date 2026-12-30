@@ -1,6 +1,6 @@
 //! What an agent proposes for the agents (ADR-076 pattern). A proposal asks for a new global agent. Nothing is made until the owner
 //! approves it. A proposal carries a name, a role, a soul text, a tier, a department and a manager. It has no model, no browser flag, no folders and no
-//! skills: an approved agent gets the defaults of `create_agent`, and the owner edits them on the Agents page.
+//! skills: an approved agent gets the defaults of `create_agent`, and the owner edits them on the Crew page.
 //! At most 5 proposals wait. The name must be free when the proposal is made and again when it is approved.
 use crate::{
     Change, ChangeKind, Collection, Error, Result, Store, new_id,
@@ -164,7 +164,10 @@ impl Store {
         let (agent, worker_id) = {
             let mut conn = self.lock();
             let tx = conn.transaction()?;
-            let p = load_proposal(&tx, id)?;
+            let mut p = load_proposal(&tx, id)?;
+            // ADR-185. Every agent is a worker with no manager, also from a proposal that is older than the bots.
+            p.tier = AgentTier::Agent;
+            p.reports_to = None;
             check_name_free(&tx, &p.name, false)?; // the proposal row holds the name too, so only agents count
             if let Some(worker) = &p.worker {
                 check_name_free(&tx, &worker.name, false)?;
@@ -174,7 +177,7 @@ impl Store {
                 department: p.department.clone(), max_runs: DEFAULT_MAX_RUNS,
             })?;
             let worker_id = p.worker.map(|worker| insert_agent(&tx, &CheckedAgent {
-                name: worker.name, role: worker.role, reports_to: Some(agent_id.clone()), soul: worker.soul.unwrap_or_default(),
+                name: worker.name, role: worker.role, reports_to: None, soul: worker.soul.unwrap_or_default(),
                 tier: AgentTier::Agent, department: p.department, max_runs: DEFAULT_MAX_RUNS,
             })).transpose()?;
             tx.execute("DELETE FROM agent_proposals WHERE id = ?1", [id])?;

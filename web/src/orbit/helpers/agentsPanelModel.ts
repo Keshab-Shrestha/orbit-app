@@ -52,7 +52,9 @@ export interface AgentsView {
 
 /** The goal of an open chat: the goal whose manager it is, or the goal that started its run. */
 export function goalForThread(goals: ReadonlyArray<Goal>, runs: ReadonlyArray<RunLink>, threadId: string): Goal | null {
-  const managed = goals.find((goal) => goal.managerThreadId === threadId);
+  // A chat with a project bot can have many goals. The plan that waits comes first, then the newest.
+  const own = goals.filter((goal) => goal.managerThreadId === threadId);
+  const managed = own.findLast((goal) => goal.status === "proposed") ?? own.at(-1);
   if (managed) return managed;
   const taskId = runs.find((run) => run.threadId === threadId)?.taskId;
   if (taskId === undefined) return null;

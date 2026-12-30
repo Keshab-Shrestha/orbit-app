@@ -34,6 +34,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import { sendComputerCommand } from "../computer/ComputerClient.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as TaskRunService from "../taskRuns/TaskRunService.ts";
+import { isBotGoal } from "../bots/ProjectBots.ts";
 import { type GateDecision, RESERVED, approvedText, decideGate, rejectedText } from "./GoalPortions.ts";
 
 // ADR-134 (G3). A goal is a Board task that a manager agent plans. The sidecar keeps the state (`goals`). The model only proposes.
@@ -96,8 +97,8 @@ export class GoalService extends Context.Service<
     readonly list: () => Effect.Effect<ReadonlyArray<Goal>, GoalError>;
     /** `planning` or `proposed` to `proposed`. The portions have no started task yet. */
     readonly propose: (goalTaskId: string, portions: ReadonlyArray<GoalPortion>) => Effect.Effect<Goal, GoalError>;
-    /** Submit immutable assignments for automatic scheduling. */
-    readonly schedule: (goalTaskId: string, portions: ReadonlyArray<GoalPortion>) => Effect.Effect<Goal, GoalError>;
+    /** Submit immutable assignments for automatic scheduling. With `ask` they wait until the owner approves the plan. */
+    readonly schedule: (goalTaskId: string, portions: ReadonlyArray<GoalPortion>, ask?: boolean) => Effect.Effect<Goal, GoalError>;
     /** Serialize a launch or resume against an explicit stop. The effect must not acquire this goal's lock. */
     readonly whileAssigned: <A, E, R>(goalTaskId: string, assignmentId: string, run: Effect.Effect<A, E, R>, expected?:ProjectSupervision, launch?:{part:GoalPortion; characters:number; accepted:(outcome:A)=>boolean}) => Effect.Effect<A | null, E | GoalError, R>;
     readonly refreshEvidence?: () => Effect.Effect<void, GoalError>;
@@ -225,7 +226,7 @@ export const layerWith = (sendCommand = sendComputerCommand) => Layer.effect(
       AND t.deleted_at IS NULL AND t.archived_at IS NULL AND p.archived_at IS NULL AND p.deleted_at IS NULL
       AND json_extract(t.payload_json,'$.guestShare') IS NULL`.pipe(Effect.map(rows=>rows[0]?.workspace_root),Effect.mapError(readError));
 
-    const schedule: GoalService["Service"]["schedule"] = (goalTaskId, portions) =>
+    const schedule: GoalService["Service"]["schedule"] = (goalTaskId, portions, ask) =>
       locks.withLock(goalTaskId, Effect.gen(function* () {
         const goal = yield* need(goalTaskId);
         if ((goal.status !== "planning" && goal.status !== "proposed") || goal.portions.some((p) => p.approved)) {
@@ -259,6 +260,7 @@ export const layerWith = (sendCommand = sendComputerCommand) => Layer.effect(
             return yield* fail("bad_state","Review the declared output paths and project access.");
           return yield* write(goal,"proposed",assigned.map((p,i)=>({...p,approved:false,...(i===0?{supervision:plan}:{})})));
         }
+        if (ask) return yield* write(goal, "proposed", assigned.map((part) => ({ ...part, approved: false })));
         return yield* write(goal, "approved", assigned);
       }));
 
@@ -544,6 +546,8 @@ export const layerWith = (sendCommand = sendComputerCommand) => Layer.effect(
         const selected = goal.portions.filter((p, i) => !p.approved && (!portion || i === portion.index));
         const portions = goal.portions.map((p) => selected.includes(p) ? { ...p, approved: true } : p);
         const complete = portions.every((p) => p.approved);
+        // The scheduler starts these parts, so the chat of the bot does not need to wake.
+        if (portions.every((p) => p.assignmentId)) return yield* write(goal, complete ? "approved" : "proposed", portions);
         const text = complete ? approvedText(selected) :
           `The owner approved this portion. Call agent run for it now:\n${selected[0]!.agentName}: ${selected[0]!.title}\nThe other portions still await approval.`;
         return yield* moveAndWake(goal, complete ? "approved" : "proposed", portions, text, portion?.index);
@@ -583,7 +587,8 @@ export const layerWith = (sendCommand = sendComputerCommand) => Layer.effect(
         if (threadId !== null && !failed.includes(threadId)) failed.push(threadId);
       };
       // The manager thread is still starting (placeholder id): `haltIfStopped` stops it when it has started.
-      if (stopped.managerThreadId !== PENDING_THREAD) {
+      // A bot chat may talk about another job now, so it goes on.
+      if (stopped.managerThreadId !== PENDING_THREAD && !isBotGoal(stopped)) {
         const manager = yield* threadManagement.getThreadShell(stopped.managerThreadId).pipe(Effect.orElseSucceed(() => null));
         if (manager === null) note(stopped.managerThreadId);
         else note(yield* interrupt(manager.projectId, stopped.managerThreadId, goalTaskId));

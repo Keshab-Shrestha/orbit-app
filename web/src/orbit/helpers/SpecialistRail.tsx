@@ -81,7 +81,7 @@ export function SpecialistRail({
   if (!delivery) visible.sort(([a], [b]) => a.localeCompare(b));
   return (
     <RailPane fallback={null}>
-      <ListSearch label="Search specialists" value={query} onChange={search}>
+      <ListSearch label="Search workers" value={query} onChange={search}>
         <button type="button" title="New specialist" aria-label="New specialist" onClick={create}>
           <Plus size={16} />
         </button>

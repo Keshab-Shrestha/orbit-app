@@ -3,6 +3,8 @@ import { progressContext } from "../goals/ProgressContext.ts";
 import {projectOutcomes} from "../agents/AgentEvaluation.ts";
 import { sessionFromAttempt, matchesSession, resumeUnavailable } from "./MacSessionRestore.ts";
 import { orbitIdentity } from "../agents/OrbitIdentity.ts";
+import { botNote, botOfChat } from "../bots/ProjectBots.ts";
+import { notesBlock } from "../projectNotes/ProjectNotesEffect.ts";
 import { styleContext } from "../rag/projectHistory.ts";
 import { recall, markSupplied, type RecallGuard } from "../rag/chatRecall.ts";
 import { checkpointFor } from "../rag/projectCheckpoint.ts";
@@ -22,6 +24,7 @@ import {
   type OrchestrationV2TurnItem,
   isCompactionCommandMessage,
   parseGoalCommand,
+  ProjectId,
   RunId,
   ThreadId,
 } from "@orbit/contracts";
@@ -218,6 +221,8 @@ export const layer: Layer.Layer<
       readonly thread: Parameters<typeof isOwnerChat>[0] & { readonly id: ThreadId; readonly projectId:string };
       readonly model:string;
       readonly message: Parameters<typeof isOwnerTypedMessage>[0] & { readonly text: string };
+      /** The chat starts, or its earlier context is gone. */
+      readonly first: boolean;
     }) {
       const remembered = triageNotes.get(input.runId);
       if (remembered !== undefined) return remembered;
@@ -225,6 +230,9 @@ export const layer: Layer.Layer<
         if (Option.isNone(triageSql)) return "";
         // The cheap checks come first. The role is read from the settings of the server, and only Laya counts for it.
         if (!isOwnerTypedMessage(input.message) || !isOwnerChat(input.thread)) return "";
+        // ADR-185. A chat with the bot of a project gets the job list, and the notes when it starts.
+        const bot = yield* botOfChat(triageSql.value, input.thread);
+        if (bot !== null) return yield* botNote(triageSql.value, bot, input.first, input.first ? yield* notesBlock(ProjectId.make(bot.project)) : "");
         const settings = Option.isSome(triageSettings) ? yield* triageSettings.value.getSettings.pipe(Effect.orElseSucceed(() => null)) : null;
         const triageEnabled = settings !== null && delegationRoleEnabled(settings.serverDecisionModels);
         if (!desktopRouting && !triageEnabled) return "";
@@ -949,7 +957,7 @@ export const layer: Layer.Layer<
       const triageNote = actionNote ||
         (goalCommand || noteContinuation || isCompactionCommandMessage(message)
           ? ""
-          : yield* delegationTriageNote({ runId: run.id, thread: projection.thread, message, model:run.modelSelection.model }));
+          : yield* delegationTriageNote({ runId: run.id, thread: projection.thread, message, model:run.modelSelection.model, first: run.ordinal === 1 || !!run.freshContext }));
       const ownerContext = desktopRouting && Option.isSome(triageSql) && !goalCommand && !noteContinuation &&
         !isCompactionCommandMessage(message) && isOwnerTypedMessage(message) && message.creationSource === "web" &&
         isOwnerChat(projection.thread) && !run.delegatedTaskId;

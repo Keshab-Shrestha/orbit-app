@@ -1,17 +1,12 @@
-import { AuthEnvironmentMaintainScope, AuthOrchestrationOperateScope, MessageId, type Goal, type GoalPortion } from "@orbit/contracts";
+import { MessageId, type Goal, type GoalPortion } from "@orbit/contracts";
 import { PROJECT_BOT_RETRY } from "@orbit/shared/goalProgress";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { macResources } from "../background/MacResources.ts";
-import { authenticateRawRouteWithScope } from "../http.ts";
-import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
+import { botAgentId, botOf, isBotGoal } from "../bots/ProjectBots.ts";
 import * as TaskRuns from "../taskRuns/TaskRunService.ts";
 import { diagnoseFailure, readRunEnd } from "../taskRuns/TeamPortionRecovery.ts";
-import { projects } from "../workflows/BotStore.ts";
 import * as Goals from "./GoalService.ts";
 
 /** The wait before each try. The bot stops after the last one. */
@@ -25,7 +20,6 @@ const START_FAILED =
   /^(?:No eligible (?:tool-free|implementation) model|The isolated (?:review was interrupted|specialist could not return)|Review inputs, provider access or specialist identity changed)/;
 
 const setup = Effect.fn("ProjectBot.setup")(function* (sql: SqlClient.SqlClient) {
-  yield* sql`CREATE TABLE IF NOT EXISTS orbit_project_bots (project TEXT PRIMARY KEY)`;
   yield* sql`CREATE TABLE IF NOT EXISTS orbit_project_bot_tries (
     assignment TEXT PRIMARY KEY, tries INTEGER NOT NULL, source TEXT NOT NULL, next_at INTEGER NOT NULL)`;
 });
@@ -60,8 +54,7 @@ export const projectBot = Effect.fn("ProjectBot.check")(function* (goal: Goal, p
   if (answer && answer !== "blocked" && answer !== "pending") return null;
   const sql = yield* SqlClient.SqlClient;
   yield* setup(sql);
-  const manager = yield* (yield* Threads.ThreadManagementService).getThreadShell(goal.managerThreadId);
-  const on = manager && (yield* sql`SELECT 1 FROM orbit_project_bots WHERE project = ${manager.projectId}`).length;
+  const on = isBotGoal(goal) && (yield* botOf(sql, goal.managerAgentId.slice(botAgentId("").length)))?.retry;
   if (!on) return part.dispatchError?.startsWith(PROJECT_BOT_RETRY) ? reason : null;
 
   const goals = yield* Goals.GoalService;
@@ -113,51 +106,3 @@ export const projectBot = Effect.fn("ProjectBot.check")(function* (goal: Goal, p
   yield* save(row.tries + 1, `resumed:${key}`, now + START_LIMIT);
   return "working";
 });
-
-const Request = Schema.Struct({
-  action: Schema.Literals(["list", "on", "off"]),
-  project: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
-});
-
-/** One row for each project: the switch and the state of its unfinished parts. */
-export const projectBots = Effect.fn("ProjectBot.request")(function* (input: typeof Request.Type) {
-  const sql = yield* SqlClient.SqlClient;
-  yield* setup(sql);
-  const all = yield* projects(sql);
-  if (input.action !== "list") {
-    const project = all.find(({ id }) => id === input.project)?.id;
-    if (!project) return null;
-    if (input.action === "off") yield* sql`DELETE FROM orbit_project_bots WHERE project = ${project}`;
-    else {
-      yield* sql`INSERT OR IGNORE INTO orbit_project_bots VALUES (${project})`;
-      // A new start gives each stopped part its tries again.
-      yield* sql`DELETE FROM orbit_project_bot_tries WHERE assignment IN (
-        SELECT json_extract(p.value, '$.assignmentId') FROM goals g
-        JOIN orchestration_v2_projection_threads t ON t.thread_id = g.manager_thread_id, json_each(g.portions) p
-        WHERE t.project_id = ${project})`;
-    }
-  }
-  const on = new Set((yield* sql<{ project: string }>`SELECT project FROM orbit_project_bots`).map((r) => r.project));
-  const counts = yield* sql<{ project: string; active: number; retrying: number; stopped: number }>`
-    SELECT project, sum(state IN ('running', 'queued')) AS active,
-      sum(state = 'needs_attention' AND retry) AS retrying, sum(state = 'needs_attention' AND NOT retry) AS stopped
-    FROM (SELECT t.project_id AS project, json_extract(p.value, '$.dispatchState') AS state,
-        instr(coalesce(json_extract(p.value, '$.dispatchError'), ''), ${PROJECT_BOT_RETRY}) = 1 AS retry
-      FROM goals g JOIN orchestration_v2_projection_threads t ON t.thread_id = g.manager_thread_id, json_each(g.portions) p
-      WHERE g.status = 'approved' AND t.archived_at IS NULL AND t.deleted_at IS NULL)
-    GROUP BY project`;
-  return {
-    projects: all.map(({ id, name }) => {
-      const row = counts.find((c) => c.project === id);
-      return { id, name, on: on.has(id), active: row?.active ?? 0, retrying: row?.retrying ?? 0, stopped: row?.stopped ?? 0 };
-    }),
-  };
-});
-
-export const projectBotRoute = HttpRouter.add("POST", "/api/rag/project-bots", Effect.gen(function* () {
-  yield* authenticateRawRouteWithScope(AuthEnvironmentMaintainScope, true, AuthOrchestrationOperateScope);
-  if (!macResources) return HttpServerResponse.empty({ status: 404 });
-  const reply = yield* projectBots(yield* HttpServerRequest.schemaBodyJson(Request));
-  return HttpServerResponse.jsonUnsafe(reply ?? { error: "This project is not available. Refresh the list." },
-    { status: reply ? 200 : 400, headers: { "Cache-Control": "no-store" } });
-}));

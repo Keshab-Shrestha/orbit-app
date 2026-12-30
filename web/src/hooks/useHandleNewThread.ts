@@ -1,3 +1,4 @@
+import { isBotChat } from "~/orbit/bots/useBots";
 import {
   scopedProjectKey,
   scopeProjectRef,
@@ -238,6 +239,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     const reusableStoredDraftThread =
       storedDraftThread !== null &&
       storedDraftThread.promotedTo == null &&
+      !isBotChat(storedDraftThread.threadId) &&
       storedDraftThreadRef !== null &&
       readThreadShell(storedDraftThreadRef) === null
         ? storedDraftThread

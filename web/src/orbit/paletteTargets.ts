@@ -40,7 +40,7 @@ export function orbitPaletteTargets(): ReadonlyArray<OrbitPaletteTarget> {
       id: page.path,
       title: page.label,
       to: page.path,
-      searchTerms: [page.id, page.label.toLowerCase(), ...(page.id === "workspace" ? ["projects", "files"] : [])],
+      searchTerms: [page.id, page.label.toLowerCase(), ...(page.id === "workspace" ? ["projects", "files"] : page.id === "agents" ? ["team", "bots", "workers"] : [])],
       icon: page.icon,
     }),
   );

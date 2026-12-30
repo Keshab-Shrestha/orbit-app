@@ -52,7 +52,7 @@ export const RESERVED_PORTION = "reserved";
 
 /** Goals that wait for the owner to decide on the split. */
 export function goalDecision(goal:Goal){
-  if(goal.status==="proposed")return goal.portions[0]?.supervision?"Review the project plan and authorize a read-only pilot.":"Review the manager’s proposed split.";
+  if(goal.status==="proposed")return goal.portions[0]?.supervision?"Review the project plan and authorize a read-only pilot.":"Review the proposed plan.";
   const plan=goal.portions[0]?.supervision;
   if(!plan||plan.paused||goal.status!=="approved"||goal.portions.every(p=>p.dispatchState==="completed"&&p.notified))return "";
   if(goal.portions.some(p=>p.dispatchState==="needs_attention"))return "";
@@ -81,9 +81,9 @@ export function portionState(portion: GoalPortion, tasks: ReadonlyArray<Task>): 
   return task ? taskTone(task.state) : { tone: "idle", label: "Task not found" };
 }
 
-/** The text that "New goal" puts in a new chat. The owner reads it and sends it. */
+/** The text that "New goal" puts in a new chat with the project bot. The owner reads it and sends it. */
 export const goalPrompt = (text: string): string =>
-  `Goal: ${text.trim()}\n\nGive this goal to the best manager. Use the agent tool: call action list, pick a manager, then action run.`;
+  `Goal: ${text.trim()}`;
 
 /** The words for a failed goal call. A `GoalError` carries its own message. */
 export const goalErrorText = (cause: unknown): string =>
@@ -97,3 +97,9 @@ export function stopWarning(failedThreads: ReadonlyArray<string>): { readonly te
     threadIds: failedThreads,
   };
 }
+
+/** A plan of a project bot that the owner approves in the chat. A supervised project has its review on the Board. */
+export const isBotPlan = (goal: Goal): boolean => goal.status === "proposed" && isUnstartedBotPlan(goal);
+/** The same plan, also after the owner dropped it. */
+export const isUnstartedBotPlan = (goal: Goal): boolean =>
+  goal.managerAgentId.startsWith("bot:") && goal.status !== "approved" && !goal.portions.some((part) => part.approved || part.supervision);

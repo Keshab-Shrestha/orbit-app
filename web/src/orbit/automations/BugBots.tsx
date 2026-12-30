@@ -13,7 +13,6 @@ import { Bot, Check, CirclePause, GitPullRequest, Play, Plus, RefreshCw } from "
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { Button } from "../../components/ui/button";
 import { SETTINGS_CARD } from "../../synara/panelStyles";
-import { ProjectBots } from "./ProjectBots";
 
 const inputClass =
   "mt-1 block h-8 w-full rounded-lg border border-border bg-background/60 px-2 text-sm text-foreground";
@@ -520,7 +519,6 @@ export function BugBots({ search }: { search: string }) {
             </Button>
           )}
         </header>
-        <ProjectBots search={search} />
         {connection && (
           <p role="alert" className="break-words text-sm">
             {connection}

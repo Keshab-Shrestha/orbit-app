@@ -27,10 +27,10 @@ const ProjectTeamTool = Tool.make("project_team", {
   ],
   success: Schema.Struct({ text: Schema.String }),
   description:
-    "The team of this project. Each project has one manager chat that lasts: a new chat of the same project uses the same manager and never makes a second team. " +
+    "The notes of this project, and its manager chat if it still has one from before the project bots. " +
     "action show tells who the manager is, or that the project has no team yet. " +
     "action open {objective} gives a new objective to the manager of this project. The manager splits the objective and Orbit schedules its assignments automatically. " +
-    "If the project has no team, the reply says so. Then call agent list, pick a manager, and call agent run for it: that manager becomes the manager of this project. " +
+    "If the project has no manager chat, the reply says so. Then the bot of the project plans the work. " +
     "A new objective is refused while the owner has not decided the last split, and while an agent of the last objective still works. " +
     "The tool does not wait. Follow the work in the manager chat. " +
     "action delivery checks the last objective before you tell the owner that it is done: for each part it gives the state of the run and a label that Orbit sets from the chat (Verified: a test, type or build check passed after the last file change; Reported done: the agent said so and no check showed it). Quote the verdict and the labels. Never call a part Verified when the report does not. " +

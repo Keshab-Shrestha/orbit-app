@@ -120,7 +120,7 @@ export function GoalPanelView({ goal, compactApproved = false, tasks, busy, appr
       <GoalEvidence goal={goal}/>
       {goal.status === "planning" ? (
         <>
-          <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">The manager is planning.</p>
+          <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">The plan is not ready yet.</p>
           <div className="flex flex-wrap gap-1.5">{stopButton}</div>
         </>
       ) : null}

@@ -1,3 +1,6 @@
+import { useBotOfChat } from "../../orbit/bots/useBots";
+import { Craft } from "../../sky/Craft";
+import { nameHue } from "../../sky/hues";
 import { useAtomMount } from "@effect/atom-react";
 import { asLaunchingThread } from "@orbit/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardPopup } from "../ThreadHoverCard";
@@ -72,7 +75,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useSidebarLayout } from "../settings/StudioAppearance";
 import { macDesktop } from "../../lib/macDefaults";
-import { conversationStatus, messageLine } from "./conversationStatus";
+import { botJobStatus, conversationStatus, messageLine } from "./conversationStatus";
 import { formatRelativeTimeLabel, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@orbit/client-runtime/state/shell";
@@ -613,6 +616,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       releaseLease?.();
     };
   };
+  const bot = useBotOfChat(thread.id);
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
@@ -763,8 +767,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
   const layout = useSidebarLayout();
+  // The reply of a bot ends before its workers do. The row then shows the job.
+  const botJob = status === "ready" && bot ? botJobStatus(bot, thread.id) : null;
   const rowStatus =
-    macDesktop && variant === "card" ? conversationStatus(status, thread.latestRun) : null;
+    macDesktop && variant === "card" ? botJob?.status ?? conversationStatus(status, thread.latestRun) : null;
   // "Needs you" says who acts next. The detail says what for.
   const detail =
     topStatus !== null && ["approval", "input", "request", "done", "woke"].includes(topStatus.icon)
@@ -772,8 +778,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       : null;
   const statusWord = rowStatus && [rowStatus.word, detail].filter(Boolean).join(" · ");
   // Line two of a Mac row. When the chat needs the owner, it says what for.
-  const summary =
-    status === "approval"
+  const summary = botJob
+    ? botJob.summary
+    : status === "approval"
       ? "Wants your approval"
       : status === "input"
         ? "Asks you a question"
@@ -1360,7 +1367,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {!macDesktop && providerIcons}
               {macDesktop ? (
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex min-w-0 items-center">{title}</div>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {bot && <Craft kind="station" size={15} hue={nameHue(bot.projectName)} />}
+                    {title}
+                  </div>
                   <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-2.5 text-[11px] leading-[13px] text-secondary-label">
                     <span className="min-w-0 flex-1 truncate" title={summary ?? undefined}>
                       {rowStatus ? (

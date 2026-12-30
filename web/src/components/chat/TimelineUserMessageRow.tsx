@@ -552,11 +552,14 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   );
   const userMessage = resolveUserMessagePresentation(row.message);
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
-  const folded = userMessage.attribution === "agent";
+  // The results that Orbit gives to a project bot fold too. Its answer is what the owner reads.
+  const isWorkerResult = row.message.id.startsWith("goal-");
+  const folded = userMessage.attribution === "agent" || isWorkerResult;
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
   const senderShell = useQuietThreadShell(folded ? senderRef : null);
   const senderLabel =
+    (isWorkerResult ? "Workers" : null) ||
     senderShell?.title.trim() || row.message.linkedSender?.title.trim() || "Agent";
   // Only an environment this client is connected to can open the sender's thread there.
   const linkedSenderEnvironment = useEnvironment(row.message.linkedSender?.environmentId ?? null);
@@ -652,7 +655,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
     (reference) => reference.label,
   );
   const promptLink = promptLinkFor(plainText);
-  const foldSummary =
+  const foldSummary = isWorkerResult ? "sent their results" :
     plainText
       .split(/\r?\n/)
       .find((line) => line.trim().length > 0)
@@ -941,7 +944,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       className="group @container flex flex-col items-end gap-1"
       data-user-message-attribution={folded ? "agent" : undefined}
     >
-      {userMessage.attribution === "orbit" ? (
+      {userMessage.attribution === "orbit" && !folded ? (
         <p className="me-1 text-2xs text-muted-foreground/70" data-user-message-attribution="orbit">
           Sent by Orbit
         </p>

@@ -22,8 +22,8 @@ const refusal = (message: string) => new OrchestratorMcpFailure({ code: "capabil
 const goalFailure = (error: GoalError) => refusal(error.message);
 
 export const NO_TEAM_TEXT =
-  "This project has no team yet. Call agent list, pick a manager (an agent with a team), and call agent run for it with the objective. " +
-  "That manager becomes the manager of this project. Later objectives go to the same manager with project_team open.";
+  "This project has no manager chat. The bot of the project plans the work now. In a chat with the bot call agent split. " +
+  "In any other chat call agent run for one part of the work, or tell the owner to open a chat with the project bot.";
 
 export const NO_NOTES_TEXT =
   "This project has no folder that Orbit can keep notes in. Keep the notes in this chat and tell the owner that no notes file exists.";

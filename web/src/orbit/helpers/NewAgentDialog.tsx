@@ -10,8 +10,6 @@ import { Modal } from "./Modal";
 export interface NewAgentValues {
   readonly name: string;
   readonly role: string;
-  readonly reportsTo: string | null;
-  readonly tier: AgentTier;
   /** Empty means: no department. */
   readonly department: string;
   /** Markdown. Empty means: no soul yet. */
@@ -25,12 +23,10 @@ export interface NewAgentDialogProps {
   readonly onClose: () => void;
 }
 
-/** Name, role, manager, tier, department and soul of a new agent. */
+/** Name, role, department and soul of a new worker. */
 export function NewAgentDialog({ agents, onCreate, onClose }: NewAgentDialogProps) {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
-  const [reportsTo, setReportsTo] = useState("");
-  const [tier, setTier] = useState<AgentTier>("agent");
   const [department, setDepartment] = useState("");
   const [stage, setStage] = useState("");
   const [soul, setSoul] = useState("");
@@ -47,8 +43,6 @@ export function NewAgentDialog({ agents, onCreate, onClose }: NewAgentDialogProp
     onCreate({
       name: name.trim(),
       role: role.trim(),
-      reportsTo: reportsTo || null,
-      tier,
       department: department.trim(),
       stage,
       soul,
@@ -62,7 +56,7 @@ export function NewAgentDialog({ agents, onCreate, onClose }: NewAgentDialogProp
   };
 
   return (
-    <Modal title="New agent" onClose={onClose}>
+    <Modal title="New worker" onClose={onClose}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -88,24 +82,6 @@ export function NewAgentDialog({ agents, onCreate, onClose }: NewAgentDialogProp
             onChange={(event) => setRole(event.target.value)}
           />
         </Field>
-        <Field label="Reports to" htmlFor="new-agent-manager">
-          <SelectInput
-            id="new-agent-manager"
-            value={reportsTo}
-            onChange={(event) => setReportsTo(event.target.value)}
-          >
-            <option value="">You</option>
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>
-                {agent.name}
-              </option>
-            ))}
-          </SelectInput>
-        </Field>
-        <p className="text-xs text-muted-foreground">
-          {name.trim() || "New agent"} reports to{" "}
-          {agents.find((a) => a.id === reportsTo)?.name ?? "you"}
-        </p>
         <Field label="Department" htmlFor="new-agent-department">
           <TextInput
             id="new-agent-department"
@@ -134,18 +110,7 @@ export function NewAgentDialog({ agents, onCreate, onClose }: NewAgentDialogProp
           </SelectInput>
         </Field>
         <details className="space-y-3 rounded-(--surface-radius) border bg-card p-3">
-          <summary className="cursor-pointer text-sm font-medium">Advanced · Tier and soul</summary>
-          <Field label="Tier" htmlFor="new-agent-tier">
-            <SelectInput
-              id="new-agent-tier"
-              value={tier}
-              onChange={(event) => setTier(event.target.value as AgentTier)}
-            >
-              <option value="ceo">CEO</option>
-              <option value="manager">Manager</option>
-              <option value="agent">Agent</option>
-            </SelectInput>
-          </Field>
+          <summary className="cursor-pointer text-sm font-medium">Advanced · Soul</summary>
           <Field label="Soul (Markdown)" htmlFor="new-agent-soul">
             <TextArea
               id="new-agent-soul"

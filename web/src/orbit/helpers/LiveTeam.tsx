@@ -262,7 +262,7 @@ export function LiveTeam({ agents, tasks, skills, loads, open, create }: Props) 
             </svg>
             <div style={box(you)} className="bt-team-node text-center">
               <Network size={19} className="mx-auto text-[var(--bt-accent)]" />
-              <strong>Orbit</strong>
+              <strong>You</strong>
             </div>
             {team.map((a) => {
               const job = work.get(a.id);

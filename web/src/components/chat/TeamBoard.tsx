@@ -71,7 +71,7 @@ export function TeamBoard({
       : null;
   const continuing = rows.some(row => row.threadId === manager?.threadId && row.batchId);
   const coordinator = continuing ? "Main chat" :
-    lead?.routing?.name || rosterName || (manager?.goal ? "Manager" : "Main chat");
+    lead?.routing?.name || rosterName || (manager?.goal ? (managerId?.startsWith("bot:") ? "Project bot" : "Manager") : "Main chat");
   const key = JSON.stringify([
     ...rows.map((row) => (row.remote ? null : row.threadId)),
     lead?.threadId ?? null,
