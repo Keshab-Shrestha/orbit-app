@@ -500,7 +500,7 @@ export function BugBots({ search }: { search: string }) {
       <fieldset disabled={busy} className="mx-auto grid w-full min-w-0 max-w-4xl gap-4 px-5 py-4">
         <header className="flex flex-wrap items-center gap-2">
           <Bot className="size-5 text-primary" />
-          <h1 className="mr-auto text-lg font-semibold">Bots</h1>
+          <h1 className="mr-auto text-lg font-semibold">Bug-fix bots</h1>
           <Button
             variant="ghost"
             size="orbit"
@@ -515,7 +515,7 @@ export function BugBots({ search }: { search: string }) {
           {data && !editor && (
             <Button size="orbit" onClick={() => edit("new")}>
               <Plus />
-              New bot
+              New bug-fix bot
             </Button>
           )}
         </header>

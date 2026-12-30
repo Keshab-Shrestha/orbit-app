@@ -21,7 +21,7 @@ export const LIBRARY_TABS = [
 export const AUTOMATIONS_TABS = [
   { id: "workflows", label: "Workflows" },
   { id: "schedules", label: "Schedules" },
-  { id: "bots", label: "Bots" },
+  { id: "bots", label: "Bug-fix bots" },
 ] as const satisfies ReadonlyArray<TabDef<string>>;
 
 export type WorkTab = (typeof WORK_TABS)[number]["id"];
