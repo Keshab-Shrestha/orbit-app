@@ -33,6 +33,19 @@ export interface BotJob {
   readonly open: boolean;
   readonly updated: string;
   readonly parts: ReadonlyArray<BotPart>;
+  /** Why Orbit held the plan for the owner. Absent from a service that is older than the risk check. */
+  readonly risks?: ReadonlyArray<string>;
+  /** What the owner said about the finished job, or null. */
+  readonly rating?: "good" | "fix" | null;
+}
+/** One line of the guide: what the owner decided once. A waiting line is a proposal of the bot. */
+export interface GuideLine {
+  readonly id: number;
+  readonly kind: "principle" | "goal" | "research";
+  readonly text: string;
+  readonly waiting: boolean;
+  /** The chat of the proposal, or null when the owner wrote the line. */
+  readonly thread: string | null;
 }
 /** What may wake the bot, and what Orbit did about it. */
 export interface BotWakes {
@@ -55,7 +68,10 @@ export interface Bot {
   readonly retry: boolean;
   readonly chats: ReadonlyArray<string>;
   readonly wake: BotWakes;
+  readonly guide: ReadonlyArray<GuideLine>;
   readonly jobs: ReadonlyArray<BotJob>;
+  /** Jobs that the bot does itself. They have no parts. A brief that waits for Build, or that the bot builds now, is open and comes first. */
+  readonly small: ReadonlyArray<BotJob>;
 }
 
 const REFRESH_MS = 5000;
@@ -67,6 +83,8 @@ export interface BotSettings {
 type Fields =
   | { readonly action: "list" }
   | { readonly action: "chat"; readonly project: string; readonly thread: string }
+  | { readonly action: "guide"; readonly project: string; readonly op: "add" | "keep" | "drop"; readonly kind?: GuideLine["kind"]; readonly text?: string; readonly line?: number }
+  | { readonly action: "rate"; readonly project: string; readonly job: string; readonly rating: "good" | "fix" | "none" }
   | ({ readonly action: "save"; readonly project: string } & BotSettings);
 
 let bots: ReadonlyArray<Bot> | null = null;
@@ -89,7 +107,8 @@ export async function botRequest(fields: Fields): Promise<void> {
   if (!response.ok || !value.bots) throw new Error(value.error ?? "The project bots are not available. Check the connection to Orbit.");
   if (text === seen) return;
   seen = text;
-  show(value.bots);
+  // In a source run the page can be newer than the server, which then sends no guide.
+  show(value.bots.map((bot) => ({ ...bot, guide: bot.guide ?? [], small: bot.small ?? [] })));
 }
 
 // The next round tries again, so a missed round needs no message.
@@ -124,8 +143,13 @@ export const jobState = (job: BotJob): BotState => {
   if (job.parts.some((part) => part.state === "needs_attention" && !part.retrying)) return "failed";
   return "working";
 };
+/** All jobs, for workers and for the bot itself. Open jobs come first. */
+export const allJobs = (bot: Bot): ReadonlyArray<BotJob> => {
+  const rows = [...bot.jobs, ...bot.small].toSorted((a, b) => b.updated.localeCompare(a.updated));
+  return [...rows.filter((job) => job.open), ...rows.filter((job) => !job.open)];
+};
 export const botState = (bot: Bot): BotState => {
-  const states = bot.jobs.map(jobState);
+  const states = allJobs(bot).map(jobState);
   return (["waiting", "failed", "working"] as const).find((state) => states.includes(state)) ?? "idle";
 };
 /** One word for each state, in every view. */
@@ -157,7 +181,7 @@ export const partState = (part: BotPart): BotState | undefined => {
   return part.state === "running" || part.retrying ? "working" : undefined;
 };
 
-const plansOf = (bot: Bot) => bot.jobs.filter((job) => jobState(job) === "waiting").length;
+const plansOf = (bot: Bot) => allJobs(bot).filter((job) => jobState(job) === "waiting").length;
 
 /** The most important state of a bot in one or two words, or null when nothing is open. */
 export function botLine(bot: Bot): string | null {
@@ -165,7 +189,8 @@ export function botLine(bot: Bot): string | null {
   const { busy, stopped } = openParts(bot);
   if (plans) return plans === 1 ? STATE_WORDS.waiting : `${plans} plans ready`;
   if (stopped.length) return `${stopped.length} stopped`;
-  if (busy.length) return `${busy.length} working`;
+  const working = busy.length + bot.small.filter((job) => jobState(job) === "working").length;
+  if (working) return `${working} working`;
   return bot.jobs.some((job) => job.open) ? "Queued" : null;
 }
 
@@ -175,18 +200,16 @@ export const counted = (count: number, word: string): string => `${NUMBERS[count
 const names = new Intl.ListFormat("en", { type: "conjunction" });
 export const nameList = (parts: ReadonlyArray<BotPart>): string => names.format(new Set(parts.map((part) => part.name)));
 
-/** What the bot does and what it needs, in one line for the owner. */
+/** What the bot does now, in one line. The decisions have their own list, so a bot that only waits for the owner has no line. */
 export function botSentence(bot: Bot): string {
   const { busy } = openParts(bot);
-  const needs = plansOf(bot) + bot.jobs.filter((job) => jobState(job) === "failed").length;
-  const line = [
-    busy.length && `${counted(busy.length, "worker")} ${busy.length === 1 ? "is" : "are"} busy.`,
-    needs && `${counted(needs, "thing")} ${needs === 1 ? "needs" : "need"} you.`,
-  ].filter(Boolean).join(" ");
-  if (line) return line;
+  if (busy.length) return `${counted(busy.length, "worker")} ${busy.length === 1 ? "is" : "are"} busy.`;
+  if (bot.small.some((job) => jobState(job) === "working")) return "The bot works on a job itself.";
+  if (bot.small.some((job) => jobState(job) === "waiting")) return "A brief waits for you. Open its chat and press Build.";
+  if (bot.guide.some((line) => line.waiting) || bot.jobs.some((job) => ["waiting", "failed"].includes(jobState(job)))) return "";
   if (bot.jobs.some((job) => job.open)) return "The work is queued.";
-  if (bot.jobs.length) return "All work is done.";
-  return bot.ask ? "Say what you want. You see a plan first, and work starts after your OK." : "Say what you want. Work starts at once.";
+  if (bot.jobs.length || bot.small.length) return "All work is done.";
+  return bot.ask ? "Say what you want. Small jobs start at once. For larger work you see a plan first." : "Say what you want. Safe work starts at once. A risky plan waits for your OK.";
 }
 
 /** The owner gave the bot its own name. The default name comes from the project. */

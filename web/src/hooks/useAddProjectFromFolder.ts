@@ -7,6 +7,7 @@ import {
 } from "@orbit/client-runtime/state/runtime";
 
 import { openCommandPalette } from "../commandPaletteBus";
+import { askForManager } from "../orbit/bots/ManagerPanels";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { newProjectId } from "../lib/utils";
 import { pickFolderNatively } from "../lib/pickFolderNatively";
@@ -85,6 +86,7 @@ export function useAddProjectFromFolder(): () => Promise<AddFromFolderResult> {
       fail("Failed to open project", error instanceof Error ? error.message : "An error occurred.");
       return "cancelled";
     }
+    askForManager(projectId);
     return "added";
   });
 }

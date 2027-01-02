@@ -1,4 +1,4 @@
-import {macDesktop} from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 
@@ -12,7 +12,7 @@ export function CloudEmbeddingsToggle() {
   const on = useClientSettings((settings) => settings.cloudEmbeddings);
   const labelId = useId();
   const hintId = useId();
-  if(macDesktop)return <p className="rounded-lg border p-3 text-xs">Cloud embeddings off · Local matching on this Mac only</p>;
+  if(macDesktop)return <p className="rounded-lg border p-3 text-xs">Cloud embeddings off · Local matching on this {computerName} only</p>;
   return (
     <div className="flex items-start justify-between gap-4 rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] p-3" data-testid="cloud-embeddings-toggle">
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -20,7 +20,7 @@ export function CloudEmbeddingsToggle() {
           Use cloud embeddings
         </span>
         <span id={hintId} className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
-          Off: search stays on this Mac. On: a search sends your query, and Embed sends your notes and facts, to OpenRouter or OpenAI with your key. Saved on this device.{" "}
+          Off: search stays on this {computerName}. On: a search sends your query, and Embed sends your notes and facts, to OpenRouter or OpenAI with your key. Saved on this device.{" "}
           <Link to="/settings/providers" className="underline underline-offset-4">
             Add a key
           </Link>

@@ -1,5 +1,5 @@
 //! The folder dialog (ADR-139): `POST /dialog/folder`. The owner clicks "Add project" in a chat. The app is a Tauri window and has no
-//! native folder dialog of its own, so the proxy asks macOS for one. `osascript` runs one fixed script: it shows the system folder chooser
+//! native folder dialog of its own, so the proxy asks the system for one. On macOS, `osascript` runs one fixed script: it shows the system folder chooser
 //! and prints the chosen folder. The client sends no text that reaches the script. The answer is `{"path": "/Users/x/folder"}`, or
 //! `{"path": null}` when the owner cancels. Nothing else comes back and nothing is logged. A dialog waits at most [`DIALOG_LIMIT`].
 //! This route only shows a dialog and returns a path. It adds no project: the UI does that with the ordinary project call.
@@ -20,6 +20,50 @@ pub fn routes() -> Router<ProxyState> {
     Router::new().route("/dialog/folder", post(pick))
 }
 
+/// Windows shows its own folder chooser. The text is fixed, and the answer is UTF-8.
+#[cfg(windows)]
+const WINDOWS_SCRIPT: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; \
+$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose a folder for Orbit to work in'; \
+$o = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; \
+if ($d.ShowDialog($o) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }";
+
+/// The chooser of this system outside macOS. Linux has no common one: GNOME has `zenity` and KDE has `kdialog`.
+#[cfg(not(target_os = "macos"))]
+async fn pick_elsewhere() -> Result<Response, ApiError> {
+    #[cfg(windows)]
+    let choosers = {
+        let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_owned());
+        [(format!(r"{root}\System32\WindowsPowerShell\v1.0\powershell.exe"), vec!["-NoProfile", "-NonInteractive", "-STA", "-Command", WINDOWS_SCRIPT])]
+    };
+    #[cfg(not(windows))]
+    let choosers = [
+        ("zenity".to_owned(), vec!["--file-selection", "--directory", "--title=Choose a folder for Orbit to work in"]),
+        ("kdialog".to_owned(), vec!["--title", "Choose a folder for Orbit to work in", "--getexistingdirectory"]),
+    ];
+    for (program, args) in choosers {
+        let mut command = Command::new(program);
+        command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+        #[cfg(windows)]
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        match timeout(DIALOG_LIMIT, command.output()).await {
+            // A cancel gives no folder. The chooser also fails without a text when it has no screen.
+            Ok(Ok(output)) => {
+                let text = String::from_utf8_lossy(&output.stdout);
+                let path = text.trim_end_matches(['\n', '\r']);
+                let path = (std::path::Path::new(path).is_absolute() && !path.contains('\0')).then_some(path);
+                return Ok(json(StatusCode::OK, &json!({"path": path})));
+            }
+            Ok(Err(err)) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Ok(Err(err)) => {
+                tracing::warn!(error = %err, "the folder dialog could not start");
+                return Err(ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "dialog_failed", "the folder dialog could not start"));
+            }
+            Err(_) => return Ok(json(StatusCode::OK, &json!({"path": null}))),
+        }
+    }
+    Err(ApiError::new(StatusCode::NOT_IMPLEMENTED, "not_supported", "this computer has no folder dialog"))
+}
+
 /// What the script printed, as a folder path. `None` for an empty or relative answer. A folder path has no trailing `/`, except `/`.
 pub fn parse_chosen(stdout: &str) -> Option<String> {
     let line = stdout.trim_end_matches(['\n', '\r']);
@@ -35,10 +79,13 @@ pub fn is_cancel(stderr: &str) -> bool {
     stderr.contains(CANCELED)
 }
 
+#[cfg(not(target_os = "macos"))]
 async fn pick() -> Result<Response, ApiError> {
-    if !cfg!(target_os = "macos") {
-        return Err(ApiError::new(StatusCode::NOT_IMPLEMENTED, "not_supported", "the folder dialog works on macOS only"));
-    }
+    pick_elsewhere().await
+}
+
+#[cfg(target_os = "macos")]
+async fn pick() -> Result<Response, ApiError> {
     let mut command = Command::new("osascript");
     command.args(["-e", SCRIPT]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     let output = match timeout(DIALOG_LIMIT, command.output()).await {

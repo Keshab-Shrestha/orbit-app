@@ -40,33 +40,45 @@ export interface ThreadDetailsUsageInput {
 
 type UsageTone = "error" | "warning" | null;
 
-/** The selected provider's limit windows. Each row reads as room left. */
+/** How full the chat is, then the room left in the limits of its provider. */
 export function ThreadDetailsUsage({
   providerInstanceId,
   providers,
   sources,
-}: Omit<ThreadDetailsUsageInput, "contextWindow">) {
+  contextWindow = null,
+  showContext = true,
+  showLimits = true,
+  showHeading = false,
+}: Omit<ThreadDetailsUsageInput, "contextWindow"> & {
+  readonly contextWindow?: ContextWindowSnapshot | null;
+  readonly showContext?: boolean;
+  readonly showLimits?: boolean;
+  readonly showHeading?: boolean;
+}) {
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
   const report =
-    providerInstanceId !== null
+    showLimits && providerInstanceId !== null
       ? collectProviderUsageLimits(providerInstanceId, providers, sources, now)
       : null;
   // Only this instance's data: the report keeps one instance per login, and any other entry may be
   // a different login or workspace, so fall back to the instance's own snapshot.
-  const limits =
-    report?.accounts.find((entry) => entry.instanceId === providerInstanceId)?.limits ??
-    providers.find((provider) => provider.instanceId === providerInstanceId)?.usageLimits;
-  if (!limits) return null;
-  const notice = limitsNotice(limits);
+  const limits = showLimits
+    ? (report?.accounts.find((entry) => entry.instanceId === providerInstanceId)?.limits ??
+      providers.find((provider) => provider.instanceId === providerInstanceId)?.usageLimits)
+    : undefined;
+  const context = showContext ? contextWindow : null;
+  if (!limits && !context) return null;
+  const notice = limits ? limitsNotice(limits) : null;
 
   return (
     <ThreadDetailsSection
       headingId="thread-details-usage-heading"
-      title="Usage limits"
-      showHeading={false}
+      title="Usage"
+      showHeading={showHeading}
     >
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
+      <div className="flex flex-col gap-1 text-xs">
+        {context ? <ContextRow usage={context} /> : null}
         {notice ? (
           <UsageRow
             label="Limits"
@@ -76,15 +88,15 @@ export function ThreadDetailsUsage({
             tooltip={<span className="text-foreground">{notice}</span>}
           />
         ) : (
-          limits.windows.map((window) => <LimitRow key={window.id} window={window} now={now} />)
+          limits?.windows.map((window) => <LimitRow key={window.id} window={window} now={now} />)
         )}
       </div>
     </ThreadDetailsSection>
   );
 }
 
-/** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
+/** The bar fills as context is used. The tick marks auto-compaction. */
+function ContextRow({ usage }: { readonly usage: ContextWindowSnapshot }) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
     maxTokens !== null && usage.usedPercentage !== null
@@ -97,45 +109,36 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       : null;
   const usedTokens = formatContextWindowTokens(usage.usedTokens);
   return (
-    <ThreadDetailsSection
-      headingId="thread-details-context-heading"
-      title="Context window"
-      showHeading={false}
-    >
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
-        <UsageRow
-          label="Context"
-          fill={used}
-          tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
-          tick={tick}
-          muted
-          value={
-            maxTokens !== null
-              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens)}`
-              : usedTokens
-          }
-          ariaValue={used !== null ? `${used}% used` : `${usedTokens} tokens used`}
-          tooltip={
-            <>
-              <span className="text-foreground">
-                {used !== null ? `Context: ${used}% used` : `Context: ${usedTokens} tokens used`}
-              </span>
-              {maxTokens !== null ? (
-                <span className="text-muted-foreground">
-                  {usage.usedTokens.toLocaleString("en-US")} of {maxTokens.toLocaleString("en-US")}{" "}
-                  tokens
-                </span>
-              ) : null}
-              {threshold !== null && threshold > 0 ? (
-                <span className="text-muted-foreground">
-                  {formatContextWindowCompactionMessage(threshold)}
-                </span>
-              ) : null}
-            </>
-          }
-        />
-      </div>
-    </ThreadDetailsSection>
+    <UsageRow
+      label="Context"
+      fill={used}
+      tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
+      tick={tick}
+      value={
+        maxTokens !== null
+          ? `${usedTokens} / ${formatContextWindowTokens(maxTokens)}`
+          : usedTokens
+      }
+      ariaValue={used !== null ? `${used}% used` : `${usedTokens} tokens used`}
+      tooltip={
+        <>
+          <span className="text-foreground">
+            {used !== null ? `Context: ${used}% used` : `Context: ${usedTokens} tokens used`}
+          </span>
+          {maxTokens !== null ? (
+            <span className="text-muted-foreground">
+              {usage.usedTokens.toLocaleString("en-US")} of {maxTokens.toLocaleString("en-US")}{" "}
+              tokens
+            </span>
+          ) : null}
+          {threshold !== null && threshold > 0 ? (
+            <span className="text-muted-foreground">
+              {formatContextWindowCompactionMessage(threshold)}
+            </span>
+          ) : null}
+        </>
+      }
+    />
   );
 }
 
@@ -187,7 +190,6 @@ function UsageRow({
   value,
   ariaValue = value,
   tooltip,
-  muted = false,
 }: {
   readonly label: string;
   /** Bar fill from 0 to 100. Null hides the bar. */
@@ -199,7 +201,6 @@ function UsageRow({
   readonly value: string;
   readonly ariaValue?: string;
   readonly tooltip: ReactNode;
-  readonly muted?: boolean;
 }) {
   return (
     <Tooltip>
@@ -208,13 +209,27 @@ function UsageRow({
           <div
             tabIndex={0}
             aria-label={`${label}: ${ariaValue}`}
-            className="col-span-3 grid h-6 cursor-default grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]"
+            className="grid cursor-default grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 rounded-lg px-2.5 py-1 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]"
           />
         }
       >
-        <span className="max-w-28 truncate text-muted-foreground">{label}</span>
+        <span className="truncate text-muted-foreground">{label}</span>
+        <span
+          className={cn(
+            "text-end font-medium tabular-nums",
+            tone === "error"
+              ? "text-error-foreground"
+              : tone === "warning"
+                ? "text-warning-foreground"
+                : fill === null
+                  ? "text-muted-foreground"
+                  : "text-foreground/80",
+          )}
+        >
+          {value}
+        </span>
         {fill !== null ? (
-          <span className="orbit-pace-meter relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20">
+          <span className="orbit-pace-meter relative col-span-2 h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20">
             {fill > 0 ? (
               <span
                 className={cn(
@@ -223,9 +238,7 @@ function UsageRow({
                     ? "bg-error"
                     : tone === "warning"
                       ? "bg-warning"
-                      : muted
-                        ? "bg-muted-foreground"
-                        : "bg-foreground/80",
+                      : "bg-[var(--orbit-live)]",
                 )}
                 data-orbit-meter=""
                 style={{ width: `max(${fill}%, 6px)` }}
@@ -240,22 +253,6 @@ function UsageRow({
             ) : null}
           </span>
         ) : null}
-        <span
-          className={cn(
-            // Text-only rows span the bar column so they never widen the shared value column.
-            "text-end font-medium tabular-nums",
-            fill === null && "col-span-2",
-            tone === "error"
-              ? "text-error-foreground"
-              : tone === "warning"
-                ? "text-warning-foreground"
-                : fill === null
-                  ? "text-muted-foreground"
-                  : "text-foreground/80",
-          )}
-        >
-          {value}
-        </span>
         {reset && <span className="orbit-reset-time">Resets in {reset}</span>}
       </TooltipTrigger>
       {/* Rows sit 8px inside the card; clear its edge instead of overlapping it. */}

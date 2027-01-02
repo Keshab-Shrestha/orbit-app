@@ -295,7 +295,7 @@ export function SettingsSidebarNav({
       {...navArea}
       role="navigation"
       className={cn(
-        "flex w-[200px] shrink-0 flex-col border-e bg-sidebar [@media(prefers-reduced-transparency:reduce)]:bg-sidebar text-sidebar-foreground max-md:w-full",
+        "flex w-[200px] shrink-0 flex-col border-e text-foreground max-md:w-full",
         !list && !compactSearchOpen && "max-md:hidden",
         !list &&
           compactSearchOpen &&
@@ -437,7 +437,7 @@ export function SettingsSidebarNav({
                                 <SidebarMenuButton
                                   className={cn(
                                     PANEL_ROW_HEIGHT,
-                                    "rounded-lg px-2.5 py-(--app-density-row-padding-y) text-[length:var(--orbit-text-body)] font-normal max-md:min-h-[44px] aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary",
+                                    "rounded-lg px-2.5 py-(--app-density-row-padding-y) text-[length:var(--orbit-text-body)] font-normal max-md:min-h-[44px] hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground",
                                   )}
                                   data-speech-action="local"
                                   data-settings-section={to}

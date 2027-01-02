@@ -12,7 +12,7 @@ import {
 } from "../../navigationHistory";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
-import { RailBack } from "../../orbit/nav/RailPane";
+import { RailBack } from "../../orbit/nav/RailBack";
 import {
   resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
@@ -45,16 +45,17 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
 
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
-  const backdropVariant = resolveSidebarStageBackdropVariant(
+  // The joined chat list has its own heading, so the picture would only push the search down.
+  const backdropVariant = joined ? null : resolveSidebarStageBackdropVariant(
     stageLabel,
     environmentIdentificationMode,
   );
   const pillLabel =
-    environmentIdentificationMode === "pill"
+    !joined && environmentIdentificationMode === "pill"
       ? resolveEnvironmentIdentificationPillLabel(stageLabel)
       : null;
 
-  if(joined && !isElectron && !pillLabel && !backdropVariant)return null;
+  if (joined && !isElectron) return null;
   return (
     <div
       className={cn(
@@ -91,6 +92,14 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
     </div>
   );
 });
+
+/** The name of a development or test copy, next to the brand. */
+export function SidebarStagePill() {
+  const stageLabel = useEnvironmentStageLabel();
+  const mode = useEnvironmentIdentificationMode();
+  const label = mode === "pill" ? resolveEnvironmentIdentificationPillLabel(stageLabel) : null;
+  return label ? <Badge data-environment-identification="pill" size="sm" variant="secondary">{label}</Badge> : null;
+}
 
 export function SidebarBrandWidthProbe({
   isElectron,
@@ -171,7 +180,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 }
 
 function SidebarBrandMark() {
-  return <span className="truncate text-[13px] font-semibold text-inherit">Chats</span>;
+  return <span className="truncate text-[length:var(--text-ui)] font-semibold text-inherit">Chats</span>;
 }
 
 // Settings, usage, pull requests and the Orbit pages live in the icon rail. Here stay the way back

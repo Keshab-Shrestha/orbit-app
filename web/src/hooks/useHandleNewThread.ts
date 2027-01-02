@@ -241,7 +241,10 @@ export function createNewThreadHandler(router: AnyRouter) {
     const reusableStoredDraftThread =
       storedDraftThread !== null &&
       storedDraftThread.promotedTo == null &&
-      (options?.bot || !isBotChat(storedDraftThread.threadId)) &&
+      // A bot draft with typed text is the owner's work, so it comes back.
+      (options?.bot ||
+        !isBotChat(storedDraftThread.threadId) ||
+        composerDraftHasUserContent(getComposerDraft(storedDraftThread.draftId))) &&
       storedDraftThreadRef !== null &&
       readThreadShell(storedDraftThreadRef) === null
         ? storedDraftThread

@@ -25,6 +25,7 @@ import { inspectMac, answerLocal, startOllama, managePull } from "./macSetup.ts"
 import { continuityRoute } from "./continuity.ts";
 import { recallRoute } from "./chatRecall.ts";
 import { localEmbeddingsRoute } from "./localEmbeddings.ts";
+import { memoryVectorsRoute } from "./memoryVectors.ts";
 import { researchRoute } from "./research.ts";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -483,5 +484,6 @@ export const layer = Layer.mergeAll(
   askRoute,
   researchRoute,
   localEmbeddingsRoute,
+  memoryVectorsRoute,
   companionRoute, botRoute, projectBotRoute, operationRoute, workflowInsightsRoute, workflowPilotRoute, githubCalendarRoute, watchRoute, personalBriefingRoute, learningRoute, intelligenceRoute, projectIssuesRoute, macResourcesRoute, journalRoute, routingRoute, evaluationRoute, continuityRoute, recallRoute, checkpointRoute, historyRoute, styleRoute, lessonRoute,
 ).pipe(Layer.provide(FetchHttpClient.layer));

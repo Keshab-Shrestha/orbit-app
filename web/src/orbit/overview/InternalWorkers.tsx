@@ -292,7 +292,7 @@ export function WorkerList({
   const capacity = failed || !slots ? "Team capacity unavailable" :
     [slots.fleet === "offline" ? "Slot service offline · new starts held" :
       slots.fleet === "enrolling" ? "Waiting for other coordinators" :
-      slots.used + " of " + slots.limit + (slots.fleet ? " shared slots in use" : " team slots in use"),
+      slots.used + (slots.fleet ? " shared slots in use" : " team slots in use"),
       slots.fleet && slots.local + " on this coordinator",
       gate?.paused && "New starts paused",
       slots.waiting + " waiting for a slot",
@@ -401,7 +401,7 @@ export function WorkerList({
   const follow = (row: InternalWorker | null) => {
     watch(row?.id ?? null);
     return row
-      ? "Following " + row.name + " while Activity is open. Narration is " + level + "."
+      ? "Following " + row.name + " while Diagnostics is open. Narration is " + level + "."
       : "Stopped following.";
   };
   const historyText = (w: InternalWorker) =>
@@ -873,7 +873,7 @@ export function WorkerList({
           <button type="button" className="text-left underline" onClick={() => choose(followed)}>
             Following {followed.name} · {status(followed)}
           </button>
-          <span className="text-xs text-muted-foreground">Activity open · Narration {level}</span>
+          <span className="text-xs text-muted-foreground">Diagnostics open · Narration {level}</span>
           <button className="ml-auto text-xs underline" type="button" onClick={() => follow(null)}>
             Stop following
           </button>

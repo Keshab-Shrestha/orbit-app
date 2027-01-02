@@ -66,6 +66,7 @@ import {
   FileSearchIcon,
   FolderGit2Icon,
   FolderIcon,
+  GitBranchIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
@@ -130,6 +131,8 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
+import { pickFolderNatively } from "../lib/pickFolderNatively";
+import { askForManager } from "../orbit/bots/ManagerPanels";
 import { useNewProject } from "../hooks/useNewProject";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { reportProjectFailure, useProjectPin } from "../hooks/useProjectGroupUpdate";
@@ -1588,6 +1591,17 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push(themeEditorItem);
 
+  actionItems.push({
+    kind: "action",
+    value: "action:git",
+    searchTerms: ["git", "commit", "push", "pull", "fetch", "status", "branch", "stash", "upload"],
+    title: "Open Git",
+    icon: <GitBranchIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/git" });
+    },
+  });
+
   if (environments.some((environment) => environment.serverConfig !== null)) {
     actionItems.push({
       kind: "action",
@@ -2009,6 +2023,7 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
     setOpen(false);
+    askForManager(projectId);
   };
 
   const handleAddProject = async (rawCwd: string) => {
@@ -2049,6 +2064,7 @@ function OpenCommandPaletteDialog(props: {
       createNewProject({
         environmentId: newProjectFlow.environmentId,
         name: newProjectName,
+        parentDirectory: canPickParent ? (pickedParent ?? undefined) : undefined,
         publishTo: newProjectPublishes ? newProjectPublishTarget : null,
       }),
     );
@@ -2324,7 +2340,12 @@ function OpenCommandPaletteDialog(props: {
     group.value === "directories" ? { ...group, label: "Select where to clone" } : group,
   );
 
-  const newProjectsRoot = newProjectFlow ? newProjectsRootFor(newProjectFlow.environmentId) : null;
+  // The folder that the owner chose for this new project, or null for the projects folder of Orbit.
+  const [pickedParent, setPickedParent] = useState<string | null>(null);
+  const canPickParent = newProjectFlow !== null && newProjectFlow.environmentId === primaryEnvironmentId;
+  const newProjectsRoot = newProjectFlow
+    ? (canPickParent ? pickedParent : null) ?? newProjectsRootFor(newProjectFlow.environmentId)
+    : null;
   const newProjectPathPreview =
     newProjectsRoot === null ? null : getNewProjectPathPreview(newProjectsRoot, newProjectName);
   const newProjectPublishToggleValue = "new-project:publish";
@@ -3026,6 +3047,18 @@ function OpenCommandPaletteDialog(props: {
           pathPreview={newProjectPathPreview}
           projectsRoot={newProjectsRoot}
           environmentLabel={newProjectEnvironmentLabel}
+          onPickFolder={
+            canPickParent
+              ? () =>
+                  void pickFolderNatively().then(
+                    (folder) => folder && setPickedParent(folder),
+                    (error) =>
+                      toastManager.add(
+                        stackedThreadToast({ type: "error", title: "Could not choose a folder", description: error instanceof Error ? error.message : "An error occurred." }),
+                      ),
+                  )
+              : undefined
+          }
         />
       ) : null}
       {addProjectCloneFlow?.step === "confirm" ? (

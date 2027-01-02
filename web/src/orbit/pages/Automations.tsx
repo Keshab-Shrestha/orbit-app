@@ -1,7 +1,6 @@
 import {macDesktop} from "../../lib/macDefaults";
 import {ReviewPanel} from "../ui/ReviewPanel";
-import { BugBots } from "../automations/BugBots";
-import { Bot, CalendarClock, Workflow as WorkflowIcon } from "lucide-react";
+import { CalendarClock, Workflow as WorkflowIcon } from "lucide-react";
 import {useMemo,useState} from "react";
 import { AutomationSearch } from "../automations/AutomationSearch";
 import {useVoiceActions} from "../voice/voiceActions";
@@ -53,7 +52,7 @@ export function AutomationsPage({
       <RailPane fallback={null}>
         <RailGroup label="Views">
           {AUTOMATIONS_TABS.map(({ id, label }) => (
-            <RailRow key={id} active={tab === id} icon={id === "bots" ? <Bot aria-hidden /> : id === "schedules" ? <CalendarClock aria-hidden /> : <WorkflowIcon aria-hidden />}
+            <RailRow key={id} active={tab === id} icon={id === "schedules" ? <CalendarClock aria-hidden /> : <WorkflowIcon aria-hidden />}
               onClick={() => onTab(id)}>{label}</RailRow>
           ))}
         </RailGroup>
@@ -74,7 +73,7 @@ export function AutomationsPage({
             value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
         </RouteSurfaceHeader>
         <AutomationSearch value={searchValue}>
-        {tab === "bots" ? <BugBots search={search} /> : tab === "schedules" ? (
+        {tab === "schedules" ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <ScheduledPage workflow={id=>{setSearch("");setWorkflow(id);onTab("workflows")}} />
           </div>

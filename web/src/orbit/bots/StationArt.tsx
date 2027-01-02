@@ -1,8 +1,9 @@
+import "./stationArt.css";
 import { useEffect, useRef } from "react";
 
 import { stationLight } from "../../background/station";
 
-/** The station of a bot on a card, in the dots and the colors of the planet. */
+/** The station of a bot on a card, drawn in dots. */
 export function StationArt({ size }: { readonly size: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {

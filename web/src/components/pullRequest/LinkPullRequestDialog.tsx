@@ -121,7 +121,7 @@ function LinkPullRequestDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
-      <DialogPopup className="max-w-xl" initialFocus={inputRef}>
+      <DialogPopup className="max-w-2xl" initialFocus={inputRef}>
         <DialogHeader>
           <DialogTitle>Link pull request</DialogTitle>
           <DialogDescription>

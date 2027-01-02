@@ -163,36 +163,51 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
      docked sheets, then the floating preview player (47–49, see
      previewMiniPlayerLayout.ts), then dialogs and popovers (50 and up). */
   --z-sheet: 46;
-  --glass-blur: 12px;
-  --glass-opacity: 80%;
-  --glass-saturation: 1.14;
+  /* Liquid Glass is for floating layers only: sidebar, toolbar, composer,
+     popovers and sheets. Content surfaces stay opaque and readable. */
+  --glass-blur: 18px;
+  --glass-opacity: 82%;
+  --glass-saturation: 1.25;
   /* Glass surfaces (ADR-048): alpha of the sidebar colour, backdrop blur, saturation. */
-  --glass-surface-alpha: 70%;
-  --glass-surface-blur: 20px;
-  --glass-surface-saturation: 1.5;
+  --glass-surface-alpha: 72%;
+  --glass-surface-blur: 24px;
+  --glass-surface-saturation: 1.35;
   /* Composer card (ADR-049). Alpha floor of the popover colour with glass on;
      data-glass off gives an opaque card (see the block after ADR-048). */
-  --composer-radius: 1rem;
+  --composer-radius: 1.25rem;
   --composer-glass-floor: 74%;
   --composer-glass-alpha: 100%;
   --composer-glass-blur: 0px;
   --composer-glass-saturation: 1;
-  /* Hairline of the raised card: the text colour at 10%, a mix not a solid. */
-  --surface-border-strength: 10%;
+  /* Hairline of the raised card: the text colour at 7%, a mix not a solid. */
+  --surface-border-strength: 7%;
   --surface-border: color-mix(in srgb, var(--foreground) var(--surface-border-strength), transparent);
   /* Shared surfaces (ADR-051): hairline radius steps and the faint selected/hover tint. */
-  --surface-radius: 0.75rem;
-  --surface-radius-lg: 1rem;
+  --surface-radius: 0.625rem;
+  --surface-radius-lg: 0.875rem;
+  /* Interface density. appDensity.ts sets the real value; every page multiplies its room by it. */
+  --density-scale: 1;
   --box-padding: calc(1rem * var(--density-scale, 1));
   --section-gap: calc(1.25rem * var(--density-scale, 1));
-  --surface-tint-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --surface-tint-selected: color-mix(in srgb, var(--foreground) 8%, transparent);
-  /* Motion (ADR-051). Durations and easings for entrances. */
+  --surface-tint-hover: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --surface-tint-selected: color-mix(in srgb, var(--foreground) 7%, transparent);
+  /* Motion (ADR-051, Apple-style pass 2027-01-01). Brief, precise feedback;
+     panes and sheets travel a little longer so the eye can follow them.
+     Motion never blocks input: every duration here is a visual settle time. */
+  --motion-press: 100ms;
   --motion-feedback: 110ms;
-  --motion-pane: 165ms;
-  --motion-sidebar: 190ms;
-  --motion-popover: 175ms;
-  --motion-sheet: 240ms;
+  --motion-hover: 140ms;
+  --motion-selection: 220ms;
+  --motion-page: 200ms;
+  --motion-list: 220ms;
+  --motion-reorder: 260ms;
+  --motion-pane: 200ms;
+  --motion-sidebar: 240ms;
+  --motion-popover: 200ms;
+  --motion-sheet: 300ms;
+  --motion-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-spring: cubic-bezier(0.34, 1.18, 0.64, 1);
   --motion-ease-pane: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-popover: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -253,6 +268,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
   --text-caption: max(11px, calc(var(--text-ui) - 2px));
   --text-reading: var(--text-sm);
   --text-page: calc(var(--text-ui) + 3px);
+  --text-title: calc(var(--text-ui) + 9px);
+  --text-title--line-height: 1.25;
   --text-xs: max(11px, calc(var(--text-ui) - 1px));
   --text-base: var(--text-page);
   --text-base--line-height: 1.45;
@@ -915,6 +932,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
     --stage-chroma: 0.009;
   }
 
+  html[data-theme-id="paper"] {
+    --stage-hue: 155;
+    --stage-chroma: 0.03;
+  }
+
+  html[data-theme-id="umber"] {
+    --stage-hue: 65;
+    --stage-chroma: 0.04;
+  }
+
   html[data-theme-id="grove"] {
     --stage-hue: 128;
     --stage-chroma: 0.076;
@@ -923,6 +950,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
   html[data-theme-id="ocean"] {
     --stage-hue: 170;
     --stage-chroma: 0.079;
+  }
+
+  html[data-theme-id="harbor"] {
+    --stage-hue: 252;
+    --stage-chroma: 0.09;
+  }
+
+  html[data-theme-id="plum"] {
+    --stage-hue: 310;
+    --stage-chroma: 0.1;
   }
 
   html[data-theme-id="ember"] {
@@ -937,8 +974,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(orbit-mo
 
   :is(
     html[data-theme-id="orbit-chat"],
+    html[data-theme-id="paper"],
+    html[data-theme-id="umber"],
     html[data-theme-id="grove"],
     html[data-theme-id="ocean"],
+    html[data-theme-id="harbor"],
+    html[data-theme-id="plum"],
     html[data-theme-id="ember"],
     html[data-theme-id="iris"]
   ) {
@@ -2553,6 +2594,13 @@ html[data-bg-image="on"] [data-chat-surface] [data-reading-conversation]::before
   --chat-row-gap: 1.25rem;
 }
 
+/* The shared spacing step follows density too, so each page built with it gets more or less room.
+   Touch screens keep full-size targets in Compact. */
+:root[data-density="spacious"] { --spacing: calc(0.25rem * var(--density-scale)); }
+@media (pointer: fine) {
+  :root[data-density="compact"] { --spacing: calc(0.25rem * var(--density-scale)); }
+}
+
 :root[data-density="compact"] {
   --chat-fraction: 0.63;
   --chat-limit: 39rem;
@@ -3060,7 +3108,7 @@ html.tauri-overlay .orbit-title-strip {
 }
 
 /* Disclosures use one chevron that turns, in place of the browser triangle. */
-:is([data-orbit-page], [data-studio-window], .app-content-surface, [data-activity-scroll]) summary:not([class*="list-none"], [class*="details-marker"]) {
+summary:not([class*="list-none"], [class*="details-marker"]) {
   list-style: none;
 
   &::-webkit-details-marker {
@@ -3081,11 +3129,11 @@ html.tauri-overlay .orbit-title-strip {
     opacity: 0.7;
   }
 }
-:is([data-orbit-page], [data-studio-window], .app-content-surface, [data-activity-scroll]) details[open] > summary::before {
+details[open] > summary::before {
   rotate: 45deg;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is([data-orbit-page], [data-studio-window], .app-content-surface, [data-activity-scroll]) summary::before {
+  summary::before {
     transition: rotate var(--motion-pane) var(--motion-ease-pane);
   }
 }

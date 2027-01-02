@@ -387,16 +387,18 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
   const team = useTeamActivity();
   useStepVoiceActions(row, !isPreparingWorktree && !isCompacting);
   if (row.running) {
+    const title = isCompacting
+      ? "Compacting context"
+      : isPreparingWorktree
+        ? "Setting up worktree"
+        : (providerStartingLabel ?? (row.writing ? "Writing the answer" : (team?.step ?? "Thinking")));
     return (
       <LiveStep
+        chat={ctx.threadRef?.threadId ?? ""}
+        stepKey={title}
+        quiet={title === "Thinking"}
         icon="brain"
-        title={
-          isCompacting
-            ? "Compacting context"
-            : isPreparingWorktree
-              ? "Setting up worktree"
-            : (providerStartingLabel ?? (row.writing ? "Writing the answer" : (team?.step ?? "Thinking")))
-        }
+        title={title}
         since={row.createdAt}
       />
     );
@@ -492,6 +494,8 @@ export function LiveWorkEntryTimelineRow({
     const isShort = command !== null && command.length <= 60 && !command.includes("\n");
     return (
       <LiveStep
+        chat={ctx.threadRef?.threadId ?? ""}
+        stepKey={entry.id}
         icon={workEntryIconName(entry)}
         title={
           thought ? thought.title : isShort ? `Running ${command}` : threadLabel ? threadLabel.text : label

@@ -190,14 +190,14 @@ export function Lessons({
         onClick={() => review(!open)}
       >
         <ChevronRight aria-hidden size={14} className={`shrink-0 opacity-70 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
-        <strong className="mr-auto text-[13px]">Skill improvements</strong>
+        <strong className="mr-auto text-[length:var(--text-ui)]">Skill improvements</strong>
         <span role="status" className="text-muted-foreground tabular-nums">{summary}</span>
       </button>
       {open && (
         <div className="mt-3 grid gap-2">
           <p className="text-muted-foreground">
             {progress} Showing up to 500 recent reviews. Repeated checks suggest a procedure. Review its scope before
-            saving. Pause the Improver review worker in Activity.
+            saving. Pause the Improver review worker in Settings, Diagnostics.
           </p>
           <SkillChangesView />
           <button className="justify-self-start underline" onClick={update}>

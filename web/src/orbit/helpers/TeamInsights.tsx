@@ -182,7 +182,7 @@ export function TeamInsights({
   return (
     <section className="bt-panel space-y-3 text-xs">
       <div className="bt-toolbar">
-        <strong className="mr-auto text-[13px]">Team fit</strong>
+        <strong className="mr-auto text-[length:var(--text-ui)]">Team fit</strong>
         <select
           aria-label="Task category"
           value={category}
@@ -205,7 +205,7 @@ export function TeamInsights({
       ) : (
         <input
           type="search"
-          className="w-full rounded-lg border border-input bg-foreground/4 px-3 py-2 text-[13px]"
+          className="w-full rounded-lg border border-input bg-foreground/4 px-3 py-2 text-[length:var(--text-ui)]"
           aria-label="Describe a task"
           placeholder="Describe work to find a teammate"
           value={text}

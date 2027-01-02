@@ -1,5 +1,5 @@
 /* While an answer runs, the words of the agent look like an answer. The work under them is small and gray. */
-[data-running="work"] { padding-inline-start: 14px; }
+[data-running="work"] { padding-inline-start: calc(14px * var(--density-scale)); }
 [data-running="work"] [data-work-icon] { width: 20px; }
 [data-running="work"] [data-work-icon] svg { width: 14px; height: 14px; }
 [data-running="work"] [data-work-icon] + div { font-size: 12.5px; }
@@ -8,10 +8,14 @@
 button.live-step { cursor: pointer; }
 button.live-step:hover .live-step-head > svg { color: var(--foreground); }
 button.live-step:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
-.live-step-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline-start: 5px; }
+.live-step-head { display: flex; align-items: center; gap: calc(7px * var(--density-scale)); min-width: 0; padding-inline-start: calc(5px * var(--density-scale)); }
 /* Only the step that runs has a color. */
 .live-step-icon { flex: none; width: 14px; height: 14px; color: var(--orbit-live); }
 .live-step-title { min-width: 0; overflow: hidden; color: var(--orbit-live); text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-step-title { animation: live-step-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes live-step-in { from { opacity: 0; transform: translateY(4px); } }
 .live-step-time { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
 /* The newest words are at the bottom. Older lines fade out at the top. */
 .live-stream {
@@ -24,7 +28,7 @@ button.live-step:focus-visible { outline: 2px solid var(--ring); outline-offset:
   font: 12px/18px var(--orbit-font-mono, ui-monospace, monospace); color: var(--muted-foreground); overflow-wrap: anywhere;
 }
 
-.fold-line { display: flex; flex: 1; align-items: baseline; gap: 8px; min-width: 0; padding: 4px; text-align: start; font-size: 14px; line-height: 21px; color: var(--muted-foreground); border-radius: 8px; cursor: pointer; }
+.fold-line { display: flex; flex: 1; align-items: baseline; gap: calc(8px * var(--density-scale)); min-width: 0; padding: calc(4px * var(--density-scale)); text-align: start; font-size: 14px; line-height: 21px; color: var(--muted-foreground); border-radius: 8px; cursor: pointer; }
 .fold-line:hover { color: var(--foreground); }
 .fold-line:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
 .fold-line > svg { flex: none; align-self: flex-start; margin-top: 2.5px; }

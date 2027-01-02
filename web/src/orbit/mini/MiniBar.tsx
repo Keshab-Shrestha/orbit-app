@@ -1,4 +1,4 @@
-import { macDesktop } from "../../lib/macDefaults";
+import { macHost } from "../../lib/macDefaults";
 import { MenuHub } from "./MenuHub";
 import { useEffect } from "react";
 
@@ -27,7 +27,7 @@ function Panel() {
   const quick = useQuickMessage();
   useStatusTitle(panelTitle(status));
   return <PanelView variant="panel" sections={sections} telegram={telegram} quick={quick} onEscape={closePanel}>
-    {macDesktop ? <MenuHub quick={quick} sections={sections} telegram={telegram} /> : null}
+    {macHost ? <MenuHub quick={quick} sections={sections} telegram={telegram} /> : null}
   </PanelView>;
 }
 

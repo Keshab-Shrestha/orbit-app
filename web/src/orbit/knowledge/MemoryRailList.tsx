@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { RailGroup, RailPane, RailRow } from "../nav/RailPane";
+import { RailGroup, RailRow } from "../nav/RailPane";
 import {
   KIND_LABEL,
   searchNodes,
@@ -331,9 +331,5 @@ export function MemoryRailList({
       </div>
     </>
   );
-  return inline ? (
-    <div className="memory-browser">{content}</div>
-  ) : (
-    <RailPane fallback={null}>{content}</RailPane>
-  );
+  return <div className="memory-browser">{content}</div>;
 }

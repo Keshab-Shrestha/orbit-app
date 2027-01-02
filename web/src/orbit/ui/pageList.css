@@ -1,0 +1,1 @@
+.page-list { display: flex; flex: none; flex-direction: column; gap: calc(10px * var(--density-scale)); width: 264px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(10px * var(--density-scale)); border-right: 1px solid var(--surface-border); }

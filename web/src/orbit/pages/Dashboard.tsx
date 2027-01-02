@@ -1,3 +1,4 @@
+import { openActivity } from "../overview/activity";
 import { HomeHero } from "../../sky/HomeHero";
 import {OperationLink} from "../automations/OperationProgress";
 import { PlanOverview,PersonalSuggestions, usePersonalHints } from "../overview/PersonalBriefing";
@@ -5,7 +6,7 @@ import { macDesktop } from "../../lib/macDefaults";
 import { useAssistance, SuggestionControls, AssistancePreferences } from "../overview/Assistance";
 import { includeRecovery, nextStep } from "../overview/nextStep";
 import { useDecisionNavigation } from "../overview/NeedsYouList";
-import { MachineActivity } from "../overview/MachineActivity";
+import { DeviceDrafts } from "../overview/DeviceDrafts";
 import { useHomeStudio } from "../overview/HomeStudio";
 import { createPortal } from "react-dom";
 import { useWorkerSnapshot, workerAlerts } from "../overview/useWorkerSnapshot";
@@ -13,7 +14,7 @@ import { pluginProgress, type TaskRun } from "@orbit/contracts";
 import { Modal } from "../helpers/Modal";
 import { Button } from "~/components/ui/button";
 import { Bell, AudioLines, GitBranchIcon } from "lucide-react";
-import { Link, linkOptions, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useVoiceRuntime } from "../voice/voiceRuntime";
 import { PlaybackToggle } from "../../speech/PlaybackToggle";
 import { useSpeechOut } from "../../speech/useSpeechOut";
@@ -32,7 +33,6 @@ import { groupAttention, homeAttention, type HomeAttentionItem } from "../overvi
 import { useOrbitApi, useOrbitQuery, type OrbitApi, type OrbitArea } from "../api";
 import { orbitPageMeta } from "../orbitPages";
 import { Heatmap } from "../overview/Heatmap";
-import { ActiveRunsSection } from "../overview/ActiveRunsCard";
 import { NeedsYouList, useDecisionVoice } from "../overview/NeedsYouList";
 import { NoticeList } from "../overview/NoticeList";
 import { useHomeGit, type HomeGit } from "../overview/useHomeGit";
@@ -189,7 +189,7 @@ export function HomeView({
     }
     if (next.item) await openDecision(next.item);
     else if (next.extra) await openExtra(next.extra.kind);
-    else await navigate({to:"/orbit/fleet",hash:"processes"});
+    else openActivity("internal-workers", primary);
     assistance.record(hintKey,hintKind,"Opened");
     return next.title;
   };
@@ -207,8 +207,6 @@ export function HomeView({
     alerts.length ? alerts.length+" worker alerts" : "",
     lowSpace ? "Low storage" : "",
   ].filter(Boolean).join(" · ");
-  const upcoming = (inbox?.scheduled ?? []).filter(t=>t.enabled && !t.blockedByPolicy && t.nextRunAt && Date.parse(t.nextRunAt)>Date.now())
-    .toSorted((a,b)=>Date.parse(a.nextRunAt!)-Date.parse(b.nextRunAt!)).slice(0,3);
   const open = macDesktop ? baseCount + related + extra.reduce((n,x)=>n+x.count,0)+Number(lowSpace)+alerts.length :
     Number(lowSpace) + alerts.length +
     Math.max(stats.needsYou, needsYou.length) +
@@ -311,7 +309,7 @@ export function HomeView({
       {lowSpace && <p className="text-sm text-[var(--orbit-warn)]">{warning}</p>}
       {alerts.length > 0 && (
         <Card className="flex flex-col gap-1 text-sm">
-          <Link to="/orbit/fleet" hash="internal-workers" className="font-medium underline">
+          <Link to="/settings/about" search={{tab:"diagnostics"}} hash="internal-workers" className="font-medium underline">
             Worker alerts · Primary machine
           </Link>
           {alerts.slice(0, limit).map((alert) => (
@@ -359,22 +357,7 @@ export function HomeView({
     </Section>
   );
 
-  const gitActivity = macDesktop ? (
-    <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
-      <div className="min-w-0">{chart}</div>
-      <Section title="Upcoming" action={<Link className="text-xs underline" to="/orbit/automations" search={{tab:"schedules"}}>Calendar</Link>}>
-        <Card className="divide-y py-1">
-          {upcoming.map(t=><Link key={t.id} to="/orbit/automations" search={{tab:"schedules"}} className="flex items-center justify-between gap-3 py-3 text-sm">
-            <span className="truncate">{t.title}</span><time className="shrink-0 text-xs tabular-nums text-muted-foreground">{new Date(t.nextRunAt!).toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</time>
-          </Link>)}
-          {!upcoming.length && <p className="py-3 text-sm text-muted-foreground">No upcoming timers reported</p>}
-        </Card>
-      </Section>
-    </div>
-  ) : chart;
-  const [scope,setScope]=useState("");
-  const project=projects.find(p=>p.environmentId===primary&&p.id===scope&&runs.some(r=>r.projectId===p.id));
-  const studio = useHomeStudio(stats.tasks, gitActivity, workerHealth,project?JSON.stringify([primary,project.id]):"",project?.title??"");
+  const studio = useHomeStudio(stats.tasks, chart, workerHealth, "", "");
   const controls = (
       <div className="flex flex-wrap items-center gap-2" data-testid="needs-you-block">
         {(!macDesktop || shown > 0) && <Button
@@ -392,9 +375,9 @@ export function HomeView({
             {shown ? `${shown} open` : "All clear"}
           </span>
         </Button>}
-        {studio.button}
         <Button
           size="orbit"
+          variant="subtle"
           className="ml-auto"
           aria-haspopup="dialog"
           onClick={() => setPopup("Briefing")}
@@ -414,7 +397,7 @@ export function HomeView({
         </aside>
       )}
       {popup && (
-        <Modal title={popup} onClose={() => setPopup(null)}>
+        <Modal size="large" title={popup} onClose={() => setPopup(null)}>
           <span hidden data-review-commands="home" />
           {popup === "What needs you" ? (
             review
@@ -464,41 +447,17 @@ export function HomeView({
           )}
         </Modal>
       )}
-      <MachineActivity>{(source) => <ActiveRunsSection scope={project?.id??""} setScope={setScope}
-        onboarding={firstChat && !!getStarted}
-        runs={runs}
-        goals={goals}
-        projects={projects}
-        action={
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {source}
-            <Link
-              {...(macDesktop
-                ? linkOptions({ to: "/orbit/fleet", hash: "history" })
-                : linkOptions({ to: "/orbit/work", search: { tab: "runs" } }))}
-              className="rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              Run history
-            </Link>
-            <Link
-              to="/orbit/fleet"
-              className="rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              Open Activity
-            </Link>
-          </div>
-        }
-      />}
-      </MachineActivity>
+      <DeviceDrafts />
       {firstChat && getStarted}
       {studio.content}
       {studio.dialog}
       {notices.length > 0 && (
-        <Section title="Notices">
-          <Card>
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">Notices · {notices.length}</summary>
+          <Card className="mt-3">
             <NoticeList notices={notices} onDismiss={(id) => api.dashboard.dismissNotice(id)} />
           </Card>
-        </Section>
+        </details>
       )}
       {!firstChat && getStarted}
       {getStartedRestore}
@@ -554,7 +513,7 @@ export function DashboardPage() {
   const git = useHomeGit();
   const environmentId = usePrimaryEnvironmentId();
   const workers = useWorkerSnapshot(environmentId);
-  // Historical plugin receipts remain in Activity. They cannot be resumed as live workers.
+  // Historical plugin receipts stay in Settings > Diagnostics. They cannot be resumed as live workers.
   const available=workers.failed ? null : workers.rows?.filter(worker =>
     !macDesktop || worker.running || !worker.id.startsWith("previous-plugin-")) ?? null;
   const health=[
@@ -567,7 +526,7 @@ export function DashboardPage() {
   const healthSummary=available?"Primary machine. "+available.length+" workers. "+health.map(h=>h.label+" "+h.count).join(". ")+". Updated "+lastSeen:"Worker status unavailable.";
   const workerHealth=<section className="space-y-3 rounded-(--surface-radius) border bg-muted/20 p-(--box-padding)" aria-label="Worker health">
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>Worker health</strong>
-      <Link to="/orbit/fleet" hash="processes" className="underline underline-offset-4">Find a process</Link></div>
+      <Link to="/settings/about" search={{tab:"diagnostics"}} hash="processes" className="underline underline-offset-4">Find a process</Link></div>
     <p className="text-xs text-muted-foreground">{available?available.length+" workers · Primary machine · "+lastSeen:"Worker status unavailable"}</p>
     {available&&<dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{health.map(h=><div key={h.label} className="space-y-1">
       <dt className="text-xs text-muted-foreground">{h.label}</dt>
@@ -575,7 +534,7 @@ export function DashboardPage() {
       <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-current" style={{width:(h.count??0)*100/Math.max(available.length,1)+"%"}}/></div>
     </div>)}</dl>}
   </section>;
-  const alerts = workers.failed ? ["Worker status unavailable. Check Activity."] : workerAlerts(available);
+  const alerts = workers.failed ? ["Worker status unavailable. Check Settings, Diagnostics."] : workerAlerts(available);
   useVoiceActions([
     {
       phrases:["read worker health","read process health"],run:()=>healthSummary
@@ -595,7 +554,8 @@ export function DashboardPage() {
   const { goals } = useGoals();
   const inbox = useInbox();
   const {counts} = inbox;
-  const extra = extraAttention({...counts, improvements:macDesktop ? counts.improvements : 0}).filter((row) => row.kind !== "goals");
+  // On the Mac the count of the Inbox holds these already.
+  const extra = macDesktop ? [] : extraAttention({...counts, improvements:0}).filter((row) => row.kind !== "goals");
   const decisionIds=new Set(inbox.decisions.pending.flatMap(row=>[
     row.thread,row.task?.id,row.goal?.goalTaskId,...(row.goal?.portions.flatMap(p=>[p.assignmentId,p.startedTaskId])??[])
   ].filter((key):key is string=>!!key)));

@@ -1,5 +1,6 @@
 import type { UpdateRow } from "../inbox/InboxRail";
 import { History } from "lucide-react";
+import { useApprovalGroups } from "../inbox/Approvals";
 import { DecisionQueue } from "../inbox/DecisionQueue";
 import { OperationLink } from "../automations/OperationProgress";
 import { TimelineButton } from "../automations/ExecutionTimeline";
@@ -107,6 +108,7 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
         memory +
         skills +
         telegram +
+        inbox.agentProposals.length +
         goals +
         improvementsWaiting,
     );
@@ -159,71 +161,17 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
         ),
       });
     }
-    const drafts = extra.status === "ready" ? extra.data[1].filter(isOpenReply) : inbox.replies;
-    for (const draft of drafts)
-      rows.push({
-        id: "draft:" + draft.id,
-        title: draft.sender || draft.message || draft.app,
-        detail: draft.app + " · Draft reply",
-        content: (
-          <QueryView query={extra} what="reply draft">
-            {(data) => <RepliesView key={draft.id} data={[[draft], data[2]]} api={api} embedded />}
-          </QueryView>
-        ),
-      });
-    for (const proposal of inbox.proposals)
-      rows.push({
-        id: "proposal:" + proposal.id,
-        title: proposal.appName || proposal.name || "Artifact proposal",
-        detail: "Artifact · " + proposal.action,
-        open: () => void navigate({ to: "/orbit/library", search: { tab: "artifacts" } }),
-      });
-    if (memory)
-      rows.push({
-        id: "memory",
-        title: "Memory suggestions",
-        detail: memory + " to review",
-        count: memory,
-        open: () => void navigate({ to: "/orbit/memory", search: { tab: "facts" } }),
-      });
-    if (skills)
-      rows.push({
-        id: "skills",
-        title: "Skills to review",
-        detail: skills + " pending",
-        count: skills,
-        open: () =>
-          void navigate({ to: "/orbit/library", search: { tab: "skills", skillView: "pending" } }),
-      });
-    if (telegram)
-      rows.push({
-        id: "telegram",
-        title: "Telegram chats",
-        detail: telegram + " pending",
-        count: telegram,
-        open: () => void navigate({ to: "/settings/connections", search: { tab: "channels" } }),
-      });
-    if (improvementsWaiting)
-      rows.push({
-        id: "learning",
-        title: "Learning & improvements",
-        detail: improvementsWaiting + " to review",
-        count: improvementsWaiting,
-        open: () => {
-          setLearningOpen(true);
-          void navigate({
-            to: "/orbit/work",
-            search: { tab: "inbox" },
-            hash: "improvement-review",
-          });
-        },
-      });
   }
+  const approvals = useApprovalGroups(inbox, (
+    <QueryView query={extra} what="reply drafts">
+      {(data) => <RepliesView data={[data[1].filter(isOpenReply), data[2]] as RepliesData} api={api} embedded />}
+    </QueryView>
+  ));
   const updateCount = rows.reduce((sum, r) => sum + (r.count ?? 1), 0);
   const updates = (
     <>
       {macDesktop && updateCount === 0 && (
-        <p className="text-sm text-muted-foreground">No new reports or drafts.</p>
+        <p className="text-sm text-muted-foreground">No new reports.</p>
       )}
       <TaskSection
         title={macDesktop ? "Task reports" : "Needs you"}
@@ -272,26 +220,6 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
         </Section>
       ) : null}
 
-      {inbox.proposals.length > 0 ? (
-        <Section title={`Artifact proposals (${inbox.proposals.length})`}>
-          <Card className="flex flex-wrap items-center gap-3">
-            <span className="min-w-0 flex-1 text-[length:var(--orbit-text-body)]">
-              {inbox.proposals.length === 1
-                ? "An agent proposed an artifact change."
-                : "Agents proposed artifact changes."}{" "}
-              You approve each one on the Artifacts page.
-            </span>
-            <Button
-              size="orbit"
-              variant="outline"
-              render={<Link to="/orbit/library" search={{ tab: "artifacts" }} />}
-            >
-              Open Artifacts
-            </Button>
-          </Card>
-        </Section>
-      ) : null}
-
       {!macDesktop && (
         <PageLinkSection
           title={`Plans waiting for your OK (${goals})`}
@@ -302,38 +230,6 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
           search={{ tab: "board", view: "goals" }}
         />
       )}
-      <PageLinkSection
-        title={`Memory suggestions (${memory})`}
-        count={memory}
-        text="Memories that an agent suggested. You keep or drop each one on the Memory page."
-        action="Open Memory"
-        to="/orbit/memory"
-        search={{ tab: "facts" }}
-      />
-      <PageLinkSection
-        title={`Skills to review (${skills})`}
-        count={skills}
-        text="Community skills wait for your review."
-        action="Review pending skills"
-        to="/orbit/library"
-        search={{ tab: "skills", skillView: "pending" }}
-      />
-      <PageLinkSection
-        title={`Telegram chats (${telegram})`}
-        count={telegram}
-        text="Telegram chats wait for you to allow them."
-        action="Open Channels"
-        to="/settings/connections"
-        search={{ tab: "channels" }}
-      />
-
-      <QueryView query={extra} what="reply drafts">
-        {(data) =>
-          nothing && data[1].length === 0 && !data[2].drafting ? null : (
-            <RepliesView data={[data[1], data[2]] as RepliesData} api={api} embedded />
-          )
-        }
-      </QueryView>
       <details
         id="improvement-review"
         className="scroll-mt-4 rounded-(--surface-radius) border bg-card px-4 py-3"
@@ -368,9 +264,10 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
   return (
     <OrbitPage
       title={macDesktop ? "Inbox" : meta.label}
-      description={macDesktop ? "Decisions, automatic retries and recent results." : DESCRIPTION}
+      description={macDesktop ? "Everything that needs your answer, sorted by type." : DESCRIPTION}
       pageId={meta.id}
       tabs={tabs}
+      list
     >
       {macDesktop && hash && hash !== "improvement-review" && <span hidden data-inbox-review="" />}
       {macDesktop && inbox.status === "ready" && (
@@ -379,7 +276,7 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
             Primary machine · {inbox.decisions.later.length} snoozed
           </span>
           <TimelineButton inbox />
-          <Link className="bt-action shrink-0" to="/orbit/fleet" hash="history">
+          <Link className="bt-action shrink-0" to="/orbit/work" search={{ tab: "runs" }}>
             <History aria-hidden size={14} />
             Run history
           </Link>
@@ -412,13 +309,17 @@ export function InboxPage({ tabs }: { readonly tabs?: ReactNode } = {}) {
               forceUpdates={hash === "improvement-review"}
               updates={updateCount}
               rows={rows}
+              approvals={approvals}
               inbox={inbox}
               pick={(task) => pickTask(task, "Review")}
             >
               {updates}
             </DecisionQueue>
           )
-        : updates}
+        : <>
+            {approvals.map(({ type, count, content }) => <section key={type} className="inbox-type bot-asks" aria-label={type}><h2>{type}<small>{count}</small></h2>{content}</section>)}
+            {updates}
+          </>}
 
       {macDesktop && hash && hash !== "improvement-review" && (
         <BoardPage key={hash} inspectorOnly />

@@ -122,9 +122,8 @@ export function resolveChatCanvasModel({
       ? {
           left: preferredDetailsCard.x,
           right: preferredDetailsCard.x + preferredDetailsCard.width,
-          bottom:
-            preferredDetailsCard.y +
-            Math.min(detailsCardMeasured.fullContentHeight, preferredDetailsCard.height),
+          // The docked column fills the full height, whatever it holds.
+          bottom: preferredDetailsCard.y + preferredDetailsCard.height,
         }
       : null;
   const layout = resolveChatCanvasLayout({

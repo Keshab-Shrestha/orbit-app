@@ -194,6 +194,8 @@ mod http_probe {
     async fn post_json(url: &str, session_id: Option<&str>, body: &Value) -> Result<(Option<String>, String), String> {
         let payload = serde_json::to_string(body).map_err(|_| "Could not encode the MCP request.")?;
         let mut cmd = Command::new("curl");
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
         cmd.env_clear();
         for key in ["PATH", "HOME", "SSL_CERT_FILE", "SSL_CERT_DIR"] {
             if let Ok(val) = std::env::var(key) {
@@ -426,6 +428,8 @@ async fn run(source: &str, stage: &(dyn Fn(&'static str) + Sync)) -> Result<Vec<
     let words = split_command(source).ok_or("The command line has a quote that does not close.")?;
     let (program, args) = words.split_first().ok_or("The command line is empty.")?;
     let mut command = Command::new(program);
+    #[cfg(windows)]
+    command.creation_flags(0x08000000); // CREATE_NO_WINDOW
     command.args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).env_clear().current_dir(std::env::temp_dir()).kill_on_drop(true);
     for name in PASSED_ENV {
         if let Some(value) = std::env::var_os(name) {

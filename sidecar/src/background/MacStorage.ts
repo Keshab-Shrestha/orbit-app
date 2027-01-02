@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Local storage inspection requires inode metadata and atomic file operations.
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { readdir, lstat, realpath, readFile, writeFile, rename } from "node:fs/promises";
 import { execute, helper, home, macSnapshot, sampleTime } from "./MacResources.ts";
@@ -54,7 +54,11 @@ async function rotations() {
 async function inventory() {
   const items: Item[] = [];
   const root = homedir();
-  const source = join(root, "Developer/orbit");
+  // Only a Mac that builds Orbit has a source folder. The installer writes its path in this file.
+  const source = await readFile("/Applications/.Orbit-local-recovery/versions.json", "utf8")
+    .then((raw) => JSON.parse(raw)?.checkout)
+    .then((path) => (typeof path === "string" && isAbsolute(path) ? path : null))
+    .catch(() => null);
   const baseline = join(home, "resource-storage-v1.json");
   let prior: Record<string, number> = {};
   try {
@@ -88,16 +92,16 @@ async function inventory() {
       await add("app", "Application", join(dir, file));
   }
   await add("app", "Rollback copy", "/Applications/.Orbit-local-recovery/Previous.app");
-  for (const profile of ["debug", "release"])
+  for (const profile of source ? ["debug", "release"] : [])
     await add(
       "app",
       profile === "debug" ? "Dock / debug copy" : "Release staging copy",
-      join(source, "core/target", profile, "bundle/macos/Orbit.app"),
+      join(source!, "core/target", profile, "bundle/macos/Orbit.app"),
     );
   await add("logs", "Diagnostic logs", logDir);
   await add("cache", "Provider caches", join(home, "caches"));
-  await add("cache", "Local build cache", join(source, ".orbit-build-cache"));
-  for (const disk of macSnapshot().volumes) {
+  if (source) await add("cache", "Local build cache", join(source, ".orbit-build-cache"));
+  for (const disk of source ? macSnapshot().volumes : []) {
     if (disk.root === "/" || disk.changed) continue;
     await add("cache", "External Orbit builds", join(disk.root, "Development/Builds/orbit"));
   }
@@ -121,9 +125,9 @@ async function inventory() {
       await add("temporary", "Old build workspace", path);
     }
   }
-  const staging = join(source, "core/target/release/bundle/macos");
-  for (const dir of (await list(staging)).filter((n) => /^\.stage-[a-z0-9]+$/i.test(n))) {
-    const path = join(staging, dir);
+  const staging = source && join(source, "core/target/release/bundle/macos");
+  for (const dir of (staging ? await list(staging) : []).filter((n) => /^\.stage-[a-z0-9]+$/i.test(n))) {
+    const path = join(staging!, dir);
     const attrs = await lstat(path).catch(() => null);
     if (attrs && sampleTime() - attrs.mtimeMs > day) await add("build", "Earlier staged build", path);
   }

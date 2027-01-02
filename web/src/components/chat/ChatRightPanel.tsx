@@ -3,7 +3,6 @@ import { MacPanelBudget } from "./macPanelBudget";
 import type { ScopedThreadRef } from "@orbit/contracts";
 
 import { usePreviewPanelInlineSize } from "../../hooks/usePreviewPanelInlineSize";
-import { useTeamActivity } from "./TeamActivity";
 import { RightPanelSheet } from "../RightPanelSheet";
 import { RightPanelTabs, type RightPanelTabsProps } from "../RightPanelTabs";
 
@@ -49,8 +48,7 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
   const panelProps = { ...tabs, mode: sheet ? "sheet" as const : "inline" as const, inlineSize,
     ...(sheet ? { layoutControls } : { maximized }),
   };
-  const team = useTeamActivity();
-  const panel = <RightPanelTabs {...panelProps} onAddRoom={roomThread && (team?.rows.length || team?.earlier?.length) ? tabs.onAddRoom : undefined} />;
+  const panel = <RightPanelTabs {...panelProps} onAddRoom={roomThread ? tabs.onAddRoom : undefined} />;
   if (!sheet) return panel;
   return (
     <RightPanelSheet

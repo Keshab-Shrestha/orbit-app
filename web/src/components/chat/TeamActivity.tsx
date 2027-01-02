@@ -28,7 +28,7 @@ import { threadFamilies } from "../../state/threads";
 import { useRightPanelStore } from "../../rightPanelStore";
 
 export function useTeamActivityData(environmentId: EnvironmentId, threadId: ThreadId, withRecall = false) {
-  const [teamView, setTeamView] = useState<TeamView>("Overview");
+  const [teamView, setTeamView] = useState<TeamView>(macDesktop ? "Live" : "Overview");
   const { goal: found, goals, runs, runsError } = useGoalOfChat(environmentId, threadId);
   // A plan that waits is a card in the chat, and a dropped plan never had a team.
   const goal = found && isUnstartedBotPlan(found) ? null : found;
@@ -139,7 +139,7 @@ export function TeamActivityProvider({ thread, desktop, children }: {
   },{
     phrases: macDesktop ? ["show team activity","open team activity","open team progress"] : [],
     run: () => {
-      activity.setTeamView("Activity");
+      activity.setTeamView("Live");
       useRightPanelStore.getState().open(activity.ref,"room");
       return (macDesktop?visibleGoalProgress(activity.goal,activity.rows)?.statusLine:undefined)??spokenWork(activity.rows);
     },
@@ -154,8 +154,7 @@ export function TeamActivityProvider({ thread, desktop, children }: {
   }]);
   const wide = useMediaQuery("(min-width: 1100px)");
   const automatic = useVoiceFeature("panel");
-  // The bot shows its work in the chat list and in the dock, so its panel opens only when the owner asks.
-  const hasLiveWork = automatic && !activity.goal?.managerAgentId.startsWith("bot:") && activity.rows.some(row => row.active || row.needsHelp || row.status === "Queued");
+  const hasLiveWork = automatic && activity.rows.some(row => row.active || row.needsHelp || row.status === "Queued");
   useEffect(() => {
     if (!desktop || !hasLiveWork || (macDesktop && !wide)) return;
     const store = useRightPanelStore.getState();

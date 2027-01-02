@@ -21,6 +21,7 @@ export const spokenSettings = {
 
 export const destinations = [
   ...ORBIT_PAGES.map((page) => ({ label: page.label, path: page.path })),
+  { label: "Git", path: "/git" },
   { label: "Pull requests", path: "/pull-requests" },
   // The pages had these names before. Keep the spoken names. Search does not list them.
   { label: "Source control", path: "/pull-requests", old: true },
@@ -190,7 +191,7 @@ export function currentVoiceAction(
         normalized,
       )
     )
-      return () => "Select a supported target in Activity or close Activity first.";
+      return () => "Select a supported target in Diagnostics or close Settings first.";
   }
   if (macDesktop && matches.length>1 && /^select plugin (request|restriction|job|process) /.test(normalized)) {
     matches=matches.filter(action=>action.prefix!=="select plugin");

@@ -26,7 +26,7 @@ import { referenceProps } from "~/components/chat/orbitReferences";
 import { Reply } from "../automations/ExecutionTimeline";
 import type { Project } from "../api";
 import { FileActivity } from "./FileActivity";
-import { WorkspaceDesk, type Desk } from "../../sky/WorkspaceDesk";
+import { PaneDivider, WorkspaceDesk, type Desk } from "../../sky/WorkspaceDesk";
 
 const Preview = lazy(() =>
   import("~/components/preview/PreviewPanel").then((m) => ({ default: m.PreviewPanel })),
@@ -500,7 +500,18 @@ export function WorkspaceStudio({
   const activity = <FileActivity {...{ project, environmentId, open }} />;
   const work = <SearchContext.Provider value={hit}>{editor}</SearchContext.Provider>;
   const side = pane && (
-    <div className="flex h-[64dvh] min-w-0 flex-col overflow-hidden border-l">
+    <div className="relative flex h-[64dvh] min-w-0 flex-col overflow-hidden border-l">
+      <PaneDivider
+        label="Editor width"
+        edge="start"
+        value={prefs.split}
+        min={25}
+        max={75}
+        minPx={260}
+        restPx={280}
+        initial={defaults.split}
+        onResize={(split) => set((p) => ({ ...p, split }))}
+      />
       {pane === "Compare" ? (
         <>
           <select
@@ -543,6 +554,19 @@ export function WorkspaceStudio({
       onPin={pin}
       isLayoutOpen={sizing}
       onLayout={() => resize(!sizing)}
+      listDivider={
+        <PaneDivider
+          label="Tree width"
+          edge="end"
+          value={prefs.side}
+          min={15}
+          max={42}
+          minPx={200}
+          maxPx={420}
+          initial={defaults.side}
+          onResize={(side) => set((p) => ({ ...p, side }))}
+        />
+      }
       search={finder}
       sizes={sizing && <div className="desk-sizes">{sizes}</div>}
       editor={work}

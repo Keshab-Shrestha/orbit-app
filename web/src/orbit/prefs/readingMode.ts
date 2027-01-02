@@ -1,4 +1,4 @@
-import { desktopAppearance } from "../../lib/macDefaults";
+import { macDesktop } from "../../lib/macDefaults";
 import { useSyncExternalStore } from "react";
 
 const key = "orbit.readingMode";
@@ -23,11 +23,11 @@ function subscribe(refresh: () => void) {
 
 export function useAmbient(hasPicture: boolean) {
   const saved = useSyncExternalStore(subscribe, readMode, () => null);
-  return desktopAppearance || (saved === null ? hasPicture : saved === "ambient");
+  return macDesktop || (saved === null ? hasPicture : saved === "ambient");
 }
 
 export function setAmbient(enabled: boolean) {
-  if (desktopAppearance) return;
+  if (macDesktop) return;
   window.localStorage.setItem(key, enabled ? "ambient" : "focus");
   window.dispatchEvent(new Event(changed));
 }

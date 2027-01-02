@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import type { TtsStatus } from "@orbit/contracts";
 import { TTS_MAX_SPEED, TTS_MIN_SPEED } from "@orbit/contracts";
 import type { PreparedConnection } from "@orbit/client-runtime/connection";
@@ -52,7 +53,7 @@ export function ReadAloudSettingsView(props: ReadAloudViewProps) {
     <SettingsSection id="voice-read-aloud" title="Read aloud">
       <SettingsRow
         title="Engine"
-        description="Kokoro runs on this Mac. Your text is never sent to a cloud voice service. Read aloud starts only when you press the button on a message."
+        description={`Kokoro runs on this ${computerName}. Your text is never sent to a cloud voice service. Read aloud starts only when you press the button on a message.`}
         control={<span className="text-sm text-muted-foreground">Kokoro</span>}
       />
       <SettingsRow

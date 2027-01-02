@@ -47,7 +47,7 @@
   --orbit-radius-sm: 6px;
   --orbit-radius-md: 8px;
   --orbit-radius-lg: var(--surface-radius);
-  --orbit-radius-xl: 16px;
+  --orbit-radius-xl: 14px;
 
   /* Ambient elevation + crisp rim highlights */
   --orbit-shadow-sm:
@@ -64,21 +64,29 @@
     0 2px 8px -2px rgb(0 0 0 / 0.06);
 
   /* Type scale (rem-based so Orbit pages respect Interface Font Size) */
-  --orbit-text-caption: var(--text-xs);
-  --orbit-text-body: var(--text-sm);
-  --orbit-text-reading: var(--text-sm);
-  --orbit-text-metric: 1.125rem;
-  --orbit-text-title: 1.5rem;
-  --orbit-text-display: 1.875rem;
+  /* One balanced scale everywhere: 12 caption, 13 UI, 14 body, 15 reading,
+     17 metric, 22 title, 28 display. Nothing jumps by page. */
+  --orbit-text-caption: 0.75rem;
+  --orbit-text-body: 0.875rem;
+  --orbit-text-reading: 0.9375rem;
+  --orbit-text-metric: 1.0625rem;
+  --orbit-text-title: 1.375rem;
+  --orbit-text-display: 1.75rem;
 
   --orbit-font-mono: var(--font-mono);
 
-  /* Fluid motion curves */
-  --orbit-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --orbit-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
-  --orbit-duration-fast: 150ms;
-  --orbit-duration-normal: 160ms;
-  --orbit-duration-slow: 360ms;
+  /* Fluid motion curves. One vocabulary for every surface: press, hover,
+     selection, page, list, pane, sheet. Springs settle, they do not bounce. */
+  --orbit-ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  --orbit-ease-spring: var(--motion-ease-spring, cubic-bezier(0.34, 1.18, 0.64, 1));
+  --orbit-ease-standard: var(--motion-ease-standard, cubic-bezier(0.25, 0.1, 0.25, 1));
+  --orbit-duration-press: var(--motion-press, 100ms);
+  --orbit-duration-fast: var(--motion-hover, 140ms);
+  --orbit-duration-normal: var(--motion-page, 200ms);
+  --orbit-duration-selection: var(--motion-selection, 220ms);
+  --orbit-duration-list: var(--motion-list, 220ms);
+  --orbit-duration-reorder: var(--motion-reorder, 260ms);
+  --orbit-duration-slow: var(--motion-sheet, 300ms);
 }
 
 /* Void status colours and specular dark-mode materiality */
@@ -137,7 +145,7 @@
 }
 
 @keyframes orbit-page-reveal {
-  from { opacity: .5; transform: translateY(4px); }
+  from { opacity: .72; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -161,12 +169,19 @@
 }
 
 .orbit-page-enter {
-  animation: orbit-page-reveal var(--motion-sidebar) var(--motion-ease-pane);
+  animation: orbit-page-reveal var(--orbit-duration-normal) var(--orbit-ease-out);
 }
 
+/* A short cascade for the first rows only. Later rows arrive with the page,
+   so a long list never makes the owner wait for its own content. */
 .orbit-stagger > * {
-  animation: orbit-rise-in var(--orbit-duration-normal) var(--orbit-ease-out) both;
+  animation: orbit-rise-in var(--orbit-duration-list) var(--orbit-ease-out) both;
 }
+.orbit-stagger > :nth-child(2) { animation-delay: 24ms; }
+.orbit-stagger > :nth-child(3) { animation-delay: 48ms; }
+.orbit-stagger > :nth-child(4) { animation-delay: 72ms; }
+.orbit-stagger > :nth-child(5) { animation-delay: 96ms; }
+.orbit-stagger > :nth-child(n + 6) { animation-delay: 120ms; }
 .orbit-shimmer {
   background: linear-gradient(
     100deg,
@@ -188,14 +203,14 @@
 }
 html[data-glass="on"] .orbit-glass-bar {
   background-color: var(--orbit-float-bg);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  backdrop-filter: blur(20px) saturate(1.35);
 }
 
 .orbit-header-glass {
   background-color: var(--orbit-header-bg);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -226,8 +241,8 @@ html[data-glass="on"] .orbit-glass-bar {
 .orbit-portion {
   display: grid;
   grid-template-columns: 1.35rem minmax(0, 1fr);
-  gap: .625rem;
-  padding: .75rem .25rem;
+  gap: calc(.625rem * var(--density-scale));
+  padding: calc(.75rem * var(--density-scale)) calc(.25rem * var(--density-scale));
   overflow-wrap: anywhere;
 }
 .orbit-portion + .orbit-portion { border-top: 1px solid var(--orbit-border-subtle); }
@@ -244,7 +259,7 @@ html[data-glass="on"] .orbit-glass-bar {
 .orbit-portion__owner, .orbit-portion__instructions { color: var(--orbit-fg-2); font-size: var(--orbit-text-caption); }
 .orbit-portion__instructions { margin-top: .25rem; }
 .orbit-portion__instructions summary { cursor: pointer; width: fit-content; }
-.orbit-portion__instructions p { white-space: pre-wrap; padding-block: .25rem; }
+.orbit-portion__instructions p { white-space: pre-wrap; padding-block: calc(.25rem * var(--density-scale)); }
 .orbit-portion__action, .orbit-portion__state { margin-top: .5rem; }
 .orbit-portion__action { min-width: 5rem; }
 @media (prefers-reduced-motion: no-preference) {
@@ -253,9 +268,10 @@ html[data-glass="on"] .orbit-glass-bar {
 }
 
 .orbit-page-title {
-  font-size: var(--text-sm);
-  line-height: 1.4;
-  font-weight: 500;
+  font-size: var(--text-page);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -.01em;
   overflow-wrap: anywhere;
 }
 
@@ -283,12 +299,12 @@ html[data-glass="on"] .orbit-glass-bar {
   --orbit-text-body: var(--text-sm);
 }
 :root[data-orbit-density="compact"] :is([aria-label="Team conversation"], [aria-label="Conversation history"]) {
-  padding: 0.625rem;
+  padding: calc(0.625rem * var(--density-scale));
   --tw-space-y-reverse: 0;
   & > li { margin-block-end: 0.5rem; }
 }
 :root[data-orbit-density="compact"] [data-testid="needs-you"] > li {
-  padding-block: 0.375rem;
+  padding-block: calc(0.375rem * var(--density-scale));
 }
 
 
@@ -296,7 +312,7 @@ html[data-glass="on"] .orbit-glass-bar {
 .orbit-file-editor > :is(pre, textarea) {
   margin: 0;
   border: 0;
-  padding: 12px;
+  padding: calc(12px * var(--density-scale));
   font: max(13px, var(--font-size-code, 1rem))/1.6 var(--font-mono);
   font-variant-ligatures: none;
   letter-spacing: normal;
@@ -328,7 +344,9 @@ html[data-glass="on"] .orbit-glass-bar {
   --orbit-text-reading: var(--text-reading);
   font-variant-numeric: tabular-nums;
 }
-[data-slot="route-title"] h1 {line-height:1.375;letter-spacing:-.02em}
+[data-slot="route-title"] h1 { line-height: 1.25; }
+/* The title belongs to the page. No line cuts it off from the content. */
+[data-slot="workspace-header"]:has([data-slot="route-bar"]) { border: 0 !important; box-shadow: none !important; padding-block: calc(6px * var(--density-scale)) 0 !important; }
 [data-orbit-page] h2 {font-size:var(--text-reading);font-weight:600}
 [data-orbit-page] [data-slot="orbit-card"] {
   border-radius: var(--orbit-radius-lg);
@@ -344,7 +362,7 @@ html[data-glass="on"] .orbit-glass-bar {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-[data-orbit-page] .orbit-page-enter {gap:1.5rem}
+[data-orbit-page] .orbit-page-enter {gap:calc(1.5rem * var(--density-scale))}
 [data-phone-shell] [data-orbit-page] {--orbit-text-body:max(15px,1rem);--orbit-text-caption:var(--text-sm)}
 [data-phone-shell] :is(input,textarea,select) {font-size:max(16px,1rem)}
 .orbit-reply-host:not(:empty) + .orbit-main-composer {display:none}
@@ -376,18 +394,22 @@ html.dark[data-theme-id="orbit-void"] {
   --orbit-success: #8ed4b8;
   --orbit-danger: #fc998f;
 }
+html.dark[data-theme-id="umber"] {
+  --orbit-live: #8abdf3;
+  --orbit-warn: #f4ca94;
+}
 [aria-label="Work sections"][role="group"] {
   border: none;
   background: transparent;
   padding: 0;
   border-radius: 0;
-  gap: 16px;
+  gap: calc(16px * var(--density-scale));
   box-shadow: none;
 }
 [aria-label="Work sections"] button[aria-pressed] {
   border: 0;
   border-radius: 0;
-  padding: 6px 2px 9px;
+  padding: calc(6px * var(--density-scale)) 2px calc(9px * var(--density-scale));
   background: transparent;
   box-shadow: none;
 }
@@ -400,9 +422,9 @@ html.dark[data-theme-id="orbit-void"] {
   left: 0;
   z-index: -1;
   pointer-events: none;
-  border-radius: 8px;
-  background: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: 7px;
+  background: var(--segment-on);
+  box-shadow: var(--segment-shadow);
 }
 [aria-label="Work sections"] > .orbit-filter-selection {
   background: transparent;
@@ -433,14 +455,14 @@ html.dark[data-theme-id="orbit-void"] {
   margin-left: 0;
 }
 [data-board-lanes][data-view="goals"] [data-slot="goal-card"] {
-  padding: 16px 18px;
-  gap: 10px;
+  padding: calc(16px * var(--density-scale)) calc(18px * var(--density-scale));
+  gap: calc(10px * var(--density-scale));
   border-radius: var(--surface-radius);
   background: color-mix(in srgb, var(--card) 92%, transparent);
   border: 1px solid var(--orbit-border-subtle);
   box-shadow: inset 0 1px var(--orb-shine);
 }
-[data-slot="goal-card"] ul > li { gap: 6px 18px; }
+[data-slot="goal-card"] ul > li { gap: calc(6px * var(--density-scale)) calc(18px * var(--density-scale)); }
 [data-slot="goal-card"] ul > li > button { flex: 1 1 18rem; }
 [data-slot="goal-card"] ul > li > div { font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) {
@@ -463,7 +485,7 @@ html.dark[data-theme-id="orbit-void"] {
 }
 .memory-world .orbit-memory-orb-stage > .absolute.top-3 { top: 4.25rem; }
 .memory-world .orbit-memory-orb-stage > .absolute.top-12 { top: 7rem; }
-.memory-bar, .memory-drawer, .memory-world [aria-label="Memory details"] {
+.memory-drawer, .memory-world [aria-label="Memory details"] {
   position: absolute;
   border: 1px solid var(--orbit-border);
   background: color-mix(in srgb, var(--orbit-float-bg) 90%, transparent);
@@ -494,7 +516,7 @@ html.dark[data-theme-id="orbit-void"] {
   bottom: 12px;
   left: 12px;
   width: 15rem;
-  padding: 6px;
+  padding: calc(6px * var(--density-scale));
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--orbit-border);
@@ -503,35 +525,22 @@ html.dark[data-theme-id="orbit-void"] {
   color: var(--orbit-fg-2);
   font-size: var(--orbit-text-caption);
 }
-/* The path is level with the first tool, and leaves the tools or the note panel clear. */
-.memory-world .memory-path { top: 12px; left: 12px; height: 34px; max-width: calc(100% - 12.5rem); }
-.memory-world .memory-explorer[data-note] .memory-path { max-width: calc(100% - 26rem - 88px); }
+/* The path leaves the note panel clear. */
+.memory-world .memory-path { top: 12px; left: 12px; height: 34px; max-width: calc(100% - 24px); }
+.memory-world .memory-explorer[data-note] .memory-path { max-width: calc(100% - 26rem - 36px); }
 .memory-world .memory-folders { top: 54px; }
 /* Over the map, the list is solid, so the names behind it do not show. */
 .memory-explorer[data-list="over"] .memory-folders { background: var(--background); box-shadow: var(--orbit-shadow-float); }
 .memory-world .memory-explorer { background: var(--background); }
 @container (min-width: 700px) {
   .memory-explorer[data-list="beside"] { padding-left: calc(15rem + 12px); }
-  .memory-world .memory-explorer[data-note] { padding-right: calc(26rem + 64px); }
+  .memory-world .memory-explorer[data-note] { padding-right: calc(26rem + 24px); }
 }
-.memory-bar {
-  z-index: 4;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  padding: 4px;
-  max-height: calc(100% - 5rem);
-  overflow-y: auto;
-  scrollbar-width: none;
-  border-radius: 13px;
-}
+/* The tools are part of the page title row. */
+.memory-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .memory-bar > button {
   flex-shrink: 0;
-  justify-content: flex-start;
-  padding-inline: 9px;
+  padding-inline: calc(9px * var(--density-scale));
   background: transparent;
   border-color: transparent;
   border-radius: 9px;
@@ -551,25 +560,25 @@ html.dark[data-theme-id="orbit-void"] {
   z-index: 3;
   top: 12px;
   max-height: calc(100% - 5rem);
-  width: min(26rem, calc(100% - 76px));
-  padding: 14px;
+  width: min(26rem, calc(100% - 24px));
+  padding: calc(14px * var(--density-scale));
   overflow: auto;
   overscroll-behavior: contain;
 }
-.memory-drawer, .memory-world [aria-label="Memory details"] { right: 64px; }
+.memory-drawer, .memory-world [aria-label="Memory details"] { right: 12px; }
 .memory-drawer > details { padding: 0; border: none; }
 .memory-browser {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: calc(10px * var(--density-scale));
   --shortcut-accent: var(--mac-accent, var(--primary));
 }
 .memory-query {
   display: flex;
   align-items: center;
   flex: none;
-  gap: 6px;
-  padding: 2px 8px 2px 11px;
+  gap: calc(6px * var(--density-scale));
+  padding: 2px calc(8px * var(--density-scale)) 2px calc(11px * var(--density-scale));
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--orbit-inset-bg);
@@ -589,12 +598,12 @@ html.dark[data-theme-id="orbit-void"] {
   box-shadow: none;
 }
 .memory-query [data-slot="input-control"]::before { content: none; }
-.memory-query input[type="search"] { padding-inline: 0; font-size: 13px; }
+.memory-query input[type="search"] { padding-inline: 0; font-size: var(--text-ui); }
 .memory-browser .memory-kinds button {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   height: 26px;
-  padding-inline: 6px;
-  gap: 4px;
+  padding-inline: calc(6px * var(--density-scale));
+  gap: calc(4px * var(--density-scale));
   border-color: transparent;
   border-radius: 7px;
 }
@@ -609,40 +618,37 @@ html.dark[data-theme-id="orbit-void"] {
 }
 .memory-browser .orbit-memory-item {
   border-radius: 8px;
-  padding-inline-end: 4px;
+  padding-inline-end: calc(4px * var(--density-scale));
 }
 .memory-browser .orbit-memory-item:has([aria-selected="true"]),
 .memory-browser .orbit-memory-item:is(:hover,:focus-within) {
   background: var(--orbit-inset-bg-hover);
 }
-.memory-browser .orbit-rail-row { font-size: 12.5px; background: transparent; }
+.memory-browser .orbit-rail-row { font-size: var(--text-xs); background: transparent; }
 .memory-browser .orbit-memory-results .orbit-rail-row > span { display: block; white-space: nowrap; }
-.memory-browser .orbit-rail-heading { font-size: 11px; font-weight: 550; }
+.memory-browser .orbit-rail-heading { font-size: var(--text-xs); font-weight: 550; }
 .memory-answer-tools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: calc(8px * var(--density-scale));
   border-top: 1px solid var(--border);
-  padding-top: 10px;
+  padding-top: calc(10px * var(--density-scale));
 }
 .memory-search select { max-width: 100%; }
 .memory-answer-tools select { flex: 1; min-width: min(9rem,100%); text-overflow: ellipsis; }
 .memory-answer-tools select:first-child { flex-basis: 100%; }
-.memory-retrieval { padding-top: 8px; border-top: 1px solid var(--border); }
+.memory-retrieval { padding-top: calc(8px * var(--density-scale)); border-top: 1px solid var(--border); }
 [data-orbit-page="memory"] .app-content-surface:has(.memory-world) { container-type: inline-size; }
 @container (max-width: 820px) {
-  .orbit-memory-hint { bottom: 4rem; }
+  .orbit-memory-hint { display: none; }
 }
-/* With an open note or tool panel, the tools show only their icons, so the panel has its full width. */
-.memory-bar[data-compact] > button > span { display: none; }
-.memory-bar[data-compact] > button { width: 34px; padding: 0; justify-content: center; }
 @container (max-width: 880px) {
   .memory-bar > button > span { display: none; }
   .memory-bar > button { width: 34px; padding: 0; justify-content: center; }
 }
 @container (max-width: 480px) {
-  .memory-browser .memory-kinds button { padding-inline: 4px; }
+  .memory-browser .memory-kinds button { padding-inline: calc(4px * var(--density-scale)); }
 }
 .memory-drawer[data-memory-panel="facts"],
 .memory-drawer[data-memory-panel="sources"] {
@@ -650,14 +656,14 @@ html.dark[data-theme-id="orbit-void"] {
 }
 .memory-drawer > details[open]:not([hidden]) {
   display: grid;
-  gap: 14px;
+  gap: calc(14px * var(--density-scale));
 }
 .memory-drawer > details[open]::details-content {
   display: grid;
-  gap: 14px;
+  gap: calc(14px * var(--density-scale));
 }
 .memory-drawer[data-memory-panel="filters"] input[type="date"] {
-  padding: 7px;
+  padding: calc(7px * var(--density-scale));
   border: 1px solid var(--orbit-border);
   border-radius: 8px;
   background: var(--orbit-card-bg);
@@ -671,7 +677,7 @@ html.dark[data-theme-id="orbit-void"] {
   gap: 2px;
   margin-inline-start: auto;
 }
-.orbit-memory-actions .bt-action { padding: 4px; border-color: transparent; background: transparent; }
+.orbit-memory-actions .bt-action { padding: calc(4px * var(--density-scale)); border-color: transparent; background: transparent; }
 @media (hover: hover) and (pointer: fine) {
   .orbit-memory-record:not(:hover, :focus-within) .orbit-memory-actions { opacity: .55; }
 }
@@ -686,4 +692,100 @@ html.dark[data-theme-id="orbit-void"] {
   bottom: min(anchor(--orbit-composer top, 1rem) + 0.5rem, 100% - 5rem);
   left: anchor(--orbit-composer left, 0px);
   right: anchor(--orbit-composer right, 0px);
+}
+
+/* Apple-style surface pass (2027-01-01): Home, Inbox, Work, Crew, Automations,
+   Library, Memory and Workspace share the same quiet feedback. Cards change
+   fill and edge on hover; they do not lift, tilt or move their neighbours. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="goal-card"],
+  [data-slot="task-card"],
+  [data-slot="orbit-card"],
+  .memory-folders,
+  .memory-bar > button {
+    transition:
+      background-color var(--orbit-duration-fast) var(--orbit-ease-standard),
+      border-color var(--orbit-duration-fast) var(--orbit-ease-standard),
+      box-shadow var(--orbit-duration-fast) var(--orbit-ease-standard),
+      color var(--orbit-duration-fast) var(--orbit-ease-standard);
+  }
+  .memory-drawer,
+  [data-orbit-page="memory"] .memory-world [aria-label="Memory details"] {
+    animation: orbit-rise-in var(--motion-popover, 200ms) var(--orbit-ease-spring) both;
+  }
+}
+[data-slot="goal-card"]:hover,
+[data-slot="task-card"]:hover {
+  border-color: var(--orbit-border-hover);
+}
+/* Approvals and portions: the decision is the strongest thing on the row. */
+.orbit-portion {
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-portion {
+    transition: background-color var(--orbit-duration-fast) var(--orbit-ease-standard);
+  }
+}
+.orbit-portion:hover {
+  background: var(--orbit-inset-bg);
+}
+.orbit-portion__instructions summary {
+  color: var(--orbit-fg-2);
+  font-weight: 550;
+}
+.orbit-portion__instructions summary:hover {
+  color: var(--orbit-fg);
+}
+
+/* Remaining surfaces (2027-01-01): Automations, Library, Memory, Workspace,
+   Projects and Artifacts. Same rule everywhere: content opaque, floating
+   controls glass, hover changes fill/edge only, press settles at 97%. */
+:is(
+  [data-orbit-page="automations"],
+  [data-orbit-page="library"],
+  [data-orbit-page="memory"],
+  [data-orbit-page="workspace"],
+  [data-orbit-page="projects"],
+  [data-orbit-page="apps"]
+) :is([data-slot="orbit-card"], [data-slot="task-card"]) {
+  border-radius: var(--orbit-radius-lg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    [data-orbit-page="automations"],
+    [data-orbit-page="library"],
+    [data-orbit-page="projects"],
+    [data-orbit-page="apps"]
+  ) :is(button, a[href]) {
+    transition:
+      scale var(--orbit-duration-press) var(--orbit-ease-out),
+      background-color var(--orbit-duration-fast) var(--orbit-ease-standard),
+      border-color var(--orbit-duration-fast) var(--orbit-ease-standard),
+      color var(--orbit-duration-fast) var(--orbit-ease-standard),
+      box-shadow var(--orbit-duration-fast) var(--orbit-ease-standard);
+  }
+  :is(
+    [data-orbit-page="automations"],
+    [data-orbit-page="library"],
+    [data-orbit-page="projects"],
+    [data-orbit-page="apps"]
+  ) :is(button, a[href]):active:not(:disabled) {
+    scale: 0.98;
+  }
+}
+/* Memory: tools float, notes stay readable, selection is one clear edge. */
+.memory-folders {
+  border-radius: 14px;
+  box-shadow: var(--orbit-shadow-card);
+}
+.memory-query {
+  border-radius: 10px;
+}
+/* Workspace: file/editor surfaces stay opaque; only drawers float. */
+[data-orbit-page="workspace"] :is([data-slot="project-files"], .orbit-file-editor) {
+  border-radius: var(--orbit-radius-lg);
+}
+[data-orbit-page="workspace"] .orbit-file-editor {
+  overflow: clip;
 }

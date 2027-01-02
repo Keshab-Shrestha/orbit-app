@@ -248,7 +248,8 @@ export function forecast(
     if (dated) details.push("Deadline at risk while blocked.");
   } else if (active.length) {
     const size = Math.min(...rows.map((r) => r.times.length));
-    const slots = Math.max(1, Math.min(64, capacity));
+    // More slots than open parts change nothing.
+    const slots = Math.max(1, Math.min(64, active.length, capacity));
     if (size < 3)
       details.push(
         "Timing needs at least three comparable completed runs per remaining assignment. Active runs use samples longer than elapsed time.",

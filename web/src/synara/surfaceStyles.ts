@@ -4,7 +4,7 @@
 export const COMPOSER_SURFACE_SHADOW_CLASS_NAME =
   "shadow-[0_4px_18px_-6px_color-mix(in_srgb,var(--foreground)_7%,transparent)] dark:shadow-[0_6px_24px_-10px_rgba(0,0,0,0.30)]";
 
-/** One box: 12px radius, a hairline and a flat fill. Elevation belongs to floating layers only. */
+/** One box: 10px radius, a hairline and a flat fill. Elevation belongs to floating layers only. */
 export const RAISED_CARD_CLASS_NAME = "rounded-(--surface-radius) border border-(--surface-border) bg-card";
 
 export const KANBAN_CARD_CLASS_NAME =

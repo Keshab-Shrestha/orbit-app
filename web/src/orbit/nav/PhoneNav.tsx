@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, Ellipsis, House, MessagesSquare, Settings } from "lucide-react";
+import { Ellipsis, House, Inbox, MessagesSquare, Settings } from "lucide-react";
 import { Sheet, SheetPopup, SheetTitle } from "../../components/ui/sheet";
 import type { MoreEntry } from "./MoreMenu";
 import "./phone.css";
@@ -22,7 +22,8 @@ export function PhoneNav({
   onSettings: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const other = entries.filter(({ id }) => id !== "dashboard" && id !== "fleet").toSorted((a,b)=>Number(b.pinned)-Number(a.pinned));
+  const other = entries.filter(({ id }) => id !== "dashboard" && id !== "inbox").toSorted((a,b)=>Number(b.pinned)-Number(a.pinned));
+  const waiting = entries.some((entry) => entry.id === "inbox" && entry.badge);
   const current = (id: string) => entries.some((entry) => entry.id === id && entry.active);
   return (
     <nav aria-label="Orbit" className="phone-dock">
@@ -37,11 +38,14 @@ export function PhoneNav({
       {/* VoiceLoopHost owns the center control across route changes. */}
       <button
         style={{ gridColumn: 4 }}
-        aria-current={current("fleet") ? "page" : undefined}
-        onClick={() => onOpen("fleet")}
+        aria-current={current("inbox") ? "page" : undefined}
+        onClick={() => onOpen("inbox")}
       >
-        <Activity aria-hidden />
-        Activity
+        <Inbox aria-hidden />
+        Inbox
+        {waiting && (
+          <span className="absolute top-2 right-1/4 size-2 rounded-full bg-primary" aria-label="Pending items" />
+        )}
       </button>
       <button
         aria-expanded={open}

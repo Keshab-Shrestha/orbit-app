@@ -264,7 +264,7 @@ export const ChatHeader = memo(function ChatHeader({
       ref={breadcrumbContainerRef}
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10 xl:pr-28" : "pr-18 xl:pr-40",
+        "pr-2",
       )}
       onContextMenu={handleHeaderContextMenu}
     >

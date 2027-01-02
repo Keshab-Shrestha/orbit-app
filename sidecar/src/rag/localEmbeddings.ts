@@ -7,7 +7,9 @@ import { requireOperateScope } from "../http.ts";
 
 const body = Schema.Struct({ background:Schema.optional(Schema.Boolean), texts: Schema.Array(Schema.String) });
 const model = "nomic-embed-text:latest";
-// Only hashes and vectors survive a request, for the lifetime of this desktop process.
+// Loading the model takes longer than embedding a question, so it stays loaded between messages.
+const keepLoaded = "30m";
+// Recent texts of any kind, for the lifetime of this desktop process. Saved note vectors are in memoryVectors.ts.
 const cache = new Map<string, number[]>();
 
 export const embed = Effect.fn("rag.localLinks")(function* (texts: readonly string[], queryFirst = false) {
@@ -22,7 +24,7 @@ export const embed = Effect.fn("rag.localLinks")(function* (texts: readonly stri
   if (missing.length) {
     const client = yield* HttpClient.HttpClient;
     const request = HttpClientRequest.post("http://127.0.0.1:11434/api/embed").pipe(
-      HttpClientRequest.bodyJsonUnsafe({model, input: missing.map(({text}) => text)}),
+      HttpClientRequest.bodyJsonUnsafe({model, keep_alive: keepLoaded, input: missing.map(({text}) => text)}),
     );
     const response = yield* client.execute(request).pipe(Effect.provideService(FetchHttpClient.RequestInit, {redirect:"error"}));
     if (response.status !== 200) return yield* Effect.fail(({ _tag: "LocalEmbeddingUnavailable" } as const));

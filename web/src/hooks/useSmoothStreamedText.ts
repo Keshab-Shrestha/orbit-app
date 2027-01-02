@@ -1,7 +1,7 @@
 // Reveals streamed assistant text evenly, driven by requestAnimationFrame.
 // The pure reveal rules live in `lib/smoothStreamedText.ts`.
-// Rules: the full text is returned at once when the stream is not live or when the
-// user prefers reduced motion; text present on mount is not animated; the loop sleeps
+// Rules: the full text is returned at once when the text never streamed or when the
+// user prefers reduced motion; text that is left when the stream ends is still revealed; text present on mount is not animated; the loop sleeps
 // when all arrived text is shown; no layout read; the frame is cancelled on unmount.
 
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +11,10 @@ import { useMediaQuery } from "./useMediaQuery";
 export function useSmoothStreamedText(text: string, isStreaming: boolean): string {
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const canFrame = typeof requestAnimationFrame === "function";
-  const animate = isStreaming && !reduceMotion && canFrame;
+  // Stays true after the stream ends, until the rest of the text is shown.
+  const [isLive, setIsLive] = useState(isStreaming);
+  if (isStreaming && !isLive) setIsLive(true);
+  const animate = isLive && !reduceMotion && canFrame;
 
   const [count, setCount] = useState(text.length);
   const textRef = useRef(text);
@@ -19,7 +22,10 @@ export function useSmoothStreamedText(text: string, isStreaming: boolean): strin
   const emittedRef = useRef(text.length);
   const frameRef = useRef<number | null>(null);
 
+  const isStreamingRef = useRef(isStreaming);
+
   useEffect(() => {
+    isStreamingRef.current = isStreaming;
     const previous = textRef.current;
     const appendOnly = text.length >= previous.length && text.startsWith(previous);
     textRef.current = text;
@@ -36,6 +42,7 @@ export function useSmoothStreamedText(text: string, isStreaming: boolean): strin
     };
     if (!animate || !appendOnly) {
       reset();
+      if (!isStreaming) setIsLive(false);
       return;
     }
 
@@ -47,12 +54,14 @@ export function useSmoothStreamedText(text: string, isStreaming: boolean): strin
         setCount(step.emitCount);
       }
       if (!step.done) frameRef.current = requestAnimationFrame(tick);
+      else if (!isStreamingRef.current) setIsLive(false);
     };
     if (frameRef.current === null && text.length > stateRef.current.shown) {
       frameRef.current = requestAnimationFrame(tick);
     }
+    if (frameRef.current === null && !isStreaming) setIsLive(false);
     // A new delta only wakes the loop; a running loop keeps its own cancel on unmount.
-  }, [animate, text]);
+  }, [animate, isStreaming, text]);
 
   useEffect(
     () => () => {

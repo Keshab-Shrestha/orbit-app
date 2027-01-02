@@ -20,3 +20,9 @@ Activity patterns and animation in TraceSignal, plus adaptations of Better T3 ch
 are based on paolo-auletta/better-t3, revision f61ef8c28f10500794f7a9d5cf549906023e4df8
 (https://github.com/paolo-auletta/better-t3). Copyright (c) 2026 T3 Tools Inc.
 The MIT notice and permission are included in LICENSE.
+
+The sub-chat tree in the chat list and other parts of the chat layout are adapted from
+jeremy-prt/j3-code (https://github.com/jeremy-prt/j3-code), revision a50427060a, a fork of
+T3 Code. Copyright (c) 2026 T3 Tools Inc. The MIT notice and permission are in LICENSE.
+The dark colors of the "Umber" theme and the times and curve of the list motion are also from
+J3 Code.

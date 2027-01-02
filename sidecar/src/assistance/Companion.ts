@@ -10,7 +10,8 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { authenticateRawRouteWithScope } from "../http.ts";
-import { home, macResources, macSnapshot, workspaceHold } from "../background/MacResources.ts";
+import { home, macSnapshot, workspaceHold } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { workspaceStamp } from "../goals/WorkspaceContinuity.ts";
 import { controlOperation } from "../workflows/OperationRoute.ts";
 import {
@@ -70,7 +71,7 @@ export const companionRoute = HttpRouter.add(
   Effect.andThen(
     authenticateRawRouteWithScope(AuthOrchestrationOperateScope, true),
     Effect.gen(function* () {
-      if (!macResources) return HttpServerResponse.empty({ status: 404 });
+      if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
       const q = yield* HttpServerRequest.schemaBodyJson(input);
       const db = yield* SqlClient.SqlClient;
       const now = yield* Clock.currentTimeMillis;

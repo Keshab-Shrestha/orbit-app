@@ -73,7 +73,7 @@ export function UsageModelDialog({
         if (!open) onClose();
       }}
     >
-      <DialogPopup className="max-w-3xl">
+      <DialogPopup className="max-w-4xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <ProviderInstanceIcon

@@ -4,7 +4,17 @@ import type { OrchestrationV2RunStatus } from "@orbit/contracts";
 // It reads items that already exist in the chats of the goal. It stores nothing.
 
 /** The part of a projected turn item that this file reads. Other item kinds are ignored. */
+/** How far an agent is in its own list of steps. */
+export interface RoomSteps {
+  readonly done: number;
+  readonly total: number;
+  /** The step it does now. */
+  readonly now: string | undefined;
+}
+
 export interface RoomItem {
+  /** Set on a `todo_list` item. */
+  readonly steps?: RoomSteps;
   readonly id: string;
   readonly type: string;
   readonly messageId?: string;

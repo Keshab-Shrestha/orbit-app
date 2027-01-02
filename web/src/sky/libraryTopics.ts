@@ -7,7 +7,7 @@ const TOPICS: ReadonlyArray<readonly [string, RegExp]> = [
   ["Code and projects", /code|\bgit\b|repo|error|architecture|config|hook|ecc|docs|graph|develop|rules|legacy|windows|deploy/],
   ["Planning and writing", /plan|product|growth|writ|research|market|note|decision/],
 ];
-const REST = "More";
+const REST = "Other skills";
 
 const topicOf = (name: string, description: string) => {
   const match = (text: string) => TOPICS.find(([, words]) => words.test(text.toLowerCase()))?.[0];

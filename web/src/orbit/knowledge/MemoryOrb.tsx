@@ -5,7 +5,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { dotAt, drawWeb, NAMES_ZOOM, type WebSpots } from "./drawWeb";
 import { MapControls, type NameMode } from "./MapControls";
 import { DEFAULT_SPACING, type Spacing } from "./mapForces";
-import { drawMemoryMoons, drawMemoryTracks } from "./memoryRings";
+import { drawMemoryTracks } from "./memoryRings";
 import { windowShape, type MemoryWebProps } from "./MemoryWeb";
 import { createPlanet, orbitViewMatrix, perspectiveMatrix } from "./orbPlanet";
 import { originalOrbShader } from "./orbShader";
@@ -33,7 +33,7 @@ const DISTANCE = 6;
 /** The radius of the ball with the notes. The rings and the glow use a shell with the radius 2. */
 const BALL = 1.95;
 const SHELL = 2;
-const PLANET_INK = 0.13;
+const PLANET_INK = 1;
 /** Nearer than this, the planet fills the window. It then fades, so that it does not colour the page. */
 const FULL_PLANET = 1.35;
 const POLE = Math.PI / 2 - 0.0001;
@@ -43,8 +43,10 @@ const CAMERA_EASE = 0.11;
 const FOLLOW = 0.3;
 /** The part of the window that an open folder fills. */
 const FOLDER_FILL = 0.42;
-/** Milliseconds between two views of the slow motion. */
-const PACE = { normal: 1000 / 32, covered: 125, slow: 250 };
+/** Milliseconds between two views of the slow motion. Steady rates only:
+ * 30fps ambient, 15 covered, 20 on a busy GPU. The old 125/250ms steps
+ * (8/4fps) read as stutter, not calm. */
+const PACE = { normal: 1000 / 30, covered: 1000 / 15, slow: 1000 / 20 };
 /** A frame that takes longer than this shows that the GPU is busy. */
 const SLOW_FRAME = 110;
 
@@ -63,7 +65,7 @@ const fitCanvas = (canvas: HTMLCanvasElement, width: number, height: number) => 
 
 /**
  * The same web as the 2D map, on a planet: every note from the start, around the named star of its folder.
- * The web draws only when it changes. The planet and its moons move slowly behind it.
+ * The web draws only when it changes. The planet moves slowly behind it.
  */
 export function MemoryOrb({
   model, tree, courses, filtered, hiddenKinds, selectedId, onSelect, openId, onOpen, ragHits, grouped, onGrouped, panelOpen, onUnavailable,
@@ -252,8 +254,9 @@ export function MemoryOrb({
         if (hasRings) layer.translate(width / 2, height / 2);
         return { ctx: layer, view, radius, dark, inspecting };
       };
-      const sky = start(moons, 1.5);
-      if (hasRings) drawMemoryMoons(sky, seconds);
+      // No moons/dust layer: decoration outside the orb that carried no
+      // information and made the ambient frame rate obvious. Clear once.
+      start(moons, 1.5);
       if (!changed) return;
       const tracks = start(ink, 2);
       if (hasRings) {

@@ -4,7 +4,8 @@ import { execFile } from "node:child_process";
 import { constants } from "node:fs";
 import { lstat, open, opendir, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { gitPath } from "../desktopHost.ts";
 import { workspaceHold } from "../background/MacResources.ts";
 
 export async function projectInstructions(root: string) {
@@ -89,7 +90,7 @@ const maxFiles = 6000;
 function tracked(root: string) {
   return new Promise<string[] | null>((done) =>
     execFile(
-      "/usr/bin/git",
+      gitPath(),
       [
         "-c",
         "core.fsmonitor=false",
@@ -105,6 +106,7 @@ function tracked(root: string) {
       ],
       {
         cwd: root,
+        windowsHide: true,
         timeout: 4000,
         maxBuffer: 2 * 1024 * 1024,
         encoding: "utf8",
@@ -126,10 +128,11 @@ async function scan(
   if (hold) return unavailable(hold);
   const root = await realpath(folder);
   if (
-    !folder.startsWith("/") ||
+    !isAbsolute(folder) ||
     root === homedir() ||
-    root === "/" ||
+    dirname(root) === root ||
     root === "/Users" ||
+    root === "/home" ||
     root === "/Volumes" ||
     /^\/Volumes\/[^/]+$/.test(root)
   )

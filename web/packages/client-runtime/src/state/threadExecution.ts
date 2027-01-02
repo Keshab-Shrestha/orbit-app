@@ -109,11 +109,18 @@ function latestMatchingRun(
 function providerStartingLabel(
   projection: ThreadStructure,
   run: OrchestrationV2ThreadProjection["runs"][number],
-): string {
-  const driver = projection.providerSessions.findLast(
-    (session) => session.providerInstanceId === run.providerInstanceId,
-  )?.driver;
-  const name = driver === undefined ? undefined : PROVIDER_DISPLAY_NAMES[driver];
+): string | undefined {
+  const session = projection.providerSessions.findLast(
+    (candidate) => candidate.providerInstanceId === run.providerInstanceId,
+  );
+  // A session stays open between replies. Only a session that this run opens has to start.
+  if (
+    session !== undefined &&
+    (session.status === "ready" || session.status === "running") &&
+    DateTime.isLessThan(session.createdAt, run.requestedAt)
+  )
+    return undefined;
+  const name = session === undefined ? undefined : PROVIDER_DISPLAY_NAMES[session.driver];
   return name === undefined ? "Starting" : `Starting ${name}`;
 }
 
@@ -121,6 +128,9 @@ function summarizeThreadRun(
   projection: ThreadStructure,
   run: OrchestrationV2ThreadProjection["runs"][number],
 ): ThreadRunSummary {
+  const startingLabel = PROVIDER_STARTING_RUN_STATUSES.has(run.status)
+    ? providerStartingLabel(projection, run)
+    : undefined;
   const turnStatus = ACTIVITY_RUN_STATUSES.has(run.status)
     ? latestProviderTurnForAttempt(projection.providerTurns, run.activeAttemptId)?.status
     : undefined;
@@ -137,9 +147,9 @@ function summarizeThreadRun(
     // A run counts as running before its provider opens; until a turn appears,
     // the provider can still be launching for minutes.
     ...(turnStatus === undefined
-      ? PROVIDER_STARTING_RUN_STATUSES.has(run.status)
-        ? { providerStartingLabel: providerStartingLabel(projection, run) }
-        : {}
+      ? startingLabel === undefined
+        ? {}
+        : { providerStartingLabel: startingLabel }
       : turnStatus === "pending" || turnStatus === "running"
         ? {}
         : { turnEnded: true }),

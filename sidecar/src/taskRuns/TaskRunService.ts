@@ -58,8 +58,8 @@ import { ProjectService } from "../project/ProjectService.ts";
 
 /** A thread status that means the agent still works or waits for the owner. `idle` and the settled statuses are not active. */
 export const ACTIVE_STATUSES: ReadonlySet<string> = new Set(["preparing", "queued", "starting", "running", "waiting"]);
-/** Maximum concurrent active task runs before refusing additional starts. */
-export const MAX_ACTIVE_TASK_RUNS = 8;
+/** The owner wants no limit on the workers of a project. Only real pressure on the Mac (`capacityHold`) holds a new start back. */
+const NO_LIMIT = Infinity;
 
 interface TaskRunRow {
   readonly id: string;
@@ -140,7 +140,7 @@ export class TaskRunService extends Context.Service<
   {
     readonly evaluation?: (project:string)=>ReturnType<typeof projectOutcomes>;
     readonly recordRouting?: (task:string,agent:string,reason:string)=>Effect.Effect<void>;
-    readonly capacity?: Effect.Effect<{ used:number; pending:number; limit:number; waiting:number; fleet?:FleetStatus; local?:number; coordinators?:Coordinator[] },TaskRunError>;
+    readonly capacity?: Effect.Effect<{ used:number; pending:number; waiting:number; fleet?:FleetStatus; local?:number; coordinators?:Coordinator[] },TaskRunError>;
     readonly admitDelegation?: <A>(
       request: { key: string; binding: string; parent: ThreadId; environment: string; remote: boolean; mayHaveStarted?: () => boolean },
       launch: Effect.Effect<A, OrchestratorMcpFailure>,
@@ -427,7 +427,7 @@ export const layer = Layer.effect(
         }
       }
       used += activeThreads.size + starting.size;
-      return {used, pending, limit:MAX_ACTIVE_TASK_RUNS, waiting, runs, starting};
+      return {used, pending, waiting, runs, starting};
     }).pipe(Effect.mapError(cause => new TaskRunError({reason:"failed",message:"Unable to read team capacity.",cause})));
     // Heartbeats reconcile the owner's count under the same lock as admission.
     // They never release capacity for other coordinators, even if those go quiet.
@@ -438,14 +438,14 @@ export const layer = Layer.effect(
       ));
       yield* forkParked(report.pipe(Effect.andThen(Effect.sleep("5 seconds")),Effect.forever));
     }
-    const capacity = occupancy.pipe(Effect.map(({used,pending,limit,waiting}) =>
-      fleet ? {used:fleetUsed,local:used,coordinators,pending,limit,waiting,fleet:fleetStatus} : {used,pending,limit,waiting}));
+    const capacity = occupancy.pipe(Effect.map(({used,pending,waiting}) =>
+      fleet ? {used:fleetUsed,local:used,coordinators,pending,waiting,fleet:fleetStatus} : {used,pending,waiting}));
 
     const withConsultation: NonNullable<TaskRunService["Service"]["withConsultation"]> = (id,agent,work) => {
       const key="consultation:"+id;
       const reserve=capLocks.withLock("caps",Effect.gen(function*(){
         const {used,runs,starting}=yield* occupancy;
-        if(used>=MAX_ACTIVE_TASK_RUNS || capacityHold(key,used,MAX_ACTIVE_TASK_RUNS,true) ||
+        if(capacityHold(key,used,NO_LIMIT,true) ||
           starting.has(key) || runs.some(r=>r.agent_id===agent) || [...starting.values()].includes(agent))return false;
         if(fleet && (yield* synchronize(used,{id:hashTelemetryId(key),binding:hashTelemetryId(fleetBinding([key,agent]))}))!=="granted")return false;
         inFlight.set(key,agent);
@@ -471,7 +471,7 @@ export const layer = Layer.effect(
             return { saved: previous.task_id, retry:true };
           }
           const {used} = yield* occupancy;
-          if (capacityHold(request.key,used,MAX_ACTIVE_TASK_RUNS,false) || used >= MAX_ACTIVE_TASK_RUNS) return "busy" as const;
+          if (capacityHold(request.key,used,NO_LIMIT,false)) return "busy" as const;
           const admission = yield* synchronize(used, {id:request.key,binding:request.binding});
           if (admission === "conflict") return "conflict" as const;
           if (admission === "full") return "busy" as const;
@@ -573,7 +573,7 @@ export const layer = Layer.effect(
           // ADR-176. The two limits count the runs that are active now AND the starts that passed this check but have not saved their run yet.
           // The check and the reservation happen under one lock for all tasks. Before, the lock was per task: two starts for different tasks could both
           // read the same count, both pass, and go over the limit.
-          // Per-agent capacity (maxRuns). It is read before the lock, because it is a slow call to the hub. Fail open: the global limit still applies.
+          // Per-agent capacity (maxRuns). It is read before the lock, because it is a slow call to the hub. Fail open.
           const capacity = options?.operation ? {
             agentId:input.agentId,agentName:options.operation.name,maxRuns:options.operation.maxRuns,taskIds:[] as string[],
           } : yield* Effect.promise(() => readAgentCapacity(input.taskId).catch(() => null));
@@ -593,11 +593,8 @@ export const layer = Layer.effect(
             "caps",
             Effect.gen(function* () {
               const {used, runs, starting} = yield* occupancy;
-              const hold = capacityHold(input.taskId, used, MAX_ACTIVE_TASK_RUNS, !!(options?.workflow || options?.assignmentId || revision?.automaticRecovery));
+              const hold = capacityHold(input.taskId, used, NO_LIMIT, !!(options?.workflow || options?.assignmentId || revision?.automaticRecovery));
               if (hold) return hold;
-              if (used >= MAX_ACTIVE_TASK_RUNS) {
-                return `At most ${MAX_ACTIVE_TASK_RUNS} task runs can be active at once. Wait for an active run to finish.`;
-              }
               if (capacity !== null && capacity.agentId !== null) {
                 const own = new Set(capacity.taskIds);
                 let agentActive = 0;

@@ -3,8 +3,7 @@ import { LimitRecorder } from "./components/usage/LimitForecast";
 import { StudioPreferences } from "./components/settings/StudioAppearance";
 import "./orbit/studio.css";
 import { ProviderReleases } from "./components/ProviderReleases";
-import { desktopAppearance, macDesktop } from "./lib/macDefaults";
-import { OrbitSky } from "./background/OrbitSky";
+import { macDesktop } from "./lib/macDefaults";
 import { RouterProvider } from "@tanstack/react-router";
 
 import { ElectronBrowserHost } from "./browser/ElectronBrowserHost";
@@ -23,16 +22,17 @@ import type { AppRouter } from "./router";
 function MainWindowBackground() {
   const useDefaultBackground = useClientSettings((s) => s.backgroundImage === null);
   const ambient = useAmbient(!useDefaultBackground);
-  const compact = useCompact();
+  const isCompactDensity = useClientSettings((s) => s.uiDensity === "compact");
+  const compact = useCompact() || isCompactDensity;
   useLayoutEffect(() => {
-    if (desktopAppearance) document.documentElement.dataset.orbitMac = "";
+    if (macDesktop) document.documentElement.dataset.orbitMac = "";
     document.documentElement.dataset.orbitDensity = compact ? "compact" : "comfortable";
     return () => { delete document.documentElement.dataset.orbitDensity; delete document.documentElement.dataset.orbitMac; };
   }, [compact]);
   if (!ambient) return null;
   return (
     <>
-      {useDefaultBackground && (desktopAppearance ? <OrbitSky /> : <EmptyChatBackdrop style="temple" />)}
+      {useDefaultBackground && !macDesktop && <EmptyChatBackdrop style="temple" />}
       <BackgroundImage />
     </>
   );
@@ -48,7 +48,7 @@ export function AppRoot({ router }: { readonly router: AppRouter }) {
         {isMini ? null : <MainWindowBackground />}
         {isMini ? null : <WindowTitleStripHost />}
         {!isMini && (window as Window & {__orbitPreview?:boolean}).__orbitPreview && <div className="pointer-events-none fixed top-1 left-1/2 -translate-x-1/2 z-[100] rounded-lg bg-background text-xs text-[var(--bt-accent)] px-3 py-1">Preview · Temporary profile</div>}
-        {desktopAppearance && !isMini ? (
+        {macDesktop && !isMini ? (
           <StudioPreferences>
             {macDesktop && <VisibilityRecord/>}
             {macDesktop && <LimitRecorder />}

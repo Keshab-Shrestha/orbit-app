@@ -12,7 +12,8 @@ import { unexpectedChanges, fileEvidence, mayCorrect, snapshot, usageFor, workCh
 import { rebalance, outputConflict } from "./Coordination.ts";
 import { sweepOrder } from "./Planning.ts";
 import { localCheck,recheckLater } from "./Preflight.ts";
-import { macResources,workspaceHold } from "../background/MacResources.ts";
+import { workspaceHold } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { startMacMonitor } from "../background/MacMonitor.ts";
 import { installJournal } from "../background/MacJournal.ts";
 import { requiredChecks } from "@orbit/shared/runEvidence";
@@ -35,6 +36,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import { desktopRouting } from "../agents/SpecialistRouting.ts";
 import type { sendComputerCommand } from "../computer/ComputerClient.ts";
@@ -45,7 +47,9 @@ import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
 import { giveRights } from "../bots/BotWake.ts";
-import { finishedNote, isBotGoal, saveBotNotes } from "../bots/ProjectBots.ts";
+import { finishedNote, isBotGoal, learnFromJob, saveBotNotes } from "../bots/ProjectBots.ts";
+import { unseenRule } from "../bots/PlanRisk.ts";
+import { guideBlock } from "../bots/ProjectGuide.ts";
 import { notesBlock, saveProjectNote } from "../projectNotes/ProjectNotesEffect.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import { inboxSweep } from "../taskRuns/InboxReview.ts";
@@ -121,6 +125,11 @@ const deliver = Effect.fn("GoalScheduler.deliver")(function* (goal: Goal, assign
     const chat = yield* threads.getThreadShell(current.managerThreadId);
     if (chat) yield* saveProjectNote(chat.projectId, yield* finishedNote(current, chat.title));
   }
+  let learned = "";
+  if (isBotGoal(current) && (complete || assignment.dispatchState === "needs_attention")) {
+    const chat = yield* threads.getThreadShell(current.managerThreadId);
+    if (chat) learned = yield* learnFromJob(current, chat.projectId, chat.title);
+  }
   const audit = current.portions.some(p=>p.execution?.audit) ? goalProgress(current) : null;
   if (audit && (complete || assignment.dispatchState==="needs_attention")) {
     const lead = yield* threads.getThreadShell(current.managerThreadId);
@@ -162,7 +171,7 @@ const deliver = Effect.fn("GoalScheduler.deliver")(function* (goal: Goal, assign
     type: "message.dispatch", createdBy: "agent", creationSource: "server",
     commandId: CommandId.make(key), messageId: MessageId.make(key), threadId: goal.managerThreadId,
     ...(returnToStarter ? { senderThreadId: current.starterThreadId } : {}),
-    text, attachments: [], dispatchMode: { type: "queue_after_active" },
+    text: text + learned, attachments: [], dispatchMode: { type: "queue_after_active" },
   });
   yield* goals.updateAssignment(goal.goalTaskId, { ...assignment, ...(complete?{dispatchError:undefined}:{}), notified: true });
 });
@@ -185,6 +194,8 @@ const launch = Effect.fn("GoalScheduler.launch")(function* (goal: Goal, assignme
   if(desktopRouting && recheckLater(assignment,now))return;
   // ADR-186. The owner approved this plan, so a chat that Orbit woke gets its usual rights now.
   if (isBotGoal(goal) && (yield* giveRights(manager))) return;
+  // A worker gets the mode of this chat. In Plan it could change nothing, so the part waits until the owner returns to Build.
+  if (isBotGoal(goal) && manager.interactionMode === "plan") return;
   const threads = yield* Threads.ThreadManagementService;
   const goals = yield* Goals.GoalService;
   const taskRuns = yield* TaskRuns.TaskRunService;
@@ -214,11 +225,11 @@ const launch = Effect.fn("GoalScheduler.launch")(function* (goal: Goal, assignme
   const isolated=desktopRouting && (assignment.reviewRole==="review" || !!assignment.consultation);
   if (desktopRouting) {
     const reason = (yield* Effect.promise(()=>workspaceHold(project.value.workspaceRoot,!isolated))) ??
-      (macResources && assignment.execution?.audit ? yield* Effect.promise(()=>localCheck(project.value.workspaceRoot)):null);
+      (desktopHost && assignment.execution?.audit ? yield* Effect.promise(()=>localCheck(project.value.workspaceRoot)):null);
     if (reason) {
-      if (assignment.dispatchError !== reason || assignment.queueReason !== "workspace_busy" || macResources)
+      if (assignment.dispatchError !== reason || assignment.queueReason !== "workspace_busy" || desktopHost)
         yield* goals.updateAssignment(goal.goalTaskId, { ...assignment, dispatchState:"queued", queueReason:"workspace_busy", dispatchError:reason,
-          ...(macResources?{checkAfter:DateTime.formatIso(DateTime.makeUnsafe(now+30000))}:{}) });
+          ...(desktopHost?{checkAfter:DateTime.formatIso(DateTime.makeUnsafe(now+30000))}:{}) });
       return;
     }
   }
@@ -334,7 +345,9 @@ const launch = Effect.fn("GoalScheduler.launch")(function* (goal: Goal, assignme
     yield* goals.create({ goalTaskId: called.taskId, managerAgentId: called.agentId, managerThreadId: Goals.PENDING_THREAD, starterThreadId: manager.id });
   }
   const notes = yield* notesBlock(manager.projectId);
-  const prompt = agentRunPrompt({ agentName: called.agentName, soul: called.soul, title: assignment.title, instructions: detail, manager: called.manager, team: called.team }) + notes;
+  const guide = yield* guideBlock(yield* SqlClient.SqlClient, manager.projectId);
+  const prompt = agentRunPrompt({ agentName: called.agentName, soul: called.soul, title: assignment.title, instructions: detail, manager: called.manager, team: called.team }) + (guide && `\n\n${guide}`) + notes +
+    (isBotGoal(goal) ? yield* unseenRule(yield* SqlClient.SqlClient, goal.goalTaskId) : "");
   const id = TaskRunId.make(`goal-assignment:${assignment.assignmentId}`);
   const git = yield* Effect.serviceOption(GitWorkflowService);
   const canUseWorktree = manager.branch || project.value.repositoryIdentity ||

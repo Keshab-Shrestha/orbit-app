@@ -1,5 +1,4 @@
 import { activeWorkspace } from "../overview/workspaceChoice";
-import { useProjects } from "../../state/entities";
 import { macDesktop } from "../../lib/macDefaults";
 import { SortablePin, SortablePins } from "./SortablePins";
 import { useWorkerContext } from "../voice/workerContext";
@@ -12,11 +11,12 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCommandsEnabled } from "../voice/commandPreferences";
 import { useVoiceRuntime, useVoiceState } from "../voice/voiceRuntime";
 import {
+  HouseIcon,
   InboxIcon,
-  ActivityIcon,
   MicIcon,
   SquareIcon,
   ChartNoAxesColumnIcon,
+  GitBranchIcon,
   MessagesSquareIcon,
   SettingsIcon,
   type LucideIcon,
@@ -30,16 +30,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { readPullRequestListPreferences } from "../../components/pullRequest/pullRequestListPreferences";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../components/ui/tooltip";
 import { useSidebar, useSidebarVisibility } from "../../components/ui/sidebar";
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
-import { usePullRequestsSupported } from "../../state/environments";
 import { ORBIT_PAGES, type OrbitPageId } from "../orbitPages";
 import "../orbit.css";
 import { useNavigateToMainApp } from "../../components/sidebar/mainAppLocation";
-import { isChatPanePath, isRailPathActive, railListLabel } from "./railModel";
+import { isChatPanePath, isRailPathActive } from "./railModel";
 import { badgeText } from "../inbox/inboxModel";
 import { useInbox } from "../inbox/useInbox";
 import { moveId, orderIds, readRailOrder, shiftId, writeRailOrder } from "./railOrder";
@@ -60,13 +57,14 @@ type RailDest = {
   readonly id: string;
   readonly label: string;
   readonly icon: LucideIcon;
-} & (
-  | { readonly pr: true }
-  | { readonly pr?: false; readonly to: `/orbit/${OrbitPageId}` | "/usage" }
-);
+} & { readonly to: `/orbit/${OrbitPageId}` | "/usage" | "/git" };
+
+/** The pull requests are a part of Git. */
+const isDestActive = (pathname: string, to: string) =>
+  isRailPathActive(pathname, to) || (to === "/git" && isRailPathActive(pathname, "/pull-requests"));
 
 export const ITEM_CLASS =
-  "group relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-[var(--color-background-button-secondary)] data-[active=true]:text-foreground data-[active=true]:ring-1 data-[active=true]:ring-inset data-[active=true]:ring-border motion-safe:transition-colors data-[dragging=true]:opacity-40 [&_svg]:size-5";
+  "group relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-[var(--color-background-button-secondary)] data-[active=true]:text-foreground data-[active=true]:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] data-[active=true]:ring-1 data-[active=true]:ring-inset data-[active=true]:ring-border motion-safe:transition-[background-color,color,box-shadow,scale] motion-safe:duration-[var(--motion-hover,140ms)] motion-safe:ease-[var(--motion-ease-standard,ease)] motion-safe:active:scale-[0.97] data-[dragging=true]:opacity-40 [&_svg]:size-[18px]";
 
 /** Wraps one rail control with its label tooltip. The label also names it for screen readers. */
 function RailTip({ label, children }: { label: string; children: ReactNode }) {
@@ -241,8 +239,6 @@ export function OrbitRail({
   const navigateToMainApp = useNavigateToMainApp();
   const chatsOpen = useSidebarVisibility();
 
-  const projects = useProjects();
-  const pullRequestsSupported = usePullRequestsSupported();
   const orbitEnabled = !isLocalEnvironmentDisabled();
 
   const inInbox = useLocation({
@@ -268,23 +264,14 @@ export function OrbitRail({
     ...ORBIT_PAGES.filter((page) => !["backup", "projects", "apps"].includes(page.id)).map(
       (page): RailDest => ({ id: page.id, label: page.label, icon: page.icon, to: page.path }),
     ),
-    ...(pullRequestsSupported
-      ? [
-          {
-            id: PULL_REQUESTS_ID,
-            label: "Pull requests",
-            icon: PullRequestGlyph.pullRequest,
-            pr: true,
-          } satisfies RailDest,
-        ]
-      : []),
+    { id: PULL_REQUESTS_ID, label: "Git", icon: GitBranchIcon, to: "/git" },
     { id: USAGE_ID, label: "Usage", icon: ChartNoAxesColumnIcon, to: "/usage" },
   ];
   const defaultIds = railDestinationIds(
     dests
       .filter((dest) => dest.id !== PULL_REQUESTS_ID && dest.id !== USAGE_ID)
       .map((dest) => dest.id),
-    pullRequestsSupported,
+    true,
   );
   const [savedOrder, setSavedOrder] = useState(() => readRailOrder(defaultIds));
   const [pinned, setPinned] = useState(() =>
@@ -331,7 +318,7 @@ export function OrbitRail({
     }
   }, [destinationsKey, isMobile, orbitEnabled]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const ids = orderIds(defaultIds, savedOrder).filter((id) => id !== "fleet" && id !== USAGE_ID);
+  const ids = orderIds(defaultIds, savedOrder).filter((id) => id !== USAGE_ID);
   const { shown } = splitRail(ids, pinned);
   const destById = (id: string) => dests.find((dest) => dest.id === id);
   const shownDests = shown.flatMap((id) => destById(id) ?? []);
@@ -347,44 +334,22 @@ export function OrbitRail({
             pinned: pinned.includes(id),
             active:
               !(macDesktop && inInbox) &&
-              isRailPathActive(pathname, dest.pr ? "/pull-requests" : dest.to),
+              isDestActive(pathname, dest.to),
           },
         ]
       : [];
   });
   const openDest = (id: string) => {
     if (id === "inbox") {
-      if (!isMobile) setOpen(true);
       void navigate({ to: "/orbit/work", search: { tab: "inbox" } });
       return;
     }
     const dest = destById(id);
     if (!dest) return;
-    if (!dest.pr && !isMobile && railListLabel(dest.to, macDesktop)) setOpen(true);
-
-    if (dest.pr) {
+    if (dest.to === "/git") {
+      // From Workspace, Git opens the same project.
       const current = macDesktop && pathname === "/orbit/workspace" ? activeWorkspace() : null;
-      const matches =
-        current &&
-        projects.filter(
-          (p) =>
-            !p.isScratch &&
-            p.archivedAt == null &&
-            p.environmentId === current.machine &&
-            p.workspaceRoot === current.path,
-        );
-      const project = matches?.length === 1 ? matches[0] : undefined;
-      const previous = readPullRequestListPreferences();
-      void navigate({
-        to: "/pull-requests",
-        search: current
-          ? {
-              involvement: previous.involvement,
-              state: previous.state,
-              ...(project ? { projectId: project.id, environmentId: project.environmentId } : {}),
-            }
-          : previous,
-      });
+      void navigate({ to: "/git", search: current ? { project: current.id } : {} });
     } else void navigate({ to: dest.to });
   };
   const changePinned = (id: string) => {
@@ -424,12 +389,16 @@ export function OrbitRail({
       orderPins(shiftId(shown, id, ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1));
     },
   });
-  // Explicitly reopen the pane even if the user hid it on the previous chat.
+  // Rail stays icon-only. The Chats icon opens the chat list as a sheet
+  // over the main page; picking a chat opens it on the main page.
   const onChatsClick = () => {
-    if (isMobile) setOpenMobile(true);
-    else setOpen(true);
+    if (isMobile) {
+      setOpenMobile(true);
+      if (!isChatPanePath(pathname)) void navigateToMainApp();
+      return;
+    }
+    setOpen(true); // Selecting Chats never collapses the panel.
     if (!isChatPanePath(pathname)) void navigateToMainApp();
-    else if (onSearchChats) requestAnimationFrame(onSearchChats);
   };
 
   useVoiceActions([
@@ -492,14 +461,14 @@ export function OrbitRail({
           },
           ...moreEntries,
           ...dests
-            .filter((d) => d.id === "fleet" || d.id === USAGE_ID)
+            .filter((d) => d.id === USAGE_ID)
             .map((d) => ({
               id: d.id,
               label: d.label,
               icon: d.icon,
               badge: null,
               pinned: true,
-              active: !d.pr && isRailPathActive(pathname, d.to),
+              active: isDestActive(pathname, d.to),
             })),
         ]}
         chats={isChatPanePath(pathname)}
@@ -511,29 +480,11 @@ export function OrbitRail({
     );
   }
 
-  function selectList(active: boolean) {
-    return (event: React.MouseEvent<HTMLAnchorElement>) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      if (active) {
-        event.preventDefault();
-        toggleSidebar();
-      } else setOpen(true);
-    };
-  }
   const renderPin = (dest: RailDest) => {
     const active =
-      !(macDesktop && inInbox) && isRailPathActive(pathname, dest.pr ? "/pull-requests" : dest.to);
+      !(macDesktop && inInbox) && isDestActive(pathname, dest.to);
     const badge = badgeFor(dest.id);
     const drag = dragFor(dest.id);
-    const hasList = !dest.pr && !!railListLabel(dest.to, macDesktop);
     const content = (
       <>
         <dest.icon aria-hidden="true" />
@@ -543,14 +494,14 @@ export function OrbitRail({
 
     // The pointer sensor stops the post-drag click before the router can cancel
     // a link's native navigation. Sortable pins must have no default navigation.
-    if (macDesktop || dest.pr) {
+    if (macDesktop || dest.to === "/git") {
       return (
         <RailButton
           key={dest.id}
           label={badge ? `${dest.label}, ${badge} waiting` : dest.label}
           active={active}
           onKeyDown={drag.onKeyDown}
-          onClick={active && hasList ? toggleSidebar : () => openDest(dest.id)}
+          onClick={() => openDest(dest.id)}
         >
           {content}
           <RailBadge badge={badge} />
@@ -565,7 +516,6 @@ export function OrbitRail({
         active={active}
         drag={drag}
         badge={badge}
-        onClick={hasList ? selectList(active) : undefined}
       >
         {content}
       </RailLink>
@@ -602,16 +552,6 @@ export function OrbitRail({
         ]
       : []),
     ...(orbitEnabled ? moreEntries : []),
-    ...(orbitEnabled
-      ? [
-          {
-            id: "fleet",
-            label: "Activity",
-            icon: ActivityIcon,
-            active: pathname === "/orbit/fleet",
-          },
-        ]
-      : []),
     { id: USAGE_ID, label: "Usage", icon: ChartNoAxesColumnIcon, active: pathname === "/usage" },
     {
       id: "settings",
@@ -623,32 +563,37 @@ export function OrbitRail({
   return (
     <AppRail
       expanded={!!children && chatsOpen}
-      listLabel={macDesktop && inInbox ? "Inbox" : railListLabel(pathname, macDesktop)}
       header={header}
       threads={children}
+      brand={
+        <SidebarShortcuts
+          pages={pages}
+          pinned={shown}
+          customizable={orbitEnabled ? ids : []}
+          toggle={changePinned}
+          move={(id, dir) => orderPins(shiftId(shown, id, dir))}
+          reset={() => {
+            const next = macDesktop
+              ? defaultIds
+              : defaultIds.filter((id) => DEFAULT_PINNED.includes(id));
+            changeOrder(defaultIds);
+            setPinned(next);
+            writeRailPinned(next);
+          }}
+          onOpen={(id) => {
+            if (id === "chats") onChatsClick();
+            else if (id === "settings") void navigate({ to: "/settings" });
+            else openDest(id);
+          }}
+        />
+      }
       primary={
         <>
-          <SidebarShortcuts
-            homeActive={pathname === "/orbit/dashboard"}
-            pages={pages}
-            pinned={shown}
-            customizable={orbitEnabled ? ids : []}
-            toggle={changePinned}
-            move={(id, dir) => orderPins(shiftId(shown, id, dir))}
-            reset={() => {
-              const next = macDesktop
-                ? defaultIds
-                : defaultIds.filter((id) => DEFAULT_PINNED.includes(id));
-              changeOrder(defaultIds);
-              setPinned(next);
-              writeRailPinned(next);
-            }}
-            onOpen={(id) => {
-              if (id === "chats") onChatsClick();
-              else if (id === "settings") void navigate({ to: "/settings" });
-              else openDest(id);
-            }}
-          />
+          <RailLink label="Home" to="/orbit/dashboard" active={pathname === "/orbit/dashboard"}>
+            <HouseIcon aria-hidden="true" />
+            <span>Home</span>
+          </RailLink>
+          {/* Always present: this icon opens and closes the pop-out panel. */}
           <RailButton
             label={
               macDesktop && chatCounts && (chatCounts.attention || chatCounts.finished)
@@ -656,11 +601,9 @@ export function OrbitRail({
                 : "Chats"
             }
             chatNavigation
-            pressed={chatsOpen && !(macDesktop && inInbox) && !railListLabel(pathname, macDesktop)}
+            pressed={chatsOpen}
             active={isChatPanePath(pathname)}
-            onClick={
-              children && chatsOpen && isChatPanePath(pathname) ? toggleSidebar : onChatsClick
-            }
+            onClick={onChatsClick}
           >
             <MessagesSquareIcon aria-hidden="true" />
             <span>Chats</span>
@@ -684,7 +627,6 @@ export function OrbitRail({
               label="Inbox"
               to="/orbit/work"
               inbox
-              onClick={selectList(inInbox)}
               active={inInbox}
               badge={badgeText(inboxCounts.attention)}
             >
@@ -710,17 +652,10 @@ export function OrbitRail({
       }
       bottomItems={
         <>
-          {orbitEnabled && (
-            <RailLink label="Activity" to="/orbit/fleet" active={pathname === "/orbit/fleet"}>
-              <ActivityIcon aria-hidden />
-              <span>Activity</span>
-            </RailLink>
-          )}
           <RailLink label="Usage" to="/usage" active={pathname === "/usage"}>
             <ChartNoAxesColumnIcon aria-hidden />
             <span>Usage</span>
           </RailLink>
-          <span aria-hidden className="orbit-rail-divider" />
           <VoiceControl />
           <RailLink
             label="Settings"

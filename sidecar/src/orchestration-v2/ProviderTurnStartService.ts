@@ -3,7 +3,8 @@ import { progressContext } from "../goals/ProgressContext.ts";
 import {projectOutcomes} from "../agents/AgentEvaluation.ts";
 import { sessionFromAttempt, matchesSession, resumeUnavailable } from "./MacSessionRestore.ts";
 import { orbitIdentity } from "../agents/OrbitIdentity.ts";
-import { botNote, botOfChat, WAKE_MESSAGE } from "../bots/ProjectBots.ts";
+import { botNote, botOfChat, joinProjectBot, WAKE_MESSAGE } from "../bots/ProjectBots.ts";
+import { leadChatNote } from "../agents/ManagerLookup.ts";
 import { notesBlock } from "../projectNotes/ProjectNotesEffect.ts";
 import { styleContext } from "../rag/projectHistory.ts";
 import { recall, markSupplied, type RecallGuard } from "../rag/chatRecall.ts";
@@ -47,6 +48,7 @@ import {
 import { withTurnStartReservation, withWorkspaceLease } from "../workspace/workspaceLease.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import { isScratchPath, scratchHome } from "../project/scratchPath.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { contextNotes, decideExecution, prepareTools, readRoute, selectRoute } from "../computer/ExecutionRoute.ts";
@@ -190,7 +192,7 @@ export const layer: Layer.Layer<
 > = Layer.effect(
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
-    const stateDir = (yield* ServerConfig.ServerConfig).stateDir;
+    const { stateDir, baseDir } = yield* ServerConfig.ServerConfig;
     const eventSink = yield* EventSink.EventSinkV2;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const contextHandoffService = yield* ContextHandoffService.ContextHandoffServiceV2;
@@ -211,6 +213,12 @@ export const layer: Layer.Layer<
     const grants = yield* Effect.cached(Option.isSome(triageSql) ? initializeGrants(triageSql.value) : Effect.void);
     const triagePredict = yield* Effect.serviceOption(DelegationTriagePredict);
     const triageNotes = new Map<RunId, string>();
+    /** True for a chat outside projects, which has no bot. Orbit keeps those chats in its own folder. */
+    const isWithoutProject = Effect.fn("ProviderTurnStartService.isWithoutProject")(function* (projectId: ProjectId) {
+      const project = yield* projects.getById(projectId);
+      if (Option.isNone(project)) return true;
+      return yield* isScratchPath(fileSystem, path, path.resolve(scratchHome(baseDir), "scratch"), project.value.workspaceRoot);
+    }, Effect.catchCause(() => Effect.succeed(true)));
 
     /**
      * ADR-182. The advisory note for the turn of one owner message, or "" for none. Laya runs at most once for a run: a retry or a recovery
@@ -223,6 +231,10 @@ export const layer: Layer.Layer<
       readonly message: Parameters<typeof isOwnerTypedMessage>[0] & { readonly id: string; readonly text: string };
       /** The chat starts, or its earlier context is gone. */
       readonly first: boolean;
+      /** This is the first message of a chat in a project. */
+      readonly joins: boolean;
+      /** The chat is in Plan, so a bot asks before it builds. */
+      readonly planning: boolean;
     }) {
       const remembered = triageNotes.get(input.runId);
       if (remembered !== undefined) return remembered;
@@ -232,8 +244,17 @@ export const layer: Layer.Layer<
         const woken = input.message.id.startsWith(WAKE_MESSAGE);
         if (!woken && !isOwnerTypedMessage(input.message)) return "";
         // ADR-185. A chat with the bot of a project gets the job list, and the notes when it starts.
+        if (input.joins && !woken) yield* joinProjectBot(triageSql.value, input.thread);
         const bot = yield* botOfChat(triageSql.value, input.thread);
-        if (bot !== null) return yield* botNote(triageSql.value, bot, input.first, input.first ? yield* notesBlock(ProjectId.make(bot.project)) : "");
+        if (bot !== null) {
+          const note = yield* botNote(triageSql.value, bot, input.first, input.planning, input.first ? yield* notesBlock(ProjectId.make(bot.project)) : "");
+          // Manager identity is derived from this owner chat's stored project and the registry's sole lead.
+          // System wakes run project work, not a CEO-to-manager turn.
+          const managed = !woken ? yield* Effect.try({ try: () => leadChatNote(stateDir, bot.project, input.thread.id, input.message.text, input.first), catch: (cause) => String(cause) }).pipe(
+            Effect.catch((error) => Effect.logWarning("managers not read", error).pipe(Effect.as(""))),
+          ) : "";
+          return [note, managed].filter(Boolean).join("\n\n");
+        }
         if (woken || !isOwnerChat(input.thread)) return "";
         const settings = Option.isSome(triageSettings) ? yield* triageSettings.value.getSettings.pipe(Effect.orElseSucceed(() => null)) : null;
         const triageEnabled = settings !== null && delegationRoleEnabled(settings.serverDecisionModels);
@@ -959,7 +980,9 @@ export const layer: Layer.Layer<
       const triageNote = actionNote ||
         (goalCommand || noteContinuation || isCompactionCommandMessage(message)
           ? ""
-          : yield* delegationTriageNote({ runId: run.id, thread: projection.thread, message, model:run.modelSelection.model, first: run.ordinal === 1 || !!run.freshContext }));
+          : yield* delegationTriageNote({ runId: run.id, thread: projection.thread, message, model:run.modelSelection.model, first: run.ordinal === 1 || !!run.freshContext,
+              joins: run.ordinal === 1 && !(yield* isWithoutProject(projection.thread.projectId)),
+              planning: resolvedRuntimePolicy.interactionMode === "plan" }));
       const ownerContext = desktopRouting && Option.isSome(triageSql) && !goalCommand && !noteContinuation &&
         !isCompactionCommandMessage(message) && isOwnerTypedMessage(message) && message.creationSource === "web" &&
         isOwnerChat(projection.thread) && !run.delegatedTaskId;

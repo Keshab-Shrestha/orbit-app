@@ -18,7 +18,8 @@ import { batchHints, estimatePlans, organize } from "./AdaptiveDay.ts";
 import { readPlans, planHints, anticipate, type Plan } from "./DailyPlan.ts";
 import { briefingDecisions } from "../rag/continuity.ts";
 import { currentLearning } from "../improve/ContinuousLearning.ts";
-import { macSnapshot, home, macResources } from "../background/MacResources.ts";
+import { macSnapshot, home } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import {
   digest,
   localSources,
@@ -330,7 +331,7 @@ export const personalBriefingRoute = HttpRouter.add(
   Effect.andThen(
     authenticateRawRouteWithScope(AuthOrchestrationOperateScope, true),
     Effect.gen(function* () {
-      if (!macResources) return HttpServerResponse.empty({ status: 404 });
+      if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
       const input = yield* HttpServerRequest.schemaBodyJson(request);
       const { items, ...dayInfo } = yield* build(input);
       const watch =

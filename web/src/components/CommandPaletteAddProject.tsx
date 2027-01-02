@@ -4,7 +4,7 @@ import {
 } from "@orbit/client-runtime/operations/projects";
 import { sourceControlClients } from "@orbit/client-runtime/source-control-clients";
 import type { SourceControlProviderKind } from "@orbit/contracts";
-import { FolderGit2Icon, LinkIcon } from "lucide-react";
+import { FolderGit2Icon, FolderOpenIcon, LinkIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { sourceControlIcon } from "~/sourceControlPresentation";
@@ -127,10 +127,12 @@ export function NewProjectSummary(props: {
   readonly pathPreview: string;
   readonly projectsRoot: string | null;
   readonly environmentLabel: string | null;
+  /** Absent where Orbit cannot show the folder dialog. */
+  readonly onPickFolder?: (() => void) | undefined;
 }) {
   return (
     <div className="p-2 pb-0">
-      <div className="flex min-h-8 items-center gap-2 rounded-sm px-2 py-1.5">
+      <div className="relative flex min-h-8 items-center gap-2 rounded-sm px-2 py-1.5 pr-10">
         <CommandPaletteTitleIcon>
           <FolderGit2Icon className={ITEM_ICON_CLASS} />
         </CommandPaletteTitleIcon>
@@ -144,6 +146,18 @@ export function NewProjectSummary(props: {
               : `Goes in ${props.projectsRoot}`}
             {props.environmentLabel === null ? null : ` on ${props.environmentLabel}`}
           </span>
+          {props.onPickFolder ? (
+            <button
+              type="button"
+              aria-label="Select folder location"
+              title="Select folder location"
+              className="pointer-events-auto absolute right-2 top-1/2 z-50 -translate-y-1/2 cursor-pointer rounded-md border p-1.5"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={props.onPickFolder}
+            >
+              <FolderOpenIcon className="size-4" />
+            </button>
+          ) : null}
         </span>
       </div>
     </div>

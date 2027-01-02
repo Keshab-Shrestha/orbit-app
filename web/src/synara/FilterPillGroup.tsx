@@ -27,6 +27,7 @@ export function FilterPillGroup<T extends string>({
 }) {
   const group = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const last = useRef<T | null>(null);
   useLayoutEffect(() => {
     const root = group.current;
     const bar = marker.current;
@@ -34,13 +35,25 @@ export function FilterPillGroup<T extends string>({
     if (!root || !bar) return;
     bar.hidden = !selected;
     if (!selected) return;
-    const place = () => {
+    // Only a new choice slides. A page that opens, or text that changes its size, puts the mark in place at once.
+    const place = (slides: boolean) => {
+      if (!slides) bar.style.transition = "none";
       bar.style.width = selected.offsetWidth + "px";
       bar.style.height = selected.offsetHeight + "px";
       bar.style.transform = `translate(${selected.offsetLeft}px,${selected.offsetTop}px)`;
+      if (!slides) {
+        void bar.offsetWidth;
+        bar.style.transition = "";
+      }
     };
-    place();
-    const observer = new ResizeObserver(place);
+    place(last.current !== null && last.current !== value);
+    last.current = value;
+    let first = true;
+    const observer = new ResizeObserver(() => {
+      // The observer calls once at the start. That call must not stop the slide.
+      if (first) first = false;
+      else place(false);
+    });
     observer.observe(root);
     for (const button of root.querySelectorAll("button")) observer.observe(button);
     return () => observer.disconnect();
@@ -54,8 +67,8 @@ export function FilterPillGroup<T extends string>({
     // Sized off the shared UI font var so the pills track the user's font-size setting like
     // every Button-based control.
     <div ref={group} role="group" aria-label={ariaLabel} className={cn(
-      "relative isolate grid gap-1 rounded-xl border border-border/70 bg-card/90 p-1 text-sm",
-      stacked ? "grid-cols-1 @max-[42rem]/automation:grid-cols-2 [&>button]:text-left" : "inline-flex w-fit max-w-full items-center flex-wrap",
+      "relative isolate grid gap-0.5 bg-(--segment) p-[3px] text-(length:--text-ui)",
+      stacked ? "rounded-[10px] grid-cols-1 @max-[42rem]/automation:grid-cols-2 [&>button]:text-left" : "inline-flex w-fit rounded-full [&>button]:rounded-full [&>.orbit-filter-selection]:rounded-full max-w-full items-center flex-wrap",
     )}>
       <span ref={marker} hidden aria-hidden className="orbit-filter-selection" />
       {options.map((option) => (
@@ -67,7 +80,7 @@ export function FilterPillGroup<T extends string>({
           onPointerEnter={() => onIntent?.(option.value)}
           onClick={() => onChange(option.value)}
           className={cn(
-            "rounded-lg px-2.5 py-1 motion-safe:transition-[background-color,color,box-shadow] motion-safe:duration-150",
+            "rounded-[7px] px-3 py-1 motion-safe:transition-[background-color,color,box-shadow] motion-safe:duration-150",
             FOCUS_RING_CLASS_NAME,
             COARSE_HIT_AREA_CLASS_NAME,
             option.value === value

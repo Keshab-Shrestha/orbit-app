@@ -319,15 +319,15 @@ function SurfaceMenuItem(props: {
 }
 
 function groupChatAction(onClick: RightPanelTabsProps["onAddRoom"]) {
-  return onClick ? [{
+  return [{
     label: "Team activity",
-    description: "Follow assignments and open agent conversations.",
+    description: "See who works now, and what the bot and its agents say to each other.",
     icon: MessagesSquare,
     shortcut: "G",
-    available: true,
-    disabledReason: "",
-    onClick,
-  }] as const : [];
+    available: !!onClick,
+    disabledReason: "Send a message first.",
+    onClick: onClick ?? (() => {}),
+  }] as const;
 }
 
 const lastPanelByProject = new Map<string, string>();
@@ -366,14 +366,6 @@ function RightPanelEmptyState(props: {
       available: props.browserAvailable,
       disabledReason: SURFACE_UNAVAILABLE_HINTS.browser,
       onClick: props.onAddBrowser,
-    },
-    {
-      label: "Terminal",
-      icon: TerminalSquare,
-      shortcut: "T",
-      available: props.terminalAvailable,
-      disabledReason: SURFACE_UNAVAILABLE_HINTS.terminal,
-      onClick: props.onAddTerminal,
     },
     {
       label: "Files",
@@ -1148,14 +1140,6 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
       onClick: props.onAddBrowser,
     },
     {
-      label: "Terminal",
-      icon: TerminalSquare,
-      shortcut: "T",
-      available: props.terminalAvailable,
-      disabledReason: SURFACE_DISABLED_REASONS.terminal,
-      onClick: props.onAddTerminal,
-    },
-    {
       label: "Files",
       icon: Files,
       shortcut: "F",
@@ -1574,7 +1558,7 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
         {ownsDesktopTitleBar ? (
           <span
             aria-hidden
-            className="pointer-events-none fixed top-[calc(var(--workspace-controls-top)+var(--orbit-titlebar-h))] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+            className="pointer-events-none fixed top-[calc(var(--workspace-controls-top)+var(--orbit-titlebar-h)+var(--sheet-gap,0px))] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
           />
         ) : null}
       </div>

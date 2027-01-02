@@ -4,6 +4,8 @@ import { DETAILS_CARD_CLEARANCE } from "./chatCanvasLayout";
 export const THREAD_DETAILS_CARD_GAP = 12;
 // Keep in sync with --thread-details-panel-width.
 const THREAD_DETAILS_CARD_WIDTH = 280;
+// The column stands beside a narrower chat before it becomes a floating card.
+const DOCKED_MIN_CHAT_WIDTH = 440;
 
 export function resolveThreadDetailsCardDensity(
   height: number,
@@ -29,17 +31,17 @@ export function resolveThreadDetailsCardLayout({
 }) {
   const gap = THREAD_DETAILS_CARD_GAP;
   const width = THREAD_DETAILS_CARD_WIDTH;
-  const x = container.width - width - gap;
-  if (x - DETAILS_CARD_CLEARANCE - lane.padding < lane.minChatWidth) return null;
-  const y = gap + topInset;
+  const x = container.width - width;
+  if (x - DETAILS_CARD_CLEARANCE - lane.padding < Math.min(lane.minChatWidth, DOCKED_MIN_CHAT_WIDTH)) return null;
+  const y = topInset > 0 ? topInset + gap : 0;
   const height =
     overlapsDetailsCard && frame && frame.x + frame.width > x - gap && frame.x < x + width + gap
-      ? Math.min(container.height - y - gap, frame.y - y - gap)
-      : container.height - y - gap;
+      ? Math.min(container.height - y, frame.y - y - gap)
+      : container.height - y;
   if (height < 160) return null;
   return {
     x,
-    right: gap,
+    right: 0 as number,
     width,
     y,
     height,

@@ -5,7 +5,7 @@ import { heatLevel } from "./chartMath";
 
 const INTENSITY = [0, 0.24, 0.44, 0.68, 0.95] as const;
 const DAY_MS = 86_400_000;
-const WEEK_COLUMN_WIDTH = 18;
+const WEEK_COLUMN_WIDTH = 20;
 const WEEKDAY_LABEL_WIDTH = 36;
 const YEAR_DAYS = 365;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -91,7 +91,7 @@ export function Heatmap({
                 aria-label={label}
                 title={label}
                 data-level={level}
-                className="w-full h-3 self-center rounded-[3px] border border-[var(--orbit-border-subtle)] hover:border-[var(--orbit-fg-2)]"
+                className="h-[clamp(16px,1.35vw,24px)] w-full self-center rounded-[4px] border border-[var(--orbit-border-subtle)] hover:border-[var(--orbit-fg-2)]"
                 style={{ gridColumn: column, gridRow: row, backgroundColor: cellColor(INTENSITY[level]) }}
               />
             );

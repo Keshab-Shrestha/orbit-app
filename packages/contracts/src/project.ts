@@ -531,6 +531,8 @@ export type ProjectEnsureScratchResult = typeof ProjectEnsureScratchResult.Type;
 
 export const ProjectCreateNewInput = Schema.Struct({
   name: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+  /** An existing folder that the new project folder goes in. Absent: the projects folder of Orbit. */
+  parentDirectory: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(2000))),
 });
 export type ProjectCreateNewInput = typeof ProjectCreateNewInput.Type;
 

@@ -155,8 +155,7 @@ function SettingsContentLayout() {
         <SettingsSidebarNav pathname={location.pathname} list={list} />
         <Activity mode={list ? "hidden" : "visible"}>
           <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <header className="flex h-12 shrink-0 items-center gap-3 border-b ps-5 pe-2">
-              {macDesktop && !compact && <span aria-hidden className="bt-section-mark"/>}
+            <header className="settings-head flex shrink-0 items-center gap-3 ps-5 pe-3">
               {compact && (
                 <button
                   type="button"
@@ -239,9 +238,13 @@ function SettingsRouteLayout() {
   );
 }
 
+/** Settings opens for all projects. The choice stays only while you move inside Settings, because other pages (Git, a bot) carry a project of their own in the address. */
+const keepScopeInsideSettings: typeof retainSettingsScope = (args) =>
+  window.location.pathname.startsWith("/settings") ? retainSettingsScope(args) : args.next(args.search);
+
 export const Route = createFileRoute("/_chat/settings")({
   validateSearch: validateSettingsRouteSearch,
-  search: { middlewares: [retainSettingsScope] },
+  search: { middlewares: [keepScopeInsideSettings] },
   beforeLoad: async ({ location }) => {
     if (location.pathname === "/settings") {
       throw redirect({ to: "/settings/general", state: { settingsList: true }, replace: true });

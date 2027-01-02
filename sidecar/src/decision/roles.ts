@@ -1,3 +1,4 @@
+import { thisComputer } from "../desktopHost.ts";
 import { TASK_CATEGORIES, type DecisionProvider, type TaskCategory } from "@orbit/contracts";
 
 // ADR-119. The pure part of the decision roles: the words sent to the model, and the check of what comes back.
@@ -68,7 +69,7 @@ export function parseLayaTaskKind(answer: unknown): LayaTaskKindResult {
   const [top, second] = scored;
   if (top === undefined || second === undefined || top.kind !== choice) return { ok: false, unsure: false };
   if (top.p < LAYA_MIN_PROBABILITY || top.p - second.p < LAYA_MIN_MARGIN) return { ok: false, unsure: true };
-  return { ok: true, kind: top.kind, reason: `Laya, on this Mac: ${Math.round(top.p * 100)}% ${top.kind}, next ${second.kind} ${Math.round(second.p * 100)}%.` };
+  return { ok: true, kind: top.kind, reason: `Laya, on ${thisComputer}: ${Math.round(top.p * 100)}% ${top.kind}, next ${second.kind} ${Math.round(second.p * 100)}%.` };
 }
 
 /** The messages that ask for the kind of work of a task. The task text is cut to `MAX_TASK_CHARS`. */

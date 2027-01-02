@@ -6,7 +6,7 @@ export const PULL_REQUESTS_ID = "pull-requests";
 export const USAGE_ID = "usage";
 
 /** What the rail shows until the owner pins more. */
-export const DEFAULT_PINNED: ReadonlyArray<string> = ["fleet", "agents", "automations", "workspace"];
+export const DEFAULT_PINNED: ReadonlyArray<string> = ["agents", "automations", "workspace"];
 
 /** Every destination that can be in the rail or in More. Pull requests is left out when the app does not support it. */
 export function railDestinationIds(pageIds: ReadonlyArray<string>, pullRequestsSupported: boolean): string[] {

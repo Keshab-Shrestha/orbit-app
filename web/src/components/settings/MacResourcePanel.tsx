@@ -11,7 +11,7 @@ import {
 } from "@orbit/contracts";
 import { useEnvironmentScope } from "../../state/session";
 import { usePrimaryEnvironmentId } from "../../state/environments";
-import { macDesktop } from "../../lib/macDefaults";
+import { macHost } from "../../lib/macDefaults";
 import { Button } from "../ui/button";
 
 type Volume = { root: string; free?: number; total?: number; readOnly: boolean; changed: boolean };
@@ -252,7 +252,7 @@ export function useMacReading(active:boolean){
 export function PressureAlert(){
  const id=usePrimaryEnvironmentId();
  const permitted=useEnvironmentScope(id,AuthDiagnosticsReadScope);
- const {report,error}=useMacReading(!!id&&permitted&&macDesktop);
+ const {report,error}=useMacReading(!!id&&permitted&&macHost);
  const [snoozed,setSnoozed]=useState<{until:number;level:string}|null>(null);
  const level=report?.level;
  const active=!!report&&!error&&!report.stale&&(level==="high"||level==="critical");
@@ -393,7 +393,7 @@ export function MacResourcePanel({ id, details = false }: { id: EnvironmentId | 
   const inspect = useEnvironmentScope(id, AuthDiagnosticsReadScope);
   const maintain = useEnvironmentScope(id, AuthEnvironmentMaintainScope);
   const write = useEnvironmentScope(id, AuthSettingsWriteScope);
-  return macDesktop && id && primary === id && inspect ? (
+  return macHost && id && primary === id && inspect ? (
     <Readings details={details} canReview={maintain && write} />
   ) : null;
 }

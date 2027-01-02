@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import type { EnvironmentId, GoalPortion, MessageId } from "@orbit/contracts";
 import { FileText, Image, ListChecks, MessageSquareText } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -7,6 +8,7 @@ import { ExpandedImageDialog } from "../../components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "../../components/chat/ExpandedImagePreview";
 import { useGoals } from "../helpers/useGoals";
 import { lacksProof, proofWord, type Picture, type Proof, type ProofPart } from "./proofModel";
+import { JobRating } from "./JobRating";
 import { useBotOfChat } from "./useBots";
 
 // ADR-186. The plan says how each part will be proved. Orbit looks for the proof itself and shows it with the result.
@@ -27,7 +29,7 @@ function Thumbnail({ environmentId, picture, onOpen }: { readonly environmentId:
     <figure>
       {asset._tag === "Success" ? (
         <button type="button" onClick={() => onOpen(asset.url)} title={picture.url} aria-label={`Open the picture: ${label}, ${picture.url}`}><img src={asset.url} alt="" loading="lazy" /></button>
-      ) : <span>{asset._tag === "Failure" ? "This picture is no longer on your Mac." : "Loading…"}</span>}
+      ) : <span>{asset._tag === "Failure" ? `This picture is no longer on your ${computerName}.` : "Loading…"}</span>}
       <figcaption>{label}</figcaption>
     </figure>
   );
@@ -84,9 +86,10 @@ export function JobResult({ environmentId, messageId, threadId, fallback }: {
   if (!goal || !bot) return fallback;
   const parts = goal.portions.map(partOf);
   const open = parts.filter(lacksProof).length;
+  const job = bot.jobs.find((row) => row.id === goal.goalTaskId);
   return (
     <section className="job-result" aria-label="Results of the job">
-      <h3>{bot.jobs.find((job) => job.id === goal.goalTaskId)?.title ?? "Results"}
+      <h3>{job?.title ?? "Results"}
         <small data-missing={open > 0 || undefined}>{open ? `${open} of ${parts.length} parts without proof` : parts.length === 1 ? "1 part returned" : `${parts.length} parts returned`}</small></h3>
       <ul>{parts.map((part, index) => (
         <li key={index}>
@@ -94,6 +97,7 @@ export function JobResult({ environmentId, messageId, threadId, fallback }: {
           <PartProof environmentId={environmentId} part={part} />
         </li>
       ))}</ul>
+      {job && <JobRating bot={bot} job={job} environmentId={environmentId} />}
     </section>
   );
 }

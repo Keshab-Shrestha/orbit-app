@@ -20,14 +20,19 @@ pub async fn release_center(
     action: String,
     revision: String,
 ) -> Result<Value, String> {
-    if window.label() != "main"
-        || !crate::companion::trusted(&window)
-        || std::env::current_exe().ok().as_deref()
-            != Some(Path::new("/Applications/Orbit.app/Contents/MacOS/orbit"))
-    {
+    if window.label() != "main" || !crate::companion::trusted(&window) {
         return Err("Open the installed Orbit application.".into());
     }
     let recovery = Path::new(RECOVERY);
+    // A downloaded app has no source to build from. Settings hides the section for this answer.
+    if action == "overview" && !recovery.join("versions.json").exists() {
+        return Ok(Value::Null);
+    }
+    if std::env::current_exe().ok().as_deref()
+        != Some(Path::new("/Applications/Orbit.app/Contents/MacOS/orbit"))
+    {
+        return Err("Open the installed Orbit application.".into());
+    }
     let receipt: Value = std::fs::read(recovery.join("versions.json"))
         .ok()
         .and_then(|raw| serde_json::from_slice(&raw).ok())
@@ -67,16 +72,16 @@ pub async fn release_center(
     }
     let (verb, detail) = match action.as_str() {
         "prepare" => (
-            "Build",
-            "Run build scripts from the local checkout. Only continue if you trust this code.",
+            "Rebuild",
+            "Build a new version from this source in the background. This runs its build scripts, so continue only if you trust the code.",
         ),
         "preview" => (
             "Preview",
             "Launch this build with a temporary profile. It can access Mac resources. Quit the preview to discard its data.",
         ),
         "apply" => (
-            "Install",
-            "Back up data, replace Orbit and restart when idle. Keep one rollback and repair existing Dock shortcuts.",
+            "Restart",
+            "Back up data, install the new version and restart Orbit. If it does not start, the earlier version comes back.",
         ),
         _ => return Err("Unsupported action.".into()),
     };

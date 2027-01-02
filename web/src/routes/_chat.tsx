@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect } from "react";
-import { skyPlace } from "../sky/skyPlace";
+import { useEffect } from "react";
 import "../sky/sky.css";
 import { macDesktop } from "../lib/macDefaults";
-import { Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
@@ -30,15 +29,6 @@ function ChatRouteLayout() {
     window.addEventListener("pagehide", rememberDraft);
     return () => window.removeEventListener("pagehide", rememberDraft);
   }, [draftId]);
-  // sky.css moves the planet to its place on this page.
-  const place = useLocation({ select: (location) => skyPlace(location.pathname) });
-  useLayoutEffect(() => {
-    const { dataset } = document.documentElement;
-    dataset.sky = place;
-    return () => {
-      delete dataset.sky;
-    };
-  }, [place]);
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (

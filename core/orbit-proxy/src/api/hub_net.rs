@@ -99,6 +99,8 @@ impl HubNet {
     async fn fetch(&self, url: Option<String>) -> Result<Vec<u8>, FetchError> {
         let url = url.ok_or(FetchError::Unreachable)?;
         let mut command = Command::new("curl");
+        #[cfg(windows)]
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
         command.args(self.curl_args(&url)).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).env_clear().kill_on_drop(true);
         for name in ["PATH", "HOME"] {
             if let Some(value) = std::env::var_os(name) {

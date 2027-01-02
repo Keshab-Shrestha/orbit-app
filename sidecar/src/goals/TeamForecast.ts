@@ -103,8 +103,8 @@ export const teamForecast = Effect.fn("goal.forecast")(function* (
   const slots = capacity
     ? Math.max(
         0,
-        Math.min(capacity.limit, mac.stale ? capacity.limit : available) -
-          Math.max(0, capacity.used - active),
+        // At 4 the Mac has room, and then nothing limits the number of workers.
+        (mac.stale || mac.limit >= 4 ? Infinity : available) - Math.max(0, capacity.used - active),
       )
     : 0;
   const plan=goal.portions[0]?.supervision;

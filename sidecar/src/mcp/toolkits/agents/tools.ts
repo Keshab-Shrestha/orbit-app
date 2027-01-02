@@ -11,9 +11,10 @@ import * as TaskRunService from "../../../taskRuns/TaskRunService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
 
-// ADR-082. One tool. It lists the Orbit agents and calls one to work on a task. It carries no capability: calling an agent gives the
-// called agent the same rights as this thread, and no more. The tool never waits for the answer. The answer comes back to this
-// thread as a delegated task (ADR-125).
+// ADR-082. One tool. The handler requires the caller's orchestration grant before
+// listing agents or asking the hub to do work. Delegated work gets the caller's
+// rights, and no more. The tool never waits for the answer. The answer comes back
+// to this thread as a delegated task (ADR-125).
 const AgentTool = Tool.make("agent", {
   failure: OrchestratorMcpFailure,
   failureMode: "return",
@@ -28,6 +29,7 @@ const AgentTool = Tool.make("agent", {
   ],
   success: Schema.Struct({ text: Schema.String }),
   description:
+    "Every action requires this chat's current Orbit orchestration grant. Calls from child/subagent contexts cannot use owner-only actions. " +
     (desktopRouting
       ? "In owner chats automatically delegate actionable work to existing Orbit teammates. In an assigned agent thread execute your own work directly. For an unnamed specialist use action run with a descriptive title and instructions. Omit agent to match the current soul and skills. Split portions may also omit agent. Honor explicit choices. Orbit alone copies a busy teammate. "
       : "Give work to another Orbit agent. Use it when the owner asks you to hand something to an agent (\"ask Mira to ...\", \"@Mira find ...\"). ") +
@@ -35,7 +37,7 @@ const AgentTool = Tool.make("agent", {
     "action catalog returns the public worker control descriptions and Studio layout format. It reads no private state and grants no control. " +
     "For a teammate selected as @Name [id], use the exact bracketed id in agent and split. Quoted examples are not requests. " +
     (desktopRouting ? "Use action list when you need the roster. " : "action list shows the workers: call it first. ") +
-    "The bot of a project plans broad goals in its own chats. The bot calls split {title, portions: [{agent, title, instructions?, dependsOn?, proof: {kind, how}}]} (max 12, title is the name of the job). proof says how the owner can see that the portion is really done. kind pictures: a page or a design, with pictures before and after. kind check: code, and how is the exact check command, for example npm test. kind file: text or research, and how names the file. kind answer: only a question or a search, with nothing to change. how is one short line in plain words. Orbit looks for the proof itself. In dependsOn, list the 1-based numbers of earlier results this assignment requires. Orbit schedules the work automatically, so end the turn after the split. " +
+    "The bot of a project plans broad goals in its own chats. The bot calls split {title, lessons?, portions: [{agent, title, instructions?, dependsOn?, proof: {kind, how}}]} (title is the name of the job; lessons holds the codes of your lessons that the plan uses; use as many portions as the work needs, and let parts that do not depend on each other run at once). proof says how the owner can see that the portion is really done. kind pictures: a page or a design, with pictures before and after. kind check: code, and how is the exact check command, for example npm test. kind file: text or research, and how names the file. kind answer: only a question or a search, with nothing to change. how is one short line in plain words. Orbit looks for the proof itself. In dependsOn, list the 1-based numbers of earlier results this assignment requires. Orbit schedules the work automatically, so end the turn after the split. " +
     (desktopRouting ? "Map each explicit deliverable and constraint in the original request to an assignment. Keep the user’s exact quantities and exclusions. For each assignment include criteria (one short check per requirement) and, only for file writers, outputs (specific relative file paths that must change, no directory or glob). In instructions list known project inputs on separate Source: path lines. Use Source: path -> output for links specific to one deliverable. Give each file one writer or explicitly sequence changes with dependsOn. Include a separate read-only reviewer for multi-part deliverables. For consequential work split preparation, independent verification and any authorized external action. Give the verifier reviewRole review with dependsOn pointing to preparation by a different agent. Mark the external action reviewRole after-review with dependsOn pointing to the review. Review does not grant permission. " : "") +
     "action run {agent, title, instructions?} makes a task for that agent (a name or an id from the list) and starts it in its own thread. " +
     (desktopRouting ? "Do not request agent creation. " :
@@ -68,6 +70,8 @@ const AgentTool = Tool.make("agent", {
     })),
     title: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
     instructions: Schema.optional(Schema.String.check(Schema.isMaxLength(20_000))),
+    /** The codes of the lessons that the plan of a project bot uses. */
+    lessons: Schema.optional(Schema.Array(Schema.String.check(Schema.isMaxLength(40))).check(Schema.isMaxLength(30))),
     coordinated: Schema.optional(Schema.Boolean),
     designer: Schema.optional(Schema.String.check(Schema.isMaxLength(80))),
     reviewer: Schema.optional(Schema.String.check(Schema.isMaxLength(80))),

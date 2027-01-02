@@ -44,7 +44,7 @@ export function WorkspaceTerminal({ workspace, folder }: { readonly workspace: W
 
   return (
     <div
-      className="flex h-[340px] flex-col overflow-hidden rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-surface-2)] font-[family-name:var(--orbit-font-mono)] text-[12px] leading-5"
+      className="flex h-[340px] flex-col overflow-hidden rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] bg-[var(--orbit-surface-2)] font-[family-name:var(--orbit-font-mono)] text-[length:var(--text-xs)] leading-5"
       onClick={() => inputRef.current?.focus()}
       data-testid="terminal"
     >

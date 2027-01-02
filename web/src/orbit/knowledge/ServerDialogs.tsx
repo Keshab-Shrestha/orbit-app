@@ -1,4 +1,4 @@
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 import { useVoiceActions } from "../voice/voiceActions";
 import { useConfirmedAction } from "../voice/useConfirmedShortcut";
 import { useRef, useState } from "react";
@@ -200,7 +200,7 @@ export function AddServerDialog({
         )}
         <p className="text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-3)]">
           {macDesktop
-            ? "New servers are off and untrusted. Testing can run a command on this Mac. Review the source before enabling and trusting it."
+            ? `New servers are off and untrusted. Testing can run a command on this ${computerName}. Review the source before enabling and trusting it.`
             : "A new server starts off and untrusted. Test it, then turn it on."}
         </p>
       </div>

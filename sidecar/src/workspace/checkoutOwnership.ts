@@ -2,18 +2,20 @@
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import * as Effect from "effect/Effect";
+import { gitPath } from "../desktopHost.ts";
 import { checkoutInputs } from "./verification.ts";
 import { desktopRouting } from "../agents/SpecialistRouting.ts";
 
 const exec = promisify(execFile);
 const git = async (cwd: string, ...args: string[]) =>
   (
-    await exec("/usr/bin/git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args], {
+    await exec(gitPath(), ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args], {
       cwd,
+      windowsHide: true,
       timeout: 6500,
       maxBuffer: 4 * 1024 * 1024,
     })
@@ -71,7 +73,7 @@ const key = (path: string) => path.normalize("NFC").toLowerCase();
 const fileKey = (name: string) => createHash("sha256").update(key(name)).digest("hex");
 function inside(root: string, target: string) {
   const name = relative(key(root), key(target));
-  return !isAbsolute(name) && name !== ".." && !name.startsWith("../");
+  return !isAbsolute(name) && name !== ".." && !name.startsWith(".." + sep);
 }
 function transaction<T>(dir: string, op: (db: DatabaseSync) => T): T {
   const db = new DatabaseSync(join(dir, "checkout-ownership.sqlite"));

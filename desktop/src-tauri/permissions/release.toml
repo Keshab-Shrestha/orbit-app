@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-release-center"
+description = "Read the state of Orbit's own source, and ask the owner to rebuild, preview or restart."
+commands.allow = ["release_center"]

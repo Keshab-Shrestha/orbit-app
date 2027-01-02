@@ -73,7 +73,7 @@ export function FilterChip({
     >
       {label}
       {count === undefined ? null : (
-        <span className="rounded-full bg-[var(--orbit-inset-bg-hover)] px-1.5 py-0.5 text-[10.5px] leading-none tabular-nums text-[var(--orbit-fg-3)]">
+        <span className="rounded-full bg-[var(--orbit-inset-bg-hover)] px-1.5 py-0.5 text-[length:var(--text-caption)] leading-none tabular-nums text-[var(--orbit-fg-3)]">
           {count}
         </span>
       )}

@@ -1,10 +1,11 @@
 import { candidateIndex } from "./graphLens";
-import { localVectors } from "./localVectors";
+import { localVectors, savedVectors } from "./localVectors";
 import { rememberGraph, withPreservedLinks } from "./noteMerge";
 import { useEffect, useState, useMemo } from "react";
 import { macDesktop } from "../../lib/macDefaults";
 import type { GraphEdge, GraphModel, GraphNode } from "./brainModel";
 
+// The same text as `overview` in sidecar/src/rag/memoryVectors.ts, so both make the same vector.
 function passage(node: GraphNode) {
   const text = node.body
     .replace(/^(Chat research|Source) · .*\n/, "")
@@ -21,9 +22,27 @@ function passage(node: GraphNode) {
   return (node.title + "\n" + excerpt).slice(0, 4096);
 }
 
+// Notes in the saved index need no model. Facts, documents and new notes are still matched live.
+async function vectorsOf(nodes: readonly GraphNode[], signal: AbortSignal) {
+  const saved = await savedVectors(signal).catch(() => {
+    signal.throwIfAborted();
+    return new Map<string, never>();
+  });
+  const vectors = nodes.map((node) => {
+    const entry = node.kind === "note" ? saved.get(node.id) : undefined;
+    return entry && node.updatedAt && Date.parse(node.updatedAt) === entry.updatedAt
+      ? entry.vector
+      : undefined;
+  });
+  const missing = nodes.filter((_, i) => !vectors[i]);
+  const live = missing.length ? await localVectors(missing.map(passage), signal, true) : [];
+  let next = 0;
+  return vectors.map((vector) => vector ?? live[next++]!);
+}
+
 async function connect(graph: GraphModel, signal: AbortSignal) {
   const nodes = graph.nodes.filter((n) => n.kind !== "ghost");
-  const vectors = await localVectors(nodes.map(passage), signal, true);
+  const vectors = await vectorsOf(nodes, signal);
   // Both signals can support the same relationship. Enrich inferred edges
   // in place in the projection, preserving authored links and their direction.
   const linked = new Map(graph.edges.map((e) => [e.from + ">" + e.to, e]));

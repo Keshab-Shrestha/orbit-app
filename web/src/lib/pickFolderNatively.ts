@@ -5,7 +5,7 @@
 export function folderFromAnswer(answer: unknown): string | null {
   if (typeof answer !== "object" || answer === null || !("path" in answer)) return null;
   const { path } = answer;
-  return typeof path === "string" && path.startsWith("/") ? path : null;
+  return typeof path === "string" && /^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(path) ? path : null;
 }
 
 /** Shows the system folder dialog. It resolves with the chosen folder, or null on Cancel. It rejects when the dialog cannot open. */

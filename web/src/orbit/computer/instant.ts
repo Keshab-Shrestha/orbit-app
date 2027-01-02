@@ -1,3 +1,4 @@
+import { portableDesktop } from "../../lib/macDefaults";
 type Native = { invoke(name: string, data: { words: string }): Promise<unknown> };
 
 export async function voiceInstantCommand(
@@ -11,7 +12,7 @@ export async function voiceInstantCommand(
 
 export async function instantCommand(words: string, signal?: AbortSignal): Promise<string | null> {
   const native = (window as Window & { __TAURI_INTERNALS__?: Native }).__TAURI_INTERNALS__;
-  if (!native || !/^(click|press|scroll|type|open) /i.test(words) || words.length > 500)
+  if (portableDesktop || !native || !/^(click|press|scroll|type|open) /i.test(words) || words.length > 500)
     return null;
   signal?.throwIfAborted();
   const receipt = await native.invoke("instant_command", { words }).catch(() => undefined);

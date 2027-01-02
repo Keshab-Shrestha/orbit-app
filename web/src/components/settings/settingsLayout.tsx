@@ -573,7 +573,7 @@ export function SettingsRow({
           ) : null}
         </div>
         {renderedControl ? (
-          <div className="flex w-full min-w-0 shrink-0 items-center gap-2 @min-[32rem]/settings-row:w-auto @min-[32rem]/settings-row:justify-end @min-[32rem]/settings-row:[&_:is(select,[data-slot=select-trigger])]:min-w-44">
+          <div data-settings-control="" className="flex w-full min-w-0 shrink-0 items-center gap-2 @min-[32rem]/settings-row:w-auto @min-[32rem]/settings-row:justify-end @min-[32rem]/settings-row:[&_:is(select,[data-slot=select-trigger])]:min-w-44">
             {renderedControl}
           </div>
         ) : null}

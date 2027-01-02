@@ -1,5 +1,5 @@
 import { noteBuildRead } from "../assistance/BuildEvidence.ts";
-import { macResources } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { periodic } from "../background/InternalWorkers.ts";
 import {
   CommandId,
@@ -641,7 +641,7 @@ export const make = Effect.gen(function* () {
     readFailures.delete(group.key);
     const [detail, activity] = read.value;
     for (const target of group.targets) {
-      if (macResources) noteBuildRead(target.thread.id, target.link, detail, now);
+      if (desktopHost) noteBuildRead(target.thread.id, target.link, detail, now);
       const life = lifeOf(target);
       const headSha = detail.headSha ?? life.headSha;
       const pushed = life.headSha !== null && headSha !== life.headSha;

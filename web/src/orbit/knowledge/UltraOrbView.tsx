@@ -1,4 +1,3 @@
-import { drawMemoryMoons, drawMemoryTracks } from "./memoryRings";
 import { landmarks } from "./graphLens";
 import { useVoiceActions } from "../voice/voiceActions";
 import { macDesktop } from "../../lib/macDefaults";
@@ -16,6 +15,13 @@ import { GroupKey } from "./GroupKey";
 import { degrees } from "./forceLayout";
 import { NAMED_DOTS, strongestLines, type Islands } from "./mapGroups";
 import { bindProgram, createPlanet, createProgram, orbitViewMatrix, perspectiveMatrix, programLocations } from "./orbPlanet";
+import moonFaceUrl from "./moon-face.jpg";
+
+let moonImage: HTMLImageElement | null = null;
+function loadMoonImage() {
+  if (!moonImage) { moonImage = new Image(); moonImage.src = moonFaceUrl; }
+  return moonImage;
+}
 
 export interface UltraOrbViewProps {
   readonly studioVariant?: "original"|"quiet";
@@ -68,7 +74,7 @@ const CAMERA_EASE = 0.09;
 const CAMERA_REST = 0.0005;
 const PICK_RADIUS = 18;
 /** The strength of the core and the shell behind the notes. A calm background keeps the notes easy to read. */
-const CALM = { core: 0.13, shell: 0.1 };
+const CALM = { core: 1, shell: 0.1 };
 
 function pushSeg(out: number[], x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, r: number, g: number, b: number, a: number) {
   out.push(x1, y1, z1, r, g, b, a, x2, y2, z2, r, g, b, a);
@@ -140,7 +146,7 @@ export function UltraOrbView({
 
   const libraryScale = macDesktop ? Math.sqrt(1 + model.nodes.length / 32) : 1;
   // More open folders and notes give a larger orb. At the limit it fills the window.
-  const growth = macDesktop ? Math.min(1.3, Math.sqrt(1 + model.nodes.length / 100)) : 1;
+  const growth = macDesktop ? Math.min(1.45, Math.sqrt(1 + model.nodes.length / 60)) : 1;
   const nearest = macDesktop ? 1 / libraryScale : 2;
   const dragRef = useRef<{ x: number; y: number; moved: number } | null>(null);
   const camRef = useRef({ theta: 0.4, phi: 0.14, dist: 6 / growth, targetTheta: 0.4, targetPhi: 0.14, targetDist: 6 / growth, mode: "growth" });
@@ -170,6 +176,8 @@ export function UltraOrbView({
   ] : []);
   const overlay = useRef<HTMLCanvasElement>(null);
   const orbiters = useRef<HTMLCanvasElement>(null);
+  /** When each satellite first joined, so a new memory visibly arrives. */
+  const satelliteSeen = useRef(new Map<string, number>());
   const obscured = useRef(panelOpen);
   const hover = useRef<string | null>(null);
   const selectedRef = useRef(selectedId);
@@ -423,8 +431,10 @@ export function UltraOrbView({
       const cam = camRef.current;
       const dragging = !!dragRef.current;
       const settled = cam.theta === cam.targetTheta && cam.phi === cam.targetPhi && cam.dist === cam.targetDist;
-      // Follow the pointer at the display rate. Only the ambient motion runs at a lower rate.
-      const interval = dragging || !settled ? 0 : !macDesktop ? 1000/32 : slowUntil>now ? 250 : obscured.current ? 125 : 1000/32;
+      // Follow the pointer at the display rate. Ambient motion stays at a
+      // steady 30fps; a covered orb eases to 15, a busy GPU to 20. Never
+      // the old 4-8fps steps, which read as a broken, stuttering orb.
+      const interval = dragging || !settled ? 0 : slowUntil>now ? 1000/20 : obscured.current ? 1000/15 : 1000/30;
       // The margin keeps a frame that arrives slightly early.
       if (now - lastFrame < interval - 4) return;
       const elapsed = Math.min(now - lastFrame, 80) / 1000;
@@ -502,8 +512,10 @@ export function UltraOrbView({
       gl.uniform1f(shell.u.uDpr!, dpr);
       gl.uniform1f(shell.u.uDark!, uDarkVal);
       const pSeedLoc = shell.a.aSeed!;
-      // The waves of the shell cross the lines and the names. Only an orb without named dots shows them.
-      if (pSeedLoc >= 0 && !((clusters || isles) && visibleNodes.length)) {
+      // No particle shell: the extra outer layer carried no information,
+      // crossed the lines and names, and cost the frame rate. The core,
+      // the notes and one thin orbit track are the whole picture.
+      if (false && pSeedLoc >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
         gl.enableVertexAttribArray(pSeedLoc);
         gl.vertexAttribPointer(pSeedLoc, 3, gl.FLOAT, false, 0, 0);
@@ -577,14 +589,140 @@ export function UltraOrbView({
         return { ctx: layer, view, radius: shellRadius, dark: isDark, inspecting: !!active || rag.size > 0 };
       };
       if (moving) {
-        const rings = begin(moving);
-        if (ringsVisible) {
-          moving.translate(w / 2, h / 2);
-          drawMemoryMoons(rings, t);
+        // One satellite per memory node, orbiting the Earth core. A new
+        // node joins with a short arrival: it scales in on its orbit.
+        // No hard cap: every 240 satellites fill one orbit layer, then a
+        // new, larger layer begins outside it. Earth itself also grows
+        // with the library, so the system scales as a whole.
+        begin(moving);
+        const PER_LAYER = 240;
+        const seen = satelliteSeen.current;
+        visibleNodes.forEach((node, index) => {
+          const layer = Math.floor(index / PER_LAYER);
+          let hash = 0;
+          for (let i = 0; i < node.id.length; i++) hash = (hash * 31 + node.id.charCodeAt(i)) >>> 0;
+          const seed = (hash % 10000) / 10000;
+          const seed2 = ((hash >> 8) % 10000) / 10000;
+          if (!seen.has(node.id)) seen.set(node.id, t);
+          const arrival = Math.min(1, Math.max(0, (t - (seen.get(node.id) ?? t)) / 1.2));
+          const easeArrival = 1 - (1 - arrival) ** 3;
+          const orbitRadius = (node.kind === "fact" ? 2.3 : node.kind === "source" ? 2.9 : 2.6) + layer * 0.55 + seed2 * 0.42;
+          const inclination = (seed - 0.5) * 1.1;
+          const angle = seed * Math.PI * 2 + t * (0.035 + seed2 * 0.03) * (index % 2 ? 1 : -1);
+          const px = Math.cos(angle) * orbitRadius;
+          const py = Math.sin(angle) * Math.sin(inclination) * orbitRadius;
+          const pz = Math.sin(angle) * Math.cos(inclination) * orbitRadius;
+          const point = projectPlace([px, py, pz]);
+          if (!point) return;
+          const centreDist = Math.hypot(point.sx - w / 2, point.sy - h / 2);
+          if (!point.near && centreDist < shellRadius * 0.94) return;
+          const isActive = node.id === active;
+          const body = (isActive ? 2.6 : 1.55) * easeArrival / (1 + layer * 0.18);
+          if (body < 0.25) return;
+          const palette = isDark ? KIND_RGB_DARK : KIND_RGB_LIGHT;
+          const [r, g, b] = palette[node.kind];
+          moving.save();
+          moving.translate(point.sx, point.sy);
+          moving.rotate(angle + Math.PI / 2);
+          moving.globalAlpha = (point.near ? 0.95 : 0.45) * easeArrival;
+          // Satellite icon, like the reference: panel grids and a body.
+          moving.fillStyle = `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)})`;
+          moving.fillRect(-body * 2.3, -body * 0.5, body * 1.4, body);
+          moving.fillRect(body * 0.9, -body * 0.5, body * 1.4, body);
+          moving.strokeStyle = "rgb(255 255 255 / 0.55)";
+          moving.lineWidth = Math.max(0.5, body * 0.12);
+          moving.strokeRect(-body * 2.3, -body * 0.5, body * 1.4, body);
+          moving.strokeRect(body * 0.9, -body * 0.5, body * 1.4, body);
+          moving.beginPath();
+          moving.moveTo(-body * 1.6, -body * 0.5); moving.lineTo(-body * 1.6, body * 0.5);
+          moving.moveTo(body * 1.6, -body * 0.5); moving.lineTo(body * 1.6, body * 0.5);
+          moving.stroke();
+          moving.fillStyle = "#f2f5fa";
+          moving.fillRect(-body * 0.55, -body * 0.7, body * 1.1, body * 1.4);
+          if (isActive) {
+            moving.strokeStyle = moving.fillStyle;
+            moving.beginPath();
+            moving.arc(0, 0, body * 2.6, 0, Math.PI * 2);
+            moving.stroke();
+          }
+          moving.restore();
+        });
+        // One moon, revolving slowly around Earth outside the satellite
+        // layers. It hides behind Earth on the far side.
+        const moonAngle = t * 0.07 + 1.2;
+        const moonRadius = 3.65;
+        // The moon's path: one thin fixed ellipse, faint behind Earth.
+        moving.save();
+        moving.lineWidth = 1;
+        for (let i = 0; i < 160; i++) {
+          const a0 = (i / 160) * Math.PI * 2;
+          const a1 = ((i + 1) / 160) * Math.PI * 2;
+          const p0 = projectPlace([Math.cos(a0) * moonRadius, Math.sin(a0) * Math.sin(0.32) * moonRadius, Math.sin(a0) * Math.cos(0.32) * moonRadius]);
+          const p1 = projectPlace([Math.cos(a1) * moonRadius, Math.sin(a1) * Math.sin(0.32) * moonRadius, Math.sin(a1) * Math.cos(0.32) * moonRadius]);
+          if (!p0 || !p1) continue;
+          const behind = !p0.near && Math.hypot(p0.sx - w / 2, p0.sy - h / 2) < shellRadius * 0.98;
+          moving.strokeStyle = behind ? "rgb(190 205 230 / 0.10)" : "rgb(190 205 230 / 0.38)";
+          moving.setLineDash([2, 5]);
+          moving.beginPath();
+          moving.moveTo(p0.sx, p0.sy);
+          moving.lineTo(p1.sx, p1.sy);
+          moving.stroke();
+        }
+        moving.restore(); 
+        const moonPoint = projectPlace([
+          Math.cos(moonAngle) * moonRadius,
+          Math.sin(moonAngle) * Math.sin(0.32) * moonRadius,
+          Math.sin(moonAngle) * Math.cos(0.32) * moonRadius,
+        ]);
+        if (moonPoint) {
+          const centreDist = Math.hypot(moonPoint.sx - w / 2, moonPoint.sy - h / 2);
+          if (moonPoint.near || centreDist > shellRadius * 0.98) {
+            const moonSize = Math.max(11, shellRadius * 0.085);
+            moving.save();
+            moving.globalAlpha = moonPoint.near ? 1 : 0.6;
+            // Soft glow so the moon feels lit, not dead.
+            const glow = moving.createRadialGradient(moonPoint.sx, moonPoint.sy, moonSize * 0.6, moonPoint.sx, moonPoint.sy, moonSize * 2.4);
+            glow.addColorStop(0, "rgb(220 230 245 / 0.35)");
+            glow.addColorStop(1, "rgb(220 230 245 / 0)");
+            moving.fillStyle = glow;
+            moving.beginPath();
+            moving.arc(moonPoint.sx, moonPoint.sy, moonSize * 2.4, 0, Math.PI * 2);
+            moving.fill();
+            // Real moon face texture, clipped to the disc.
+            moving.beginPath();
+            moving.arc(moonPoint.sx, moonPoint.sy, moonSize, 0, Math.PI * 2);
+            moving.clip();
+            const face = loadMoonImage();
+            if (face.complete && face.naturalWidth > 0) {
+              moving.drawImage(face, moonPoint.sx - moonSize, moonPoint.sy - moonSize, moonSize * 2, moonSize * 2);
+            } else {
+              moving.fillStyle = "#d7dce4";
+              moving.fillRect(moonPoint.sx - moonSize, moonPoint.sy - moonSize, moonSize * 2, moonSize * 2);
+            }
+            // Sunlight from upper right, shadow toward lower left.
+            const shade = moving.createRadialGradient(
+              moonPoint.sx + moonSize * 0.45, moonPoint.sy - moonSize * 0.45, moonSize * 0.2,
+              moonPoint.sx, moonPoint.sy, moonSize * 1.25,
+            );
+            shade.addColorStop(0, "rgb(255 255 255 / 0.18)");
+            shade.addColorStop(0.55, "rgb(0 0 0 / 0)");
+            shade.addColorStop(1, "rgb(5 8 18 / 0.55)");
+            moving.fillStyle = shade;
+            moving.fillRect(moonPoint.sx - moonSize, moonPoint.sy - moonSize, moonSize * 2, moonSize * 2);
+            moving.restore();
+            moving.save();
+            moving.globalAlpha = moonPoint.near ? 0.5 : 0.25;
+            moving.strokeStyle = "rgb(230 238 250 / 0.8)";
+            moving.lineWidth = 1;
+            moving.beginPath();
+            moving.arc(moonPoint.sx, moonPoint.sy, moonSize, 0, Math.PI * 2);
+            moving.stroke();
+            moving.restore();
+          }
         }
       }
       if (ink && changed) {
-        const rings = begin(ink);
+        begin(ink);
         const accent = isDark ? "#c1b5ff" : "#6946b7";
         const points = new Map<string, { sx: number; sy: number; near: boolean; front: number }>();
         const drawn = !crowded ? visibleNodes
@@ -593,25 +731,7 @@ export function UltraOrbView({
           const point = project(node);
           if (point) points.set(node.id, point);
         }
-        if (ringsVisible) {
-          ink.save();
-          ink.translate(w / 2, h / 2);
-          drawMemoryTracks(rings);
-          ink.restore();
-          if (!crowded && points.size) {
-            // Keep the decorative tracks clear of selectable node centers.
-            ink.save();
-            ink.globalCompositeOperation = "destination-out";
-            ink.fillStyle = "#000";
-            ink.beginPath();
-            for (const point of points.values()) {
-              ink.moveTo(point.sx + 5, point.sy);
-              ink.arc(point.sx, point.sy, 5, 0, Math.PI * 2);
-            }
-            ink.fill();
-            ink.restore();
-          }
-        }
+        // No orbit-track coating around Earth. Satellites are the layer.
         if (clusters) drawClusterLines(ink, { rest, all: visibleEdges }, clusters, nodePositions3D, projectPlace, { dark: isDark, active });
         else for (const edge of quiet && !active ? [] : visibleEdges) {
           const lit = edge.from === active || edge.to === active;
@@ -753,6 +873,7 @@ export function UltraOrbView({
       ref={mountRef}
       data-testid="ultra-orb-view"
       className="relative h-[clamp(22rem,62svh,52rem)] w-full overflow-hidden rounded-[var(--orbit-radius-md)] border border-[var(--orbit-border)] orbit-memory-orb-stage"
+      style={{ background: "radial-gradient(120% 120% at 50% 42%, #101a30 0%, #070b16 55%, #03050a 100%)" }}
     >
       <canvas
         ref={canvasRef}

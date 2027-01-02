@@ -28,7 +28,7 @@ function ActivityTime({ row, environmentId }: { row: TeamAssignment; environment
     ref={tickTextContent(now => "Last update " + formatAgo(at, new Date(now)), true)} />;
 }
 
-export type TeamView = "Overview" | "Flow" | "Activity" | "Chat" | "Needs you";
+export type TeamView = "Live" | "Overview" | "Flow" | "Activity" | "Chat" | "Needs you";
 export function AssignmentTrace({ manager, view, setView, runs, scheduler, rows, environmentId, selected, onSelect, messages, inspect, preferences }: {
   manager?: import("./TeamBoard").Manager | undefined;
   view: TeamView;
@@ -44,8 +44,8 @@ export function AssignmentTrace({ manager, view, setView, runs, scheduler, rows,
   const { aliases } = useAliases(environmentId);
   const waiting=rows.filter(r=>r.needsHelp||r.approval);
   const groups = decisionGroups(waiting, manager?.earlier ? null : manager?.goal);
-  const views = macDesktop ? (["Overview", "Activity", "Needs you"] as const) : (["Overview", "Flow", "Activity"] as const);
-  const chat = macDesktop && view === "Chat";
+  const views = macDesktop ? (["Live", "Overview", "Activity", "Needs you"] as const) : (["Overview", "Flow", "Activity"] as const);
+  const chat = macDesktop && (view === "Chat" || view === "Live");
   const board = macDesktop && view === "Overview";
   const ordered = view==="Needs you"?waiting:view === "Activity"
     ? rows.toSorted((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
@@ -109,7 +109,7 @@ export function AssignmentTrace({ manager, view, setView, runs, scheduler, rows,
       {visibleViews.map(name => <button key={name} type="button" aria-pressed={view === name}
         className="rounded-md px-2 py-1 text-sm text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground hover:bg-muted focus-visible:outline-ring"
         onClick={() => setView(name)}>{macDesktop&&name==="Overview"?"Board":name==="Needs you"?"Review "+groups.length:name}</button>)}
-      {macDesktop && <button type="button" aria-pressed={chat}
+      {macDesktop && <button type="button" aria-pressed={view === "Chat"}
         className="rounded-md px-2 py-1 text-sm text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground hover:bg-muted focus-visible:outline-ring"
         onClick={() => onSelect(null)}>Chat</button>}
     </div>

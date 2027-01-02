@@ -1,4 +1,4 @@
-import { desktopAppearance, macDesktop } from "../lib/macDefaults";
+import { macDesktop } from "../lib/macDefaults";
 import "../synara/macSurfaces.css";
 import {StudioReady} from "../orbit/overview/StudioReady";
 import {ActivityHost} from "../orbit/overview/ActivityHost";
@@ -57,7 +57,7 @@ import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { OrbitRail } from "../orbit/nav/OrbitRail";
-import { hasPagePane, isChatPanePath } from "../orbit/nav/railModel";
+import { isChatPanePath } from "../orbit/nav/railModel";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
@@ -421,15 +421,17 @@ export function AppSidebarLayout({
   const [brandWidth, setBrandWidth] = useState(0);
   const sheet = useMediaQuery("(max-width: 767px)");
   const railWidth = sheet ? 52 : RAIL_WIDTH;
-  const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth) + railWidth;
+  // Navigation and chats share one column on a wide window. A narrow window shows them apart.
+  const extraWidth = sheet ? railWidth : 0;
+  const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth) + extraWidth;
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
   const shownSidebarWidth = clampThreadSidebarWidth(
-    sidebarWidth + railWidth,
+    sidebarWidth + extraWidth,
     sidebarMinimumWidth,
     sidebarMaximumWidth,
   );
   const saveSidebarWidth = (total: number) => {
-    const width = total - railWidth;
+    const width = total - extraWidth;
     try {
       setLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, width, Schema.Finite);
     } catch (error) {
@@ -457,8 +459,11 @@ export function AppSidebarLayout({
   const phone = usePhoneLayout() && showSidebar;
   const separateNav = phone || sheet;
   const chatPage = isChatPanePath(pathname);
-  // The chats stay on the chat pages. Another page opens this pane only for its own list.
-  const paneAllowed = chatPage || (!separateNav && hasPagePane(pathname, macDesktop));
+  // One sidebar serves every page. On a phone the chats have their own page.
+  const paneAllowed = chatPage || !separateNav;
+  // The rail is icons only, always. The expanded panel (names, search and
+  // the chat list) pops out over the page when needed and goes away again;
+  // it never pushes the page or competes with a page's own left panel.
   const keyboardOpen = useSoftwareKeyboardOpen();
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -487,14 +492,15 @@ export function AppSidebarLayout({
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <ChatShell
         className={phone ? "min-h-0!" : "h-[calc(100dvh-var(--orbit-titlebar-h))]! min-h-0!"}
-        data-mac-orbit={desktopAppearance ? "" : undefined}
+        data-mac-orbit={macDesktop ? "" : undefined}
         macBudget={macDesktop && chatPage ? {viewport: viewportWidth, sidebar: shownSidebarWidth} : undefined}
         data-phone-shell={phone ? "" : undefined}
         data-keyboard-open={phone && keyboardOpen ? "" : undefined}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
-        defaultOpen
-        storageKey="orbit.sidebar.extended.v1"
-        suppressed={!paneAllowed}
+        defaultOpen={false}
+        storageKey="orbit.sidebar.chatlist.v4"
+        suppressed={!paneAllowed || (!separateNav && !isChatPanePath(pathname))}
+        data-sidebar-popout="" 
         style={sidebarProviderStyle}
       >
         {showSidebar ? (

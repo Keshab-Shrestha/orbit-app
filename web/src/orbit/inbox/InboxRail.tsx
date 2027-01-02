@@ -4,7 +4,8 @@ import { RailPane } from "../nav/RailPane";
 import { ListEntry, ListSearch, ListSection } from "../nav/ContextList";
 import { ago } from "../helpers/format";
 import type { useInbox } from "./useInbox";
-import { isRecovering, type Decision } from "./decisions";
+import type { ApprovalGroup } from "./Approvals";
+import { byType, isRecovering, typeOf, type Decision } from "./decisions";
 
 export function focusKey(row: Decision) {
   if (row.thread) return "thread:" + row.thread;
@@ -13,6 +14,8 @@ export function focusKey(row: Decision) {
   if (row.operation) return "operation:" + row.operation.id;
   return row.id;
 }
+/** The rail opens one list of approvals with this key and its type. */
+export const GROUP_KEY = "type:";
 export type UpdateRow = {
   id: string;
   title: string;
@@ -31,7 +34,9 @@ export function InboxRail({
   focus,
   choose,
   updates,
+  groups,
 }: {
+  groups: readonly ApprovalGroup[];
   inbox: ReturnType<typeof useInbox>;
   rows: readonly UpdateRow[];
   focus: Focus;
@@ -48,14 +53,14 @@ export function InboxRail({
       title: "Requires you",
       icon: Inbox,
       tone: "attention",
-      count: pending.length,
-      entries: [...pending, ...later].map((d) => ({
+      count: pending.length + groups.reduce((sum, group) => sum + group.count, 0),
+      entries: [...[...pending.toSorted(byType), ...later].map((d) => ({
         id: focusKey(d),
         title: d.title,
-        detail: (d.until ? "Snoozed · " : "") + d.reason + " · " + d.group,
+        detail: (d.until ? "Snoozed · " : typeOf(d) + " · ") + d.reason + " · " + d.group,
         time: ago(d.time, now),
         icon: CircleAlert,
-      })),
+      })), ...groups.map((group) => ({ id: GROUP_KEY + group.type, title: group.type, detail: group.count + " to review", time: "", icon: CircleAlert }))],
     },
     {
       title: "Recovering",

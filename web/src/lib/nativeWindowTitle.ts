@@ -30,6 +30,7 @@ export function pageForPath(pathname: string, chatTitle: string | null): string 
   if (pathname === "/settings" || pathname.startsWith("/settings/")) return "Settings";
   if (pathname === "/welcome") return "Welcome";
   if (pathname === "/pair") return "Pair device";
+  if (pathname === "/git") return "Git";
   if (pathname === "/pull-requests") return "Pull requests";
   if (pathname === "/usage") return "Usage";
   const orbit = ORBIT_PAGES.find((p) => pathname === p.path || pathname.startsWith(`${p.path}/`));

@@ -2,7 +2,7 @@ import { clearReceipts } from "../../orbit/setup/assignments";
 import { updateOperation, clearOperations } from "../../orbit/setup/operations";
 import { trackRequest } from "../../orbit/api/requestActivity";
 import { useEffect, useSyncExternalStore } from "react";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 
 type Snapshot = {
   disk: number | null;
@@ -31,7 +31,7 @@ type State = {
   preference: string;
 };
 const key = "orbit.mac.memory.localModel";
-let state: State = { busy: false, status: "Waiting for Mac", preference: "" };
+let state: State = { busy: false, status: `Waiting for ${computerName}`, preference: "" };
 let active: AbortController | undefined;
 const listeners = new Set<() => void>();
 function update(patch: Partial<State>) {
@@ -62,7 +62,7 @@ export async function setupRequest(action: string, signal?: AbortSignal, id?: st
       body: JSON.stringify({ action, id }),
       signal: signal ?? null,
     });
-    if (!result.ok) throw Error("Mac setup unavailable");
+    if (!result.ok) throw Error(`${computerName} setup unavailable`);
     return result.json();
   });
 }
@@ -92,7 +92,7 @@ export async function transfer(
         id: "pull-" + job.id,
         title: "Download Qwen",
         owner: "Setup",
-        boundary: "Ollama registry → this Mac",
+        boundary: `Ollama registry → this ${computerName}`,
         state: busy
           ? "Running"
           : job.state === "Ready"
@@ -117,7 +117,7 @@ export async function transfer(
           id: "pull-" + job.id,
           title: "Download Qwen",
           owner: "Setup",
-          boundary: "Ollama registry → this Mac",
+          boundary: `Ollama registry → this ${computerName}`,
           state: "Interrupted",
           updated: job.updated,
           detail: "Connection lost. Rechecking status only.",
@@ -141,7 +141,7 @@ function scanStatus() {
           ? "Failed"
           : "Completed",
     updated: Date.now(),
-    boundary: "This Mac · loopback only",
+    boundary: `This ${computerName} · loopback only`,
     detail: state.status,
     stop: state.busy ? stopScan : undefined,
   });
@@ -159,7 +159,7 @@ export async function scanMac() {
   if (!macDesktop || active) return state.status;
   const request = new AbortController();
   active = request;
-  update({ busy: true, status: "Checking this Mac…" });
+  update({ busy: true, status: `Checking this ${computerName}…` });
   scanStatus();
   try {
     const data: Snapshot = await setupRequest(
@@ -167,7 +167,7 @@ export async function scanMac() {
       AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
     );
     if (active === request)
-      update({ busy: false, status: "Checked this Mac", data, checked: Date.now() });
+      update({ busy: false, status: `Checked this ${computerName}`, data, checked: Date.now() });
   } catch {
     if (active === request)
       update({ busy: false, status: "Check failed. Reconnect to Orbit and retry." });
@@ -221,5 +221,5 @@ function resetMacDiscovery() {
   window.clearTimeout(poll);
   clearOperations();
   clearReceipts();
-  state = { busy: false, status: "Waiting for Mac", preference: "" };
+  state = { busy: false, status: `Waiting for ${computerName}`, preference: "" };
 }

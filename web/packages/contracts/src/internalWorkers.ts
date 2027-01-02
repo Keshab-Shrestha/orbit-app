@@ -38,7 +38,7 @@ export const InternalWorker = Schema.Struct({
     }))),
     fleet: Schema.optional(Schema.Literals(["ready","offline","enrolling","paused"])),
     local: Schema.optional(NonNegativeInt),
-    used: NonNegativeInt, pending: NonNegativeInt, limit: NonNegativeInt, waiting: NonNegativeInt,
+    used: NonNegativeInt, pending: NonNegativeInt, waiting: NonNegativeInt,
   })),
   // Shared across diagnostic clients. A dispatch is not an acknowledgement.
   attempts:Schema.optional(Schema.Array(WorkerAttempt)),

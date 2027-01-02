@@ -1,0 +1,14 @@
+/* The colors of a station follow the theme. */
+.station-art { --planet: var(--app-theme-focus, #7399e7); --belt: var(--app-theme-message-action, #e2ad72); display: block; flex: none; color: color-mix(in srgb, var(--planet) 78%, #173456); border-top-color: color-mix(in srgb, var(--belt) 76%, #321f30); image-rendering: pixelated; }
+.dark .station-art { color: var(--planet); border-top-color: var(--belt); }
+[data-theme-id="paper"] .station-art { --planet: #6d8791; --belt: #3f9d63; }
+html:not([data-theme-id]) .station-art { --planet: #c08c50; --belt: #edc784; }
+[data-theme-id="grove"] .station-art { --planet: #8ca965; --belt: #d5bc7c; }
+[data-theme-id="ocean"] .station-art { --planet: #42a68e; --belt: #9edec3; }
+[data-theme-id="harbor"] .station-art { --planet: #5b8fd0; --belt: #a9cdf2; }
+[data-theme-id="plum"] .station-art { --planet: #9a6cc4; --belt: #d9b8ec; }
+[data-theme-id="iris"] .station-art { --planet: #bd6078; --belt: #edac9a; }
+[data-theme-id="ember"] .station-art { --planet: #d26b50; --belt: #e2aa5b; }
+[data-theme-id="umber"] .station-art { --planet: #cfa06c; --belt: #f1dcc0; }
+[data-theme-id="orbit-chat"] .station-art { --planet: #93948f; --belt: #cbcbc1; }
+[data-theme-id="monochrome"] .station-art { --planet: #898989; --belt: #d2d2d2; filter:grayscale(1) }

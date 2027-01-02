@@ -1,12 +1,10 @@
 import { MoonIcon, SunIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-import {
-  STANDARD_THEME_PREVIEW_COLORS as SHARED_STANDARD_THEME_PREVIEW_COLORS,
-  THEME_PREVIEW_RENDER_SPECS,
-} from "@orbit/shared/themePreview";
+import { THEME_PREVIEW_RENDER_SPECS } from "@orbit/shared/themePreview";
 import { cn } from "../../lib/utils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
+  getDefaultThemeColors,
   getThemeColorsForMode,
   getThemeModes,
   type ThemeAppearance,
@@ -35,25 +33,10 @@ export type ThemeCardDefinition = {
 export type ThemeMode = ThemeAppearance | "system";
 export type ThemeCardPreviewColors = ThemeCardPreview["colors"];
 
-const STANDARD_THEME_PREVIEW_COLORS: Record<
-  ThemeAppearance,
-  Readonly<Record<ThemePreviewRole, string>>
-> = {
-  light: {
-    sidebar: "#fafafa",
-    surface: "#ffffff",
-    accentSurface: "#f4f4f5",
-    messageSurface: "#e4e4e7",
-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.light,
-  },
-  dark: {
-    sidebar: "#0a0a0a",
-    surface: "#121212",
-    accentSurface: "#262626",
-    messageSurface: "#212121",
-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.dark,
-  },
-};
+function previewRolesOf(colors: ThemeDefinition["colors"]): ThemeCardPreviewColors {
+  const { sidebar, canvas, surface, accentSurface, accent, messageSurface, messageAction } = colors;
+  return { sidebar, canvas, surface, accentSurface, accent, messageSurface, messageAction };
+}
 
 export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
   {
@@ -61,7 +44,7 @@ export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
     label: "Orbit",
     previews: (["light", "dark"] as const).map((mode) => ({
       mode,
-      colors: STANDARD_THEME_PREVIEW_COLORS[mode],
+      colors: previewRolesOf(getDefaultThemeColors(mode)),
     })),
   },
 ];
@@ -81,15 +64,7 @@ export function getThemeCardDefinition(theme: ThemeDefinition): ThemeCardDefinit
       const colors = getThemeColorsForMode(theme, mode) ?? theme.colors;
       return {
         mode,
-        colors: {
-          sidebar: colors.sidebar,
-          canvas: colors.canvas,
-          surface: colors.surface,
-          accentSurface: colors.accentSurface,
-          accent: colors.accent,
-          messageSurface: colors.messageSurface,
-          messageAction: colors.messageAction,
-        },
+        colors: previewRolesOf(colors),
       };
     }),
   };
@@ -148,7 +123,29 @@ export function ThemePreviewCircle({
   );
 }
 
-export function ThemePreviewCircles({
+/** A small picture of the app in the real colors of the theme. */
+function ThemePreviewPane({ colors }: { colors: ThemeCardPreviewColors }) {
+  const line = "rgb(127 127 127 / 0.32)";
+  return (
+    <svg aria-hidden className="absolute inset-0 size-full" focusable="false" preserveAspectRatio="xMidYMid slice" viewBox="0 0 136 112">
+      <rect width="136" height="112" fill={colors.canvas} />
+      <rect width="36" height="112" fill={colors.sidebar} />
+      <rect x="6" y="12" width="24" height="7" rx="3.5" fill={colors.accentSurface} />
+      <rect x="6" y="25" width="20" height="4" rx="2" fill={line} />
+      <rect x="6" y="35" width="23" height="4" rx="2" fill={line} />
+      <rect x="6" y="45" width="17" height="4" rx="2" fill={line} />
+      <rect x="76" y="12" width="52" height="15" rx="7" fill={colors.messageSurface} />
+      <rect x="83" y="18" width="36" height="3.5" rx="1.75" fill={line} />
+      <rect x="46" y="38" width="66" height="4" rx="2" fill={line} />
+      <rect x="46" y="48" width="48" height="4" rx="2" fill={line} />
+      <rect x="46" y="60" width="30" height="5" rx="2.5" fill={colors.accent} />
+      <rect x="44" y="82" width="84" height="20" rx="8" fill={colors.surface} stroke={line} />
+      <circle cx="118" cy="92" r="6" fill={colors.messageAction} />
+    </svg>
+  );
+}
+
+export function ThemePreviewPanes({
   label,
   activeModes,
   onSelectMode,
@@ -160,7 +157,7 @@ export function ThemePreviewCircles({
   previews: ThemeCardDefinition["previews"];
 }) {
   return (
-    <div className="flex min-h-16 items-center justify-center gap-2.5 px-3 pt-3">
+    <div className="flex h-28">
       {previews.map((preview) => {
         const mode = preview.mode;
         const isPicked = activeModes.includes(mode);
@@ -171,33 +168,24 @@ export function ThemePreviewCircles({
                 <button
                   aria-label={`Use ${label} ${mode} mode`}
                   aria-pressed={isPicked}
-                  className={cn(
-                    "relative flex size-[68px] shrink-0 transform-gpu cursor-pointer items-center justify-center rounded-full p-1.5 outline-none transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-5 focus-visible:outline-foreground/60",
-                    isPicked && "hover:scale-100",
-                  )}
+                  className="relative min-w-0 flex-1 cursor-pointer overflow-hidden outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-5 focus-visible:outline-foreground/60"
                   onClick={(event) => {
                     event.stopPropagation();
                     onSelectMode(mode);
                   }}
                   type="button"
-                  // Appearance draws this theme as a planet in its own sky (sky/library.css).
-                  style={{
-                    "--tile-sky": preview.colors.canvas,
-                    "--tile-planet": preview.colors.accent,
-                    "--tile-belt": preview.colors.messageAction,
-                  } as CSSProperties}
                 >
-                  <ThemePreviewCircle colors={preview.colors} mode={mode} />
+                  <ThemePreviewPane colors={preview.colors} />
                   {isPicked ? (
                     <>
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-0 rounded-full"
+                        className="pointer-events-none absolute inset-1.5 rounded-lg"
                         style={{ boxShadow: "inset 0 0 0 2px var(--ring)" }}
                       />
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute bottom-0.5 right-0.5 flex size-5 items-center justify-center rounded-full border border-border/70 bg-background text-foreground shadow-sm"
+                        className="pointer-events-none absolute right-3 top-3 flex size-5 items-center justify-center rounded-full border border-border/70 bg-background text-foreground shadow-sm"
                       >
                         {mode === "light" ? (
                           <SunIcon className="size-3" />

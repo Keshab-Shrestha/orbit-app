@@ -1,11 +1,17 @@
-import { SpecialistRail, DeliverySettings } from "../helpers/SpecialistRail";
+import { DeliverySettings } from "../helpers/SpecialistRail";
 import { useDeliveryRoutes } from "../helpers/deliveryRoutes";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useAliases } from "../voice/agentAliases";
 import { AgentAliasField } from "../voice/AgentAliasField";
 import { macDesktop } from "../../lib/macDefaults";
-import { TeamSky } from "../../sky/TeamSky";
-import { useOpenBotChat } from "../bots/useBots";
+import { useBots, useOpenBotChat } from "../bots/useBots";
+import { BotDetail } from "../bots/BotDetail";
+import { CrewBoard } from "../bots/CrewBoard";
+import { crewOf, needsOwner } from "../bots/crewModel";
+import { CrewSky } from "../bots/CrewSky";
+import { useManagerTeam } from "../bots/ManagerPanels";
+import { Segments } from "../bots/Segments";
+import { ListSearch } from "../nav/ContextList";
 import { AgentProfile } from "../helpers/TeamInsights";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
 import { Plus } from "lucide-react";
@@ -16,21 +22,21 @@ import { agentMentionPrompt, newAgentFromValues, type AgentFormPatch } from "../
 import { orbitPageMeta } from "../orbitPages";
 import { useOrbitApi, useOrbitQuery, type Agent, type Task } from "../api";
 import { AgentDetail } from "../helpers/AgentDetail";
-import { CeoActivitySection } from "../helpers/CeoActivitySection";
-import { ceoActivity, type CeoItem } from "../helpers/ceoActivity";
 import { ErrorLine, Skeleton } from "../helpers/controls";
 import { Button } from "../../components/ui/button";
 import { NewAgentDialog, type NewAgentValues } from "../helpers/NewAgentDialog";
 import { Modal } from "../helpers/Modal";
-import { ProposedAgents } from "../helpers/ProposedAgents";
 import { NewTaskDialog } from "../helpers/NewTaskDialog";
 import { showToast } from "../knowledge/Toast";
 import { useAgentLoads } from "../helpers/useAgentLoads";
+import { workerStates } from "../helpers/workerState";
 
-import { OrbitPage, EmptyState } from "../ui";
+import { OrbitPage } from "../ui";
 
 const meta = orbitPageMeta("agents");
 const NO_TASKS: ReadonlyArray<Task> = [];
+const NO_AGENTS: ReadonlyArray<Agent> = [];
+const VIEWS = [{ key: "sky", label: "Sky" }, { key: "board", label: "Board" }] as const;
 
 export function AgentsPage() {
   const api = useOrbitApi();
@@ -38,18 +44,22 @@ export function AgentsPage() {
   const [taskFor, setTaskFor] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useState<"sky" | "board">("board");
+  const [pickedBot, setPickedBot] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const openBot = useOpenBotChat();
+  const bots = useBots();
+  const managers = useManagerTeam(bots.length);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadTeam = useCallback(async (client: typeof api) => {
-    const [agents, tasks, routines, skills, proposals] = await Promise.all([
+    const [agents, tasks, routines, skills] = await Promise.all([
       client.agents.list(),
       client.tasks.list(),
       client.routines.list(),
       client.skills.list(),
-      client.agentProposals.list(),
     ]);
-    return { agents, tasks, routines, skills, proposals };
+    return { agents, tasks, routines, skills };
   }, []);
   const team = useOrbitQuery(["agents", "tasks", "routines", "skills"], loadTeam);
 
@@ -57,10 +67,9 @@ export function AgentsPage() {
   const routes = useDeliveryRoutes(environment);
   const [handoff, setHandoff] = useState<{ from: string; title: string; id: string } | null>(null);
   const { aliases } = useAliases(environment);
-  const agents: ReadonlyArray<Agent> = team.data?.agents ?? [];
-  // ADR-181 (S5c). What the chats of the owner made at once, with a Remove button for each.
-  const ceoItems = ceoActivity(agents, team.data?.skills ?? []);
+  const agents: ReadonlyArray<Agent> = team.data?.agents ?? NO_AGENTS;
   const loads = useAgentLoads(agents, team.data?.tasks ?? NO_TASKS);
+  const states = workerStates(agents, team.data?.tasks ?? NO_TASKS, loads);
   const selected = agents.find((agent) => agent.id === picked) ?? null;
   const selectedId = selected ? picked : null;
 
@@ -87,20 +96,6 @@ export function AgentsPage() {
     job().catch((cause: unknown) =>
       setActionError(cause instanceof Error ? cause.message : String(cause)),
     );
-  };
-
-  const removeCeoItem = async (item: CeoItem) => {
-    setActionError(null);
-    try {
-      if (item.kind === "agent") {
-        if (item.id === picked) setPicked(null);
-        await api.agents.remove(item.id);
-      } else {
-        await api.skills.remove(item.id);
-      }
-    } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : String(cause));
-    }
   };
 
   useVoiceActions([
@@ -176,35 +171,31 @@ export function AgentsPage() {
     />
   );
 
+  const crew = crewOf(bots, managers.team, agents, states);
+  const at = [...crew.rooms.flatMap((room) => [...room.desks, ...room.helpers]), ...crew.elsewhere].map((row) => row.state);
+  const needs = at.filter(needsOwner).length + crew.rooms.reduce((sum, room) => sum + room.plans, 0);
+  const needle = search.trim().toLowerCase();
+  const actions = {
+    openBot: setPickedBot, openWorker: setPicked, talk: (project: string) => void openBot(project),
+    isFound: (name: string) => name.toLowerCase().includes(needle),
+  };
+  const shownBot = managers.team.managers.find((manager) => manager.id === pickedBot);
+
   const body = () => {
     if (team.status === "loading") return <Skeleton />;
     if (team.status === "error")
       return <ErrorLine onRetry={team.reload}>{team.error.message}</ErrorLine>;
-    if (agents.length === 0) {
-      return (
-        <EmptyState
-          motif="team"
-          title="Create your first worker"
-          description="Give the worker a role and choose the tools it can use."
-          action={
-            <Button size="orbit" onClick={() => setCreating(true)}>
-              <Plus aria-hidden />
-              New worker
-            </Button>
-          }
-        />
-      );
-    }
     return (
-      <TeamSky
-        agents={agents}
-        tasks={team.data.tasks}
-        skills={team.data.skills}
-        loads={loads}
-        open={setPicked}
-        openBot={(project) => void openBot(project)}
-        create={() => setCreating(true)}
-      />
+      <>
+        <div className="crew-bar">
+          <Segments label="Crew view" value={view} onChange={setView} items={VIEWS} isPages />
+          <span className="sky-key" data-state="working">{at.filter((state) => state === "working").length} working</span>
+          {needs > 0 && <span className="sky-key" data-state="waiting">{needs} {needs === 1 ? "needs" : "need"} you</span>}
+          <span className="sky-key">{crew.free.length} free</span>
+          <ListSearch label="Find a bot or worker" value={search} onChange={setSearch} />
+        </div>
+        {view === "sky" ? <CrewSky crew={crew} team={managers.team} agents={agents} actions={actions} /> : <CrewBoard crew={crew} bots={bots} actions={actions} />}
+      </>
     );
   };
 
@@ -214,25 +205,20 @@ export function AgentsPage() {
       description={meta.description}
       pageId={meta.id}
       width="wide"
-      toolbar={
-        agents.length > 0 && (
-          <Button size="orbit" variant="default" onClick={() => setCreating(true)}>
-            <Plus aria-hidden="true" />
-            New worker
-          </Button>
-        )
-      }
+      toolbar={<>
+        <Button size="orbit" variant="default" onClick={() => setCreating(true)}>
+          <Plus aria-hidden="true" />
+          New worker
+        </Button>
+      </>}
     >
-      <SpecialistRail
-        agents={agents}
-        tasks={team.data?.tasks ?? NO_TASKS}
-        loads={loads}
-        routes={routes}
-        selected={selectedId}
-        open={setPicked}
-        create={() => setCreating(true)}
-      />
       {body()}
+      {managers.error && !shownBot && <ErrorLine>{managers.error}</ErrorLine>}
+      {shownBot && (
+        <Modal title={shownBot.name} variant="drawer" onClose={() => setPickedBot(null)}>
+          <BotDetail key={shownBot.id} manager={shownBot} bots={bots} managers={managers} talk={actions.talk} />
+        </Modal>
+      )}
       {selected && (
         <Modal title={selected.name} variant="drawer" onClose={() => setPicked(null)}>
           {environment && (
@@ -262,26 +248,6 @@ export function AgentsPage() {
         </Modal>
       )}
       {actionError ? <ErrorLine>{actionError}</ErrorLine> : null}
-      <ProposedAgents
-        proposals={team.data?.proposals ?? []}
-        onApprove={async (proposal) => {
-          setActionError(null);
-          try {
-            setPicked((await api.agentProposals.approve(proposal.id)).id);
-          } catch (cause) {
-            setActionError(cause instanceof Error ? cause.message : String(cause));
-          }
-        }}
-        onReject={async (proposal) => {
-          setActionError(null);
-          try {
-            await api.agentProposals.reject(proposal.id);
-          } catch (cause) {
-            setActionError(cause instanceof Error ? cause.message : String(cause));
-          }
-        }}
-      />
-      <CeoActivitySection items={ceoItems} onRemove={removeCeoItem} />
       {taskFor !== null ? (
         <NewTaskDialog
           agents={agents}

@@ -2,7 +2,7 @@ import { viralEndpoint, signedProbe } from "../knowledge/PluginAccount";
 import { PluginDiscovery } from "../knowledge/PluginDiscovery";
 import { openActivity } from "../overview/activity";
 import type { ServerDraft } from "../knowledge/mcpForm";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, macHost } from "../../lib/macDefaults";
 
 import { PluginProbe } from "../knowledge/PluginProbe";
 import { usePluginVoice } from "../knowledge/usePluginVoice";
@@ -58,7 +58,7 @@ export function PluginsPage({
   });
   const packs = plugins.filter((plugin) => plugin.kind === "skill-pack");
   const ready = query.status === "ready";
-  const discover = macDesktop && !match && (view ? view === "discover" : !servers.length);
+  const discover = macHost && !match && (view ? view === "discover" : !servers.length);
   const switchView = (next: "installed" | "discover") => {
     select(null);
     setView(next);
@@ -198,7 +198,7 @@ export function PluginsPage({
       pageId={meta.id}
       
     >
-      {macDesktop && !match && (
+      {macHost && !match && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant={discover ? "default" : "outline"}
@@ -217,7 +217,7 @@ export function PluginsPage({
             Installed · {servers.length}
           </Button>
           <Button size="orbit" variant="outline" onClick={() => openActivity("plugin-activity")}>
-            Activity
+            Plugin calls
           </Button>
         </div>
       )}

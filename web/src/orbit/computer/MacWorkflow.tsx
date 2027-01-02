@@ -4,7 +4,7 @@ import { operationRequest } from "../automations/operationFeed";
 import { useEffect, useState } from "react";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useProjects } from "../../state/entities";
-import { macDesktop } from "../../lib/macDefaults";
+import { macHost } from "../../lib/macDefaults";
 
 const modes = {
   observe: "Review app context and recent work without changing anything.",
@@ -211,7 +211,7 @@ function HistoryPanel({ settings }: { settings: boolean }) {
   );
 }
 export function MacHistory({ settings = false }: { settings?: boolean }) {
-  return macDesktop && bridge()?.invoke ? <HistoryPanel settings={settings} /> : null;
+  return macHost && bridge()?.invoke ? <HistoryPanel settings={settings} /> : null;
 }
 
 type Draft = {
@@ -258,7 +258,7 @@ export function ProjectMacWorkflow({
 }
 export function MacWorkflow(props: Props) {
   const [open, set] = useState(false);
-  if (!macDesktop || !bridge()?.invoke || !props.root.startsWith("/")) return null;
+  if (!macHost || !bridge()?.invoke || !props.root.startsWith("/")) return null;
   return (
     <details className="text-xs" onToggle={(e) => set(e.currentTarget.open)}>
       <summary className="cursor-pointer">Mac workflow</summary>

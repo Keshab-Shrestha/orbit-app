@@ -1,8 +1,9 @@
 import type { EnvironmentId } from "@orbit/contracts";
 import { Link } from "@tanstack/react-router";
 import { Columns2, FileDiff, FileText, GitBranch, Globe, MessageSquare, PanelLeft, Pin, Search, SlidersHorizontal, SquareTerminal } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { referenceProps } from "../components/chat/orbitReferences";
+import { useResizeDrag } from "../hooks/useResizeDrag";
 import type { FileChange, FileNode, Project } from "../orbit/api";
 import { Craft } from "./Craft";
 import { nameHue } from "./hues";
@@ -28,6 +29,81 @@ export interface Desk extends Projects {
 }
 
 type Pane = "Compare" | "Chat" | "Terminal" | "Preview";
+
+/**
+ * A divider between two panes. `value`, `min` and `max` are percentages of the row, as in the Layout sliders.
+ * `minPx`, `maxPx` and `restPx` (the room of the other pane) are the pixel limits of workspace.css.
+ */
+export function PaneDivider({ label, edge, value, min, max, minPx, maxPx = Infinity, restPx = 0, initial, onResize }: {
+  readonly label: string;
+  /** The side of its pane that the divider is on. The pane at "start" is the right one. */
+  readonly edge: "start" | "end";
+  readonly value: number;
+  readonly min: number;
+  readonly max: number;
+  readonly minPx: number;
+  readonly maxPx?: number;
+  readonly restPx?: number;
+  readonly initial: number;
+  readonly onResize: (value: number) => void;
+}) {
+  /** The width left of the divider, and the limits of that width, in pixels. */
+  const measure = (divider: HTMLElement) => {
+    const pane = divider.parentElement!;
+    const total = pane.parentElement!.getBoundingClientRect().width;
+    const own = pane.getBoundingClientRect().width;
+    const low = Math.max((min / 100) * total, minPx);
+    return {
+      width: edge === "end" ? own : total - own,
+      bounds: { min: low, max: Math.max(low, Math.min((max / 100) * total, maxPx, total - restPx)) },
+      percent: (width: number) => Math.min(max, Math.max(min, Math.round((width / total) * 1000) / 10)),
+      step: total / 100,
+    };
+  };
+  const { ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture } = useResizeDrag<HTMLDivElement>((event) => {
+    const { width, bounds, percent } = measure(event.currentTarget);
+    let last = width;
+    return {
+      width,
+      edge: "right",
+      bounds,
+      // A click that does not move keeps the saved width.
+      resize: (next) => {
+        if (next !== last) onResize(percent((last = next)));
+        return next;
+      },
+      finish: () => {},
+    };
+  });
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const { width, bounds, percent, step } = measure(event.currentTarget);
+    const next = width + (event.key === "ArrowLeft" ? -step : step);
+    onResize(percent(Math.min(bounds.max, Math.max(bounds.min, next))));
+  };
+  return (
+    <div
+      ref={ref}
+      className="desk-divider"
+      data-edge={edge}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`${label}. Arrow keys change it. Double-click resets it.`}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(value)}
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onLostPointerCapture}
+      onKeyDown={onKeyDown}
+      onDoubleClick={() => onResize(initial)}
+    />
+  );
+}
 
 /** The name of the project. It opens the list of the other projects. */
 export function DeskProjects(props: Projects) {
@@ -75,7 +151,7 @@ function FileList({ title, paths, onOpen, detail }: { title: string; paths: Read
 
 const SHOWN = 6;
 
-export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListOpen, onList, isSearching, onSearch, pane, onPane, onPin, isLayoutOpen, onLayout, open, style, search, sizes, activity, files, editor, side }: {
+export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListOpen, onList, isSearching, onSearch, pane, onPane, onPin, isLayoutOpen, onLayout, open, style, search, sizes, activity, files, listDivider, editor, side }: {
   readonly desk: Desk;
   readonly path: string | null;
   readonly environmentId: EnvironmentId;
@@ -96,6 +172,7 @@ export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListO
   readonly sizes: ReactNode;
   readonly activity: ReactNode;
   readonly files: ReactNode;
+  readonly listDivider: ReactNode;
   readonly editor: ReactNode;
   readonly side: ReactNode;
 }) {
@@ -152,7 +229,7 @@ export function WorkspaceDesk({ desk, path, environmentId, pins, recent, isListO
       </div>
       {(search || sizes) && <div className="desk-float">{search}{sizes}</div>}
       <div className="desk-body" data-list={isListOpen || undefined} data-start={(isFiles && !path) || undefined}>
-        <div className="desk-files" hidden={!isListOpen}>{files}</div>
+        <div className="desk-files" hidden={!isListOpen}>{files}{listDivider}</div>
         <div className="desk-main" data-side={side ? true : undefined}>
           {desk.panels.map(({ id, node }) => <div key={id} className="desk-panel" hidden={view !== id}>{node}</div>)}
           <div className="desk-edit" hidden={!isFiles}>

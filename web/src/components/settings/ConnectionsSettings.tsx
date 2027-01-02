@@ -1,3 +1,4 @@
+import { portableDesktop } from "../../lib/macDefaults";
 import { AdvancedContent } from "./CategoryLayout";
 import { ConnectIPhone } from "./ConnectIPhone";
 import { SessionPermissions } from "./SessionPermissions";
@@ -1148,7 +1149,7 @@ function ConnectionsSettingsContent({
   const primarySettings = (
     <>
       {accessEnvironmentPicker}
-      {showsAccess && (isPrimaryAccess && canWriteAccess && location.hostname === "127.0.0.1" ? (
+      {showsAccess && (isPrimaryAccess && canWriteAccess && !portableDesktop && location.hostname === "127.0.0.1" ? (
         <SettingsSearchTarget id="connect-iphone"><ConnectIPhone /></SettingsSearchTarget>
       ) : phoneRequested ? (
         <p id="connect-iphone" tabIndex={-1} role="status">

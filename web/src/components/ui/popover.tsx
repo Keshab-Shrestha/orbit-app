@@ -19,8 +19,8 @@ function PopoverTrigger({ className, children, ...props }: PopoverPrimitive.Trig
 const popoverPopupWidthClassName = {
   auto: "",
   sm: "w-64",
-  md: "w-80",
-  lg: "w-96",
+  md: "w-[25rem]",
+  lg: "w-[32rem]",
 } as const;
 
 const popoverViewportPaddingClassName = {

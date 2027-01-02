@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 export async function discoveryRequest<T>(data: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/rag/workflow-discovery", {
     method: "POST",
@@ -9,6 +10,6 @@ export async function discoveryRequest<T>(data: unknown, signal?: AbortSignal): 
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body)
-    throw new Error(body?.error ?? "Workflow history is unavailable on this Mac.");
+    throw new Error(body?.error ?? `Workflow history is unavailable on this ${computerName}.`);
   return body;
 }

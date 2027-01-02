@@ -24,6 +24,8 @@ export interface ModalProps {
   readonly variant?: "dialog" | "drawer";
   /** A drawer only: starts wider (48rem) for a page preview. The owner can still resize it. */
   readonly wide?: boolean;
+  /** A dialog only. "small" is for one short question, "large" for a page of details. */
+  readonly size?: "small" | "medium" | "large";
   readonly children: ReactNode;
 }
 
@@ -84,7 +86,7 @@ function Drawer({ title, open, finalFocus, onOpenChange, wide, children }: Pick<
         ref={popup}
         initialFocus={() => popup.current?.querySelector<HTMLInputElement>("[data-screen-voice] input") ?? true}
         finalFocus={finalFocus}
-        className="border-s-[1px] border-s-border/70 shadow-none! before:hidden [--app-scrollbar-width:1px]"
+        className="orbit-drawer border-s-[1px] border-s-border/70 before:hidden [--app-scrollbar-width:1px]"
         style={{ width: shown, maxWidth: "calc(100% - 3rem)" }}
       >
         <div
@@ -126,8 +128,10 @@ function Drawer({ title, open, finalFocus, onOpenChange, wide, children }: Pick<
   );
 }
 
+const DIALOG_SIZE = { small: "max-w-lg", medium: "max-w-2xl", large: "max-w-4xl sm:min-h-[min(28rem,80dvh)]" } as const;
+
 /** A modal panel on the shared dialog or sheet. It is open while it is mounted. Escape and the close button call `onClose`. */
-export function Modal({ title, open = true, finalFocus, onClose, variant = "dialog", wide = false, children }: ModalProps) {
+export function Modal({ title, open = true, finalFocus, onClose, variant = "dialog", wide = false, size = "medium", children }: ModalProps) {
   const onOpenChange = (open: boolean) => {
     if (!open) onClose();
   };
@@ -140,7 +144,7 @@ export function Modal({ title, open = true, finalFocus, onClose, variant = "dial
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup finalFocus={finalFocus}>
+      <DialogPopup finalFocus={finalFocus} className={DIALOG_SIZE[size]}>
         <DialogHeader>
           <DialogTitle className="truncate pe-8 text-[length:var(--orbit-text-reading)]">{title}</DialogTitle>
         </DialogHeader>

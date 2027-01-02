@@ -1,6 +1,5 @@
 import {macDesktop} from "~/lib/macDefaults";
 import {ReviewPanel} from "~/orbit/ui/ReviewPanel";
-import { PullRequestSky } from "~/sky/PullRequestSky";
 import { sourceControlClients } from "@orbit/client-runtime/source-control-clients";
 import { applyPullRequestDraftFilterChange } from "@orbit/client-runtime/pull-request-query";
 import { Spinner } from "~/components/ui/spinner";
@@ -1190,7 +1189,6 @@ export function PullRequestsPage() {
     typedQuery.length === 0 &&
     (!querySettled || (showingCarried && listQuery.isPending));
   const isSearching = typedQuery.length > 0 && (!querySettled || showingCarried);
-  const EmptyFrame = isSearching ? Fragment : PullRequestSky;
   const listBody = (
     <>
       {!capabilityKnown ? (
@@ -1211,7 +1209,7 @@ export function PullRequestsPage() {
       ) : carriedToNothing ? (
         <PullRequestListGhost rows={7} />
       ) : shownCount === 0 ? (
-        <EmptyFrame><PullRequestListEmptyState
+        <><PullRequestListEmptyState
           hasProjects={!projectsKnown || projects.length > 0}
           refreshing={refreshing}
           onRefresh={() => void refreshFromHost()}
@@ -1230,7 +1228,7 @@ export function PullRequestsPage() {
           onClearFilters={() => updateListScope({q: undefined, state:"open", involvement:"all", projectId:undefined, host:undefined, draft:undefined, review:undefined, checks:undefined, author:undefined, labels:undefined})}
           onClearQuery={() => updateListScope({ q: undefined })}
           onLoadMore={loadMore}
-        /></EmptyFrame>
+        /></>
       ) : (
         <PullRequestListGroups
           groups={displayGroups}
@@ -1375,7 +1373,7 @@ export function PullRequestsPage() {
     searchInput,
     sortMenu,
     filtersMenu,
-    rightPanelControl: !pullRequestsSupported ? null : (
+    rightPanelControl: !pullRequestsSupported || !rightPanelAvailable ? null : (
       <span
         aria-hidden
         className={cn(
@@ -1400,9 +1398,9 @@ export function PullRequestsPage() {
             aria-hidden
             className="pointer-events-none absolute inset-y-0 left-full w-7 [-webkit-app-region:no-drag]"
           />
-        ) : (
+        ) : rightPanelAvailable ? (
           openPanelControls
-        )
+        ) : null
       ) : null,
     rightPanelOpen: rightPanelState.isOpen,
     maximizedAway: rightPanelMaximized,

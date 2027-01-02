@@ -43,7 +43,7 @@ html[data-theme-id="monochrome"] [data-chat-column] {
   align-self: stretch;
   width: min(100%, var(--chat-content-max-width, 46rem));
   margin: 0 auto 9px;
-  gap: 7px;
+  gap: calc(7px * var(--density-scale));
   min-width: 0;
   pointer-events: auto;
 }
@@ -52,7 +52,7 @@ html[data-theme-id="monochrome"] [data-chat-column] {
 .orbit-region-controls {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: calc(9px * var(--density-scale));
   max-width: 100%;
   background: color-mix(in srgb, var(--card) 94%, transparent);
   color: var(--foreground);
@@ -60,7 +60,7 @@ html[data-theme-id="monochrome"] [data-chat-column] {
   border-radius: 1.5rem;
   font-size: max(0.75rem, 12px);
   line-height: 1.4;
-  padding: 6px 13px;
+  padding: calc(6px * var(--density-scale)) calc(13px * var(--density-scale));
   box-shadow: 0 4px 14px #0001;
   backdrop-filter: blur(16px);
 }
@@ -78,7 +78,7 @@ html[data-theme-id="monochrome"] [data-chat-column] {
   flex-direction: column;
   border-radius: 15px;
   max-width: min(100%, 28rem);
-  padding: 13px;
+  padding: calc(13px * var(--density-scale));
 }
 .orbit-live-detail {
   max-height: 26vh;
@@ -127,7 +127,7 @@ html[data-theme-id="monochrome"] [data-chat-column] {
 }
 .orbit-region-controls textarea {
   width: 100%;
-  padding: 8px;
+  padding: calc(8px * var(--density-scale));
   resize: vertical;
   background: var(--background);
   border: 1px solid var(--border);
@@ -143,7 +143,7 @@ html[data-theme-id="monochrome"] [data-chat-column] {
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 5px 7px;
+  padding: 3px calc(5px * var(--density-scale)) calc(7px * var(--density-scale));
   color: var(--muted-foreground);
   font-size: 12px;
 }
@@ -186,7 +186,7 @@ html[data-orbit-mac] [data-chat-composer-form] {
   --chat-composer-outline: color-mix(in srgb, var(--foreground) 16%, transparent);
 }
 html[data-orbit-mac] [data-chat-composer-footer] {
-  gap: 5px;
+  gap: calc(5px * var(--density-scale));
 }
 html[data-orbit-mac] [data-chat-composer-form][data-orbit-drop] [data-chat-composer-main-surface] {
   box-shadow:
@@ -204,7 +204,7 @@ html[data-orbit-mac] [data-chat-composer-form][data-orbit-drop] [data-chat-compo
   color: var(--orbit-chat-gold);
   background: var(--popover);
   border-radius: 12px;
-  padding: 6px 12px;
+  padding: calc(6px * var(--density-scale)) calc(12px * var(--density-scale));
   z-index: 5;
   white-space: nowrap;
 }
@@ -247,7 +247,7 @@ html[data-orbit-mac]
   color: var(--orbit-chat-tool);
 }
 html[data-orbit-mac] [data-thread-details-panel] section:has(> h2, > div > h2) {
-  padding-block: 5px;
+  padding-block: calc(5px * var(--density-scale));
 }
 html[data-orbit-mac] [data-thread-details-panel] section > div:has(> h2) {
   min-height: 23px;
@@ -273,11 +273,6 @@ html[data-orbit-mac] .orbit-pace-meter > [aria-hidden] {
   height: 10px;
   top: -2px;
   background: var(--foreground);
-}
-html[data-orbit-mac] div:has(> .orbit-reset-time) {
-  height: auto;
-  min-height: 2.3rem;
-  padding-block: 3px;
 }
 html[data-orbit-mac] .orbit-reset-time {
   display: block;
@@ -331,4 +326,131 @@ html[data-orbit-mac] .orbit-reset-time {
   .orbit-region-box {
     outline: 2px solid Highlight;
   }
+}
+
+/* Apple-style chat pass (2027-01-01). The composer is the one floating glass
+   object in the conversation; the transcript itself stays calm and opaque.
+   Focus and press feedback are immediate, and nothing here animates layout. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="composer-shell"],
+  [data-chat-composer-form] {
+    transition:
+      box-shadow var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      border-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
+  }
+  .orbit-live-pill,
+  .orbit-region-trigger {
+    transition:
+      scale var(--motion-press, 100ms) var(--motion-ease-out, ease-out),
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      border-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      box-shadow var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
+  }
+  .orbit-live-pill:active,
+  .orbit-region-trigger:active {
+    scale: 0.97;
+  }
+  .orbit-live-detail,
+  .orbit-region-controls {
+    animation: orbit-chat-rise var(--motion-popover, 200ms) var(--motion-ease-spring, ease-out) both;
+  }
+  @keyframes orbit-chat-rise {
+    from { opacity: 0; transform: translateY(6px) scale(0.99); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .orbit-live-pill,
+  .orbit-live-detail,
+  .orbit-region-controls {
+    background: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Chat refinement (2027-01-01): calm transcript, one floating composer,
+   immediate control feedback, approvals that read as decisions. */
+[data-reading-conversation] :is(.prose, [data-message-content]) pre {
+  border-radius: 12px;
+}
+[data-reading-conversation] :is(.prose, [data-message-content]) blockquote {
+  border-inline-start: 2px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  padding-inline-start: 0.9em;
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-chat-composer-footer] button,
+  [data-chat-composer-actions] button {
+    transition:
+      scale var(--motion-press, 100ms) var(--motion-ease-out, ease-out),
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      opacity var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
+  }
+  [data-chat-composer-footer] button:active:not(:disabled),
+  [data-chat-composer-actions] button:active:not(:disabled) {
+    scale: 0.96;
+  }
+  [data-reading-conversation] a[href] {
+    transition: color var(--motion-hover, 140ms) var(--motion-ease-standard, ease), text-decoration-color var(--motion-hover, 140ms) ease;
+  }
+}
+html[data-orbit-mac] [data-slot="composer-shell"]:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 10%, transparent), var(--shadow-composer);
+}
+
+/* Chat polish pass 2: reading measure, stable streaming, clear decisions. */
+[data-reading-conversation] { scrollbar-gutter: stable; overscroll-behavior: contain; }
+[data-reading-conversation] :is(.prose, [data-message-content]) { line-height: 1.62; text-wrap: pretty; }
+[data-reading-conversation] :is(.prose, [data-message-content]) :is(h1,h2,h3) { letter-spacing: -0.018em; text-wrap: balance; }
+[data-reading-conversation] :is(.prose, [data-message-content]) code { font-size: 0.92em; }
+[data-slot="composer-shell"] { border-radius: 20px; }
+[data-slot="composer-shell"] textarea { line-height: 1.55; }
+.orbit-live-pill { min-height: 32px; }
+/* Composer alignment + handoff clarity (2027-01-01) */
+[data-chat-composer-surface] { position: relative; }
+[data-chat-composer-footer] { align-items: center; min-height: 40px; }
+[data-chat-composer-footer] > .me-2 { align-self: center; margin-bottom: 0; transform: translateY(-1px); }
+[data-testid="composer-editor"] { padding-top: calc(10px * var(--density-scale)); }
+/* Compact symmetric composer: one balanced row */
+[data-chat-composer-surface] { --app-density-composer-editor-min-height: 24px; --app-density-composer-editor-padding-top: 8px; --app-density-composer-editor-padding-bottom: 8px; }
+[data-chat-composer-surface] [data-testid="composer-editor"] { min-height: 40px; display: flex; align-items: center; }
+[data-chat-composer-footer] { min-height: 36px; padding-bottom: calc(6px * var(--density-scale)); align-items: center; }
+[data-chat-composer-footer] button { align-self: center; }
+[data-chat-composer-actions] { align-items: center; }
+[data-slot="composer-shell"] { border-radius: 16px; }
+/* Final composer layout: input on top, one bottom control row */
+[data-chat-composer-surface] [data-testid="composer-editor"] { min-height: 32px !important; max-height: 120px; padding-top: calc(8px * var(--density-scale)) !important; padding-bottom: 2px !important; }
+[data-chat-composer-footer] { height: 38px !important; min-height: 38px !important; padding-top: 2px !important; padding-bottom: calc(6px * var(--density-scale)) !important; }
+[data-chat-composer-footer] > .me-2 { order: -2; }
+[data-chat-composer-actions] { margin-left: auto; }
+/* No space theme in chat: hide planet/satellite/sky decoration */
+.craft, [class*="planet"], [class*="satellite"], .orbit-sky, .sky-middle, .sky-line { display: none !important; }
+.handoff-lines path { fill: none; stroke: color-mix(in srgb, var(--foreground) 42%, transparent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.handoff-lines g[data-route="out"] path { stroke: var(--signal, #34c759); stroke-dasharray: 5 4; }
+.handoff-lines g[data-route="back"] path { stroke: color-mix(in srgb, var(--foreground) 55%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .handoff-lines g[data-route="out"] path { animation: handoff-flow 900ms linear infinite; } @keyframes handoff-flow { to { stroke-dashoffset: -9; } } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-reading-conversation] [data-message-id] { animation: orbit-chat-rise var(--motion-page,200ms) var(--motion-ease-out,ease-out) both; }
+}
+
+/* Every control sits inside the message box on one quiet row: tools left; model, voice and send right. */
+html[data-orbit-mac] [data-chat-composer-footer] { gap: 2px; }
+html[data-orbit-mac] [data-chat-composer-footer] .segments { margin-inline: 2px 4px; }
+html[data-orbit-mac] [data-chat-composer-footer-controls] button { font-size: var(--text-ui); font-weight: 450; color: var(--muted-foreground); }
+html[data-orbit-mac] [data-chat-composer-footer-controls] button:is(:hover, [data-popup-open]) { color: var(--foreground); }
+/* In a narrow chat the model keeps its name and drops the effort, so it never runs under the microphone. */
+html[data-orbit-mac] [data-chat-composer-footer] { container: composer-row / inline-size; }
+@container composer-row (max-width: 440px) {
+  [data-chat-composer-footer-controls] button > span > span:last-child:not(:only-child) { display: none; }
+  [data-chat-composer-footer] .segments button { padding-inline: calc(8px * var(--density-scale)); }
+  [data-chat-composer-footer-controls] > button { overflow: hidden; }
+}
+/* No room for a name that says anything: the provider's icon stays, and the button still reads out the model. */
+@container composer-row (max-width: 380px) {
+  [data-chat-composer-footer-controls] > button { flex: none; min-width: 0; }
+  [data-chat-composer-footer-controls] button > span > span:not(:has(svg, img)) { display: none; }
 }

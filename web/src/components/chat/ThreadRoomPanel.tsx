@@ -3,7 +3,7 @@ import {ProjectOperation} from "../../orbit/automations/ProjectOperation";
 import { navigateGroup } from "../../lib/groupNavigation";
 import {MacOverlap} from "./MacOverlap";
 import ChatMarkdown from "../ChatMarkdown";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, macHost } from "../../lib/macDefaults";
 import { MacAssignment } from "./MacAssignment";
 import {ReportSlot} from "../../orbit/overview/TaskWidget";
 import {PluginTimeline} from "../../orbit/knowledge/PluginTimeline";
@@ -22,6 +22,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useTeamActivity, useTeamActivityData } from "./TeamActivity";
+import { TeamLive } from "./TeamLive";
+import { useLivePeople } from "./useLivePeople";
+import { liveTalk, stepsOf } from "../../orbit/helpers/liveTalk";
 import { useEnvironmentScope } from "../../state/session";
 import { ReassignPortion } from "./ReassignPortion";
 import { decisionText, phaseLabel } from "../../orbit/helpers/teamFlow";
@@ -48,6 +51,8 @@ const runLabels: Record<OrchestrationV2RunStatus, string> = {
   cancelled: "Cancelled",
   rolled_back: "Rolled back",
 };
+/** How many agents of earlier requests the Live view keeps. */
+const LIVE_EARLIER = 12;
 interface ThreadRoomPanelProps {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -259,7 +264,7 @@ function RemoteAssignment({remote}:{remote:NonNullable<Team["rows"][number]["rem
     <p role="status">{status}</p>
     <div className="flex flex-wrap gap-3 underline underline-offset-4">
       {online&&<Link to="/$environmentId/$threadId" params={params}>Open remote chat</Link>}
-      <Link to="/orbit/fleet" search={{machine:remote.environmentId}}>Inspect assignment machine</Link>
+      <Link to="/settings/about" search={{tab:"diagnostics",machine:remote.environmentId}}>Inspect assignment machine</Link>
     </div>
   </div>;
 }
@@ -274,7 +279,12 @@ function Room({ team }: { team: Team }) {
   const showChat = !macDesktop || team.teamView === "Chat";
   const earlier = !!team.earlier?.length && (past || !team.rows.length ||
     (showChat && team.earlier.some(row => row.id === selectedId)));
-  const rows = earlier ? team.earlier : team.rows;
+  const isEmpty = !team.rows.length && !team.earlier?.length;
+  const isLive = isEmpty || (macDesktop && team.teamView === "Live");
+  // The Live view shows the whole chat, so the agents of earlier requests stay in it.
+  const rows = useMemo(() => isLive ? [...team.rows, ...(team.earlier ?? []).filter(old => !team.rows.some(row => row.id === old.id)).slice(-LIVE_EARLIER)]
+    : earlier ? team.earlier : team.rows, [isLive, earlier, team.rows, team.earlier]);
+  const people = useLivePeople(environmentId, managerId, rows, team.rows);
   const selected = showChat ? rows.find(row => row.id === selectedId) : undefined;
   const openChat = (id: string | null) => {
     setSelectedId(id);
@@ -290,10 +300,10 @@ function Room({ team }: { team: Team }) {
       threadId: row.threadId, agentName: row.name, color: row.color, isManager: false, replySupported: row.replySupported,
     }] : []);
     return [
-      { threadId: managerId, agentName: "Manager", color: managerColor, isManager: true, replySupported: true },
+      { threadId: managerId, agentName: people.lead.kind === "bot" ? people.lead.name : "Manager", color: managerColor, isManager: true, replySupported: true },
       ...workers,
     ].filter((member, index, members) => members.findIndex(m => m.threadId === member.threadId) === index);
-  }, [rows, managerId]);
+  }, [rows, managerId, people.lead.kind, people.lead.name]);
   const threadIds = chats.map(chat => chat.threadId);
   const memberKey = JSON.stringify(threadIds);
   useEffect(() => {
@@ -311,6 +321,9 @@ function Room({ team }: { team: Team }) {
     ) : items };
   }), [chats, itemsByChat, rows, team.goal, managerId]);
   const messages = useMemo(() => goalConversation(sources), [sources]);
+  const talk = useMemo(() => isLive ? liveTalk(sources, rows.map(row => ({
+    id: row.threadId ?? row.id, title: row.title, startedAt: row.startedAt ?? (row.threadId ? row.updatedAt ?? undefined : undefined), endedAt: row.active ? null : row.updatedAt, result: row.result,
+  }))) : [], [isLive, sources, rows]);
   const direct = chats.find(member => member.threadId === selected?.threadId);
   const selectedMessages = selected?.threadId ? agentConversation(sources.find(s => s.threadId === selected.threadId)?.items ?? [],
     selected.name, selected.threadId) : [];
@@ -336,22 +349,23 @@ function Room({ team }: { team: Team }) {
   }] : []);
   if (replay) return <TeamReplay keys={replay.keys} initial={replay.position} messages={history}
     needsHelp={rows.filter(row => row.needsHelp).length} exit={() => setReplay(null)} />;
-  if (!rows.length) return <p className="p-4 text-sm text-muted-foreground">Agent assignments will appear here when work is delegated.</p>;
   return <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
     <ReportSlot slot="Chat details" machine={environmentId}/>
-{macDesktop && !earlier && !showChat && <WorkSyncStatus environmentId={environmentId} rows={rows}/>}
-{team.schedulerNotice && <p role="status" className="border-b px-3 py-2 text-sm">{team.schedulerNotice}. <Link to="/orbit/fleet" hash="internal-workers" search={{machine: environmentId}} className="underline">Open this machine’s workers</Link>.</p>}
+{macDesktop && !earlier && !showChat && !isLive && <WorkSyncStatus environmentId={environmentId} rows={rows}/>}
+{team.schedulerNotice && <p role="status" className="border-b px-3 py-2 text-sm">{team.schedulerNotice}. <Link to="/settings/about" hash="internal-workers" search={{tab:"diagnostics",machine: environmentId}} className="underline">Open this machine’s workers</Link>.</p>}
     {macDesktop&&<MacOverlap environmentId={environmentId} chats={chats}/>}
-    {macDesktop&&canOperate&&<PluginTimeline environment={environmentId} threads={[managerId,...threadIds]} />}
-    {macDesktop && !!team.earlier?.length && !showChat && <div onKeyDown={navigateGroup} className="team-scope" role="group" aria-label="Assignment period">
+    {macHost&&canOperate&&!isLive&&<PluginTimeline environment={environmentId} threads={[managerId,...threadIds]} />}
+    {macDesktop && !!team.earlier?.length && !showChat && !isLive && <div onKeyDown={navigateGroup} className="team-scope" role="group" aria-label="Assignment period">
       <button type="button" aria-pressed={!earlier} disabled={!team.rows.length} onClick={() => setPast(false)}>Current · {team.rows.length}</button>
       <button type="button" aria-pressed={earlier} onClick={() => setPast(true)}>Earlier · {team.earlier.length}</button>
     </div>}
     {macDesktop&&canOperate&&team.project&&["Activity","Overview","Needs you"].includes(team.teamView)&&<ProjectOperation project={team.project} decisionsOnly={team.teamView==="Needs you"}/>}
-    <AssignmentTrace manager={{threadId:managerId,goal:team.goal, earlier, request: earlier ? undefined : team.request}} view={team.teamView} setView={team.setTeamView} runs={team.runs} scheduler={team.scheduler} preferences={team.project && <ProjectNarration project={team.project} />} messages={replayEnabled ? history : []} inspect={key => setReplay({
+    {!isEmpty && <AssignmentTrace manager={{threadId:managerId,goal:team.goal, earlier, request: earlier ? undefined : team.request}} view={team.teamView} setView={team.setTeamView} runs={team.runs} scheduler={team.scheduler} preferences={team.project && <ProjectNarration project={team.project} />} messages={replayEnabled ? history : []} inspect={key => setReplay({
       keys: history.map(message => message.key), position: history.findIndex(message => message.key === key),
-    })} rows={rows} environmentId={environmentId} selected={selected?.id ?? null} onSelect={openChat} />
-    {showChat && (selectedId !== null && !selected && macDesktop ?
+    })} rows={isLive ? team.rows : rows} environmentId={environmentId} selected={selected?.id ?? null} onSelect={openChat} />}
+    {isLive && <TeamLive lead={people.lead} team={people.team} lines={talk} onOpen={openChat} stepsOf={id => stepsOf(sources.find(source => source.threadId === id))}
+      renderText={text => <ChatMarkdown text={text} cwd={undefined} environmentId={environmentId} parseRawHtml={false} renderInsights={false} headingLevelOffset={3}/>} />}
+    {showChat && !isEmpty && (selectedId !== null && !selected && macDesktop ?
       <p role="status" className="p-4 text-sm">This assignment is unavailable. Select Chat for the team conversation.</p>
       : <>
 

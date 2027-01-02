@@ -8,7 +8,7 @@ export const DRAWER_STEP = 24;
 
 export type DrawerKind = "default" | "wide";
 
-export const DRAWER_DEFAULT_WIDTH: Readonly<Record<DrawerKind, number>> = { default: 448, wide: 768 };
+export const DRAWER_DEFAULT_WIDTH: Readonly<Record<DrawerKind, number>> = { default: 560, wide: 880 };
 
 const storageKey = (kind: DrawerKind) => `orbit:drawer-width:${kind}`;
 

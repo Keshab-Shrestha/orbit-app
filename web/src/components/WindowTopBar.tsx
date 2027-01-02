@@ -27,7 +27,7 @@ import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveSidebarThreadStatus } from "./Sidebar.logic";
 import { HistoryNavigationButton } from "./sidebar/SidebarChrome";
 import { Button } from "./ui/button";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "./ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "./ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { readUsagePagePreferences } from "./usage/usagePagePreferences";
 import { PROVIDER_PRESENTATION } from "./usage/usageProviders";
@@ -181,8 +181,6 @@ export function WindowTopBarView({ limits, needsYou, working, onNewChat }: Windo
                   <span className="truncate">{thread.title}</span>
                 </MenuItem>
               ))}
-              <MenuSeparator />
-              <MenuItem onClick={() => void navigate({ to: "/orbit/fleet" })}>Open Activity</MenuItem>
             </MenuPopup>
           </Menu>
         ) : null}

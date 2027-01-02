@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { authenticateRawRouteWithScope } from "../http.ts";
-import { macResources } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { calendarDays, day, digest } from "./Signals.ts";
 import { correlate, signals, type DB, type Incident } from "./WatchSignals.ts";
 import {
@@ -330,7 +330,7 @@ export const watchRoute = HttpRouter.add(
   Effect.andThen(
     authenticateRawRouteWithScope(AuthOrchestrationOperateScope, true),
     Effect.gen(function* () {
-      if (!macResources) return HttpServerResponse.empty({ status: 404 });
+      if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
       const input = yield* HttpServerRequest.schemaBodyJson(command);
       const result = yield* watchReport(yield* SqlClient.SqlClient, input);
       if (!result) return HttpServerResponse.empty({ status: 409 });

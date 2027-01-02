@@ -20,6 +20,7 @@ import {
 
 import { loadRepoEnv } from "../tools/lib/public-config";
 import { chunkSizePlugin, largestPayloadKB, webChunkGroups, workerChunkGroups } from "./vite/bundleChunks";
+import { staleSessionCookiesPlugin } from "./vite/staleSessionCookies";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
 import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
@@ -313,6 +314,7 @@ export default defineConfig(({ mode }) => {
     assetsInclude: ["**/*.wasm"],
     plugins: [
       bootstrapTitlePlugin(),
+      staleSessionCookiesPlugin(),
       devCompressionPlugin(),
       chunkCycleGuardPlugin(),
       chunkSizePlugin(),
@@ -384,16 +386,27 @@ export default defineConfig(({ mode }) => {
       ...(devProxyTarget
         ? {
             // Share prefixes with the backend catch-all so the proxy and 404 lists cannot drift.
-            proxy: Object.fromEntries(
-              DEV_PROXIED_PATH_PREFIXES.map((prefix) => [
-                prefix,
-                {
-                  target: devProxyTarget,
-                  changeOrigin: !DEV_PROXIED_ORIGIN_PRESERVING_PREFIXES.has(prefix),
-                  ...(prefix === "/ws" || prefix === "/api" ? { ws: true } : {}),
-                },
-              ]),
-            ),
+            proxy: {
+              ...Object.fromEntries(
+                DEV_PROXIED_PATH_PREFIXES.map((prefix) => [
+                  prefix,
+                  {
+                    target: devProxyTarget,
+                    changeOrigin: !DEV_PROXIED_ORIGIN_PRESERVING_PREFIXES.has(prefix),
+                    ...(prefix === "/ws" || prefix === "/api" ? { ws: true } : {}),
+                  },
+                ]),
+              ),
+              // scripts/dev-web.mjs: the Orbit service checks that Host and Origin agree, so both stay.
+              ...(process.env.ORBIT_DEV_BACKEND === "1"
+                ? Object.fromEntries(
+                    ["/orbit/api", "/__orbit"].map((prefix) => [
+                      prefix,
+                      { target: devProxyTarget, changeOrigin: false, ws: true },
+                    ]),
+                  )
+                : {}),
+            },
           }
         : {}),
       // Electron needs an explicit HMR host; elsewhere derive it from page origin for Tailscale/LAN.

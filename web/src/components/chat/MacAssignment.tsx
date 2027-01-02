@@ -172,7 +172,7 @@ export function MacCapacity({
       : slots.fleet === "offline"
         ? "Slot service offline"
         : [
-            slots.used + " / " + slots.limit + " team slots",
+            slots.used + " working",
             slots.pending ? slots.pending + " pending" : "",
             slots.waiting ? slots.waiting + " queued" : "",
             snapshot.rows?.some((w) => w.id === "fleet-admission" && w.paused)

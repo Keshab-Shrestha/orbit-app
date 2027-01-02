@@ -1,4 +1,4 @@
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, macHost } from "../../lib/macDefaults";
 import { useVoiceActions, useVoiceTarget } from "../../orbit/voice/voiceActions";
 import { useConfirmedAction } from "../../orbit/voice/useConfirmedShortcut";
 import { ProcessSignalActions } from "./ProcessSignalActions";
@@ -115,13 +115,13 @@ function categoryLabel(category: ResourceTelemetryProcessCategory): string {
     case "terminal-root":
       return "Terminal";
     case "electron-main":
-      return macDesktop ? "Orbit · Mac host" : "Electron main";
+      return macHost ? "Orbit · Mac host" : "Electron main";
     case "electron-renderer":
       return "Renderer";
     case "electron-gpu":
       return "GPU";
     case "electron-utility":
-      return macDesktop ? "Mac helper" : "Electron utility";
+      return macHost ? "Mac helper" : "Electron utility";
     case "resource-monitor":
       return "Monitor";
     case "unknown-orbit":
@@ -1253,7 +1253,7 @@ function ResourceTelemetryDiagnosticsBody({
             ) : (
               <div className="rounded-xl border border-border/70 bg-muted/20 px-4 py-4">
                 <div className="text-sm font-medium text-foreground">
-                  {macDesktop && snapshot?.health.desktop.status === "healthy" ? "Mac host connected" : "Desktop host signals not connected"}
+                  {macHost && snapshot?.health.desktop.status === "healthy" ? "Mac host connected" : "Desktop host signals not connected"}
                 </div>
                 <p className="mt-1.5 max-w-sm text-2xs leading-relaxed text-muted-foreground/70">
                   {macDesktop ? "Power, idle, lock, thermal state and Electron-only counters are unavailable on this host." : "This client has no desktop host signals for power, idle, lock, or thermal state."}{" "}

@@ -1,6 +1,6 @@
 import {MacHealth} from "../onboarding/MacSetup";
 import { defaultStudio, DiffSample, useStudioLayout } from "./StudioAppearance";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, macHost, portableDesktop } from "../../lib/macDefaults";
 import { AdvancedContent } from "./CategoryLayout";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
@@ -2171,7 +2171,7 @@ function BuildDetails() {
   const summary = [APP_VERSION, revision, built].filter(Boolean).join(" · ");
   return <SettingsRow title="Build" description={summary} control={<Button size="sm" variant="outline" onClick={async () => {
     try {
-      await navigator.clipboard.writeText("Orbit for Mac · " + summary);
+      await navigator.clipboard.writeText((portableDesktop ? "Orbit · " : "Orbit for Mac · ") + summary);
       setStatus("Copied");
     } catch { setStatus("Copy failed"); }
   }}>{status || "Copy diagnostics"}</Button>} />;
@@ -2215,8 +2215,9 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
-        {macDesktop && <><BuildDetails />{!primaryPolicy&&<ReleaseCenter/>}</>}
-        {primaryEnvironmentId === null || macDesktop ? null : (
+        {macDesktop && <BuildDetails />}
+        {macHost && !primaryPolicy && <ReleaseCenter/>}
+        {primaryEnvironmentId === null || macHost ? null : (
           <SettingsRow
             {...searchableSetting("welcome-page")}
             description="See your agents, import projects, and set up your phone."
@@ -2264,7 +2265,7 @@ export function AboutSettingsPanel() {
           }
         />
       </SettingsSection>
-      {macDesktop && primaryEnvironmentId && <AdvancedContent>
+      {macHost && primaryEnvironmentId && <AdvancedContent>
         <SettingsSearchTarget id={searchableSetting("welcome-page").id}>
           <MacHealth />
         </SettingsSearchTarget>

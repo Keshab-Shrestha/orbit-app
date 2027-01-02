@@ -24,7 +24,6 @@ import {SourceReview, type SourceSection} from "../overview/SourceReview";
 import { WorkspaceGit } from "../overview/WorkspaceGit";
 import { WorkspaceTerminal } from "../overview/WorkspaceTerminal";
 import { readWorkspaceChoice, writeWorkspaceChoice } from "../overview/workspaceChoice";
-import { RailGroup, RailPane, RailRow, useRailListOpen } from "../nav/RailPane";
 import { Card, OrbitPage, EmptyState } from "../ui";
 
 import { DeskProjects, type Desk } from "../../sky/WorkspaceDesk";
@@ -60,7 +59,6 @@ function ProjectWorkspace({ project, readOnly, history, actions, picker }: { pic
   const query = useOrbitQuery(["projects"], load);
   const [tab, setTab] = useState<TabId>(history ? (macDesktop ? "changes" : "git") : "files");
   const [section, setSection] = useState<SourceSection>(history ? "History" : "Changes");
-  const listOpen = useRailListOpen();
   useLayoutEffect(()=>{
     if(macDesktop && !project.missing && environmentId && query.status==="ready") {
       writeWorkspaceChoice(project.id);
@@ -100,15 +98,6 @@ function ProjectWorkspace({ project, readOnly, history, actions, picker }: { pic
     <>{wait}<QueryView query={query} what="the workspace">
       {(ws) => {
         const count = ws.changeCount === null ? "?" : ws.changeCount ?? ws.changes.length;
-        const rail = <RailPane fallback={null}>
-            <RailGroup label={project.name}>
-              {tabs.map((id) => {
-                const { label, icon: Icon } = TAB[id];
-                return <RailRow key={id} active={tab === id} icon={<Icon aria-hidden />} onClick={() => switchTab(id)}
-                  detail={id === "changes" ? count : undefined}>{label}</RailRow>;
-              })}
-            </RailGroup>
-          </RailPane>;
         if (picker && environmentId) return (
           <ProjectFiles environmentId={environmentId} project={project} desk={{
             ...picker, view: tab, onView: (view) => switchTab(view as TabId), changeCount: String(count), changes: ws.changes, tree: ws.tree,
@@ -124,8 +113,7 @@ function ProjectWorkspace({ project, readOnly, history, actions, picker }: { pic
         );
         return (
         <div className="flex flex-col gap-4">
-          {rail}
-          <div hidden={listOpen}>
+          <div>
             <Tabs
               label="Workspace"
               value={tab}
@@ -181,27 +169,14 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
   };
 
   const navigate = useNavigate();
-  const listOpen = useRailListOpen();
   const listed = projects.data?.[1].available ? projects.data[0].filter((p) => !p.archived) : [];
   const openId = chosen ?? listed[0]?.id;
   useVoiceActions(projects.data?.[1].available ? projects.data[0].filter(p => !p.archived).map(p => ({
     phrases: ["switch workspace to " + p.name],
     run: () => { selectProject(p.id); return p.missing ? "Workspace folder missing." : p.name; },
   })) : []);
-  const rail = <RailPane fallback={null}>
-        <RailGroup label="Projects" shrink>
-          {listed.map((p) => (
-            <RailRow key={p.id} active={!manage && p.id === openId} icon={<FolderOpen aria-hidden />} title={p.path} detail={p.missing ? "Missing" : p.branch}
-              onClick={() => {
-                selectProject(p.id);
-                if (manage) void navigate({ to: "/orbit/workspace" });
-              }}>{projectLabel(p, listed)}</RailRow>
-          ))}
-        </RailGroup>
-      </RailPane>;
   return (
     <OrbitPage title={meta.label} description={meta.description} pageId={meta.id} width="wide" fullBleed={macDesktop && !manage}
-      tabs={macDesktop ? undefined : rail}
       toolbar={manage ? <Button variant="outline" render={<Link to="/orbit/workspace" />}>Back to files</Button> : <ProjectsLink />}>
       {manage ? <ProjectsPage /> : <div className={macDesktop ? "desk-page" : "contents"}>
       <QueryView query={projects} what="projects">
@@ -252,7 +227,7 @@ export function WorkspacePage({manage,git}: {manage?:boolean; git?:string | unde
                     </span>}
                   </div>
                 </div>
-                <label hidden={listOpen} className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   Project
                   <SelectBox className="min-w-0 max-w-56" value={project.id} onChange={(event) => selectProject(event.target.value)}>
                     {usable.map((p) => <option key={p.id} value={p.id} title={p.path.replace(/^\/(?:Users|home)\/[^/]+/, "~")}>{projectLabel(p, usable)}</option>)}

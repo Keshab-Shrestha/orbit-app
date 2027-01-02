@@ -19,7 +19,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { authenticateRawRouteWithScope } from "../http.ts";
-import { macResources } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { projectMap, batchSources } from "../goals/ProjectMap.ts";
 import { permitted } from "../goals/ProjectFiles.ts";
 import { auditBatch,auditItems,previewImpact } from "./ProjectImpact.ts";
@@ -196,7 +196,7 @@ export const operationRoute = HttpRouter.add(
   Effect.andThen(
     authenticateRawRouteWithScope(AuthOrchestrationOperateScope, true),
     Effect.gen(function* () {
-      if (!macResources) return HttpServerResponse.empty({ status: 404 });
+      if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
       const input = yield* HttpServerRequest.schemaBodyJson(request);
       const db = yield* SqlClient.SqlClient;
       yield* initOperations(db);

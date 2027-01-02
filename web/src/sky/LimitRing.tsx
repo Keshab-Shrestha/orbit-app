@@ -56,8 +56,11 @@ export function LimitRing({ environmentIds, hidden, onAll }: {
   if (!first)
     return (
       <div className="limit-ring">
-        <svg viewBox="-100 -100 200 200" aria-hidden>{BELTS[0]!.map((r) => <circle key={r} className="belt-track" r={r} />)}</svg>
-        <p className="limit-now"><span>No plan limit is known</span></p>
+        <div className="limit-dial" data-empty="">
+          <svg viewBox="-100 -100 200 200" aria-hidden>{BELTS[0]!.map((r) => <circle key={r} className="belt-track" r={r} />)}</svg>
+          <p className="limit-now"><span>No plan limit</span></p>
+        </div>
+        <p className="limit-reset"><span>Connect a provider with a plan to see what is left.</span></p>
         <button type="button" className="limit-all" onClick={onAll}>Open Limits</button>
       </div>
     );

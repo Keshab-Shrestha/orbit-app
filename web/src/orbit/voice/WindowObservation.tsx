@@ -173,7 +173,7 @@ export function WindowObservation() {
         button.current?.scrollIntoView({ block: "center" });
         return running
           ? "Window observation active. Say read window changes."
-          : "Choose a window manually in Activity. Processing stays on this device.";
+          : "Choose a window manually in Diagnostics. Processing stays on this device.";
       },
     },
     { phrases: ["read window changes"], run: () => message || "No window selected." },
@@ -193,7 +193,7 @@ export function WindowObservation() {
         {running ? "Stop window observation" : pending ? "Cancel observation" : "Observe a window"}
       </Button>
       <span className="text-muted-foreground">
-        Local change detection · No audio or upload · Keep Activity visible
+        Local change detection · No audio or upload · Keep this page visible
       </span>
       {running && <span className="max-w-full truncate">{source}</span>}
       {message && <p className="basis-full">{message}</p>}

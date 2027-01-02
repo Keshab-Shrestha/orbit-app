@@ -30,6 +30,10 @@ RECEIPT = RECOVERY / "versions.json"
 META = "Contents/Resources/sidecar/dist/client/orbit-build.json"
 
 
+class Busy(RuntimeError):
+    """Orbit has running work. Nothing was changed, so the same build can be installed later."""
+
+
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
@@ -277,7 +281,8 @@ def idle():
         children = db.execute("""SELECT count(*) FROM orchestration_v2_projection_subagents
             WHERE status IN ('pending','waiting','running')""").fetchone()[0]
         jobs = tasks.execute("SELECT count(*) FROM automation_runs WHERE duration_ms IS NULL").fetchone()[0]
-        require(not (running or children or jobs), "Orbit has work in progress. The app was left running.")
+        if running or children or jobs:
+            raise Busy("Orbit has work in progress. The app was left running.")
 
 
 def backup():
@@ -394,18 +399,23 @@ def switch(rollback):
         require(inspect(APP) == after, "Installed app does not match the verified staged build")
         start(APP)
         require(inspect(APP) == after, "Installed build changed during startup")
-    except Exception:
+    except Exception as error:
         if switched:
             processes = live()
             if processes:
                 require(len(processes) == 1 and processes[0][1] == APP, "Rollback deferred while another app is open")
-                stop(processes[0])
+                try:
+                    stop(processes[0])
+                except Busy as busy:
+                    raise RuntimeError("The new version did not start correctly, and it has running work. Quit Orbit, then run the rollback command.") from busy
             if initial:
                 APP.rename(pending)
             else:
                 exchange(APP, pending)
         if not live():
             start(original)
+        if switched:
+            raise RuntimeError("The new version did not start correctly. The earlier version is back.") from error
         raise
     if PREVIOUS.exists():
         exchange(old, PREVIOUS)
@@ -504,9 +514,9 @@ def after_install(record, rollback):
 PROGRESS = RECOVERY / "update.json"
 
 
-def progress(phase, note):
+def progress(phase, note, **extra):
     with tempfile.NamedTemporaryFile("w", dir=RECOVERY, delete=False) as stream:
-        json.dump(dict(phase=phase, note=note, pid=os.getpid(), at=int(time.time())), stream)
+        json.dump(dict(phase=phase, note=note, pid=os.getpid(), at=int(time.time()), **extra), stream)
     os.replace(stream.name, PROGRESS)
 
 
@@ -548,15 +558,23 @@ def overview():
             state=dict(phase="interrupted",note="Update interrupted. Check the build log.")
     previous=receipt.get("previous",{})
     notes=changes(current["integration"]["commit"],head)
-    out=dict(head=head, state=state, changes=notes, installed=receipt.get("changes",[]),
+    out=dict(head=head, state=state, current=current["integration"]["commit"]==head, busy=False,
+             dirty=len(git(ROOT,"status","--porcelain").splitlines()), changes=notes, installed=receipt.get("changes",[]),
              rollback=previous.get("revision") if PREVIOUS.is_dir() else None)
-    if RELEASE.is_dir() and state.get("phase") not in ("building","installing","preview"):
+    # This report is read often, so it does not check signatures. Preview and apply verify the build before they use it.
+    if RELEASE.is_dir() and state.get("phase")=="ready":
         try:
-            candidate=inspect(RELEASE)
-            verify_release(candidate)
-            out.update(candidate=candidate["revision"], compatible=compatible(current,candidate))
-        except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError):
-            out.update(problem="Staged build changed or failed verification. Prepare a fresh build.")
+            candidate=json.loads((RELEASE / META).read_text())
+            if candidate["integration"]["commit"]==head and candidate["integration"]["dirty"]==0 and not out["dirty"]:
+                out.update(candidate=candidate["revision"], compatible=bool(state.get("compatible")))
+            else:
+                out.update(problem="The source changed after this build. Rebuild first.")
+        except (OSError, ValueError, KeyError):
+            out.update(problem="The finished build is not readable. Rebuild first.")
+    try:
+        idle()
+    except (Busy, sqlite3.Error):
+        out.update(busy=True)
     print(json.dumps(out))
 
 
@@ -578,7 +596,7 @@ def preview(candidate):
                  ORBIT_TELEMETRY_ENABLED="false", LANG="en_US.UTF-8")
         progress("preview","Disposable profile open. Quit Orbit Preview to finish.")
         subprocess.run([app/"Contents/MacOS/orbit"], cwd=home, env=env, check=True)
-    progress("ready","Preview closed. Disposable profile removed.")
+    progress("ready","Preview closed. Disposable profile removed.",compatible=compatible(inspect(APP),candidate))
 
 
 def manage(action, expected):
@@ -602,7 +620,8 @@ def manage(action, expected):
         switch(False)
         progress("installed","Installed and verified.")
     else:
-        progress("ready","Prepared and verified." if compatible(current,candidate) else "Preview only. Storage versions differ.")
+        fits=compatible(current,candidate)
+        progress("ready","The new version is ready." if fits else "Preview only. Storage versions differ.",compatible=fits)
 
 
 if __name__ == "__main__":
@@ -615,6 +634,10 @@ if __name__ == "__main__":
             try:
                 progress({"prepare":"building","preview":"preview","apply":"installing"}[command],"Checking checkout and signatures…")
                 manage(command,sys.argv[2])
+            except Busy as error:
+                # Only an install checks for running work, and it does so before it changes the app.
+                progress("ready",str(error),compatible=True)
+                raise
             except Exception as error:
                 progress("failed",str(error)[:240] if isinstance(error,RuntimeError) else "Release failed. See update.log in the recovery folder.")
                 raise

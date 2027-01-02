@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Git worktree paths on the local Mac host.
+import { gitPath } from "../desktopHost.ts";
 import { lstat, mkdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import type { BugBot, BugCase, BotIssue } from "@orbit/shared/bugBot";
@@ -22,8 +23,9 @@ export const explain = (e: unknown) =>
     : "Could not verify the checkout or connection. Check access and try again.";
 export async function git(cwd: string, ...args: string[]) {
   return (
-    await execute("/usr/bin/git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args], {
+    await execute(gitPath(), ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args], {
       cwd,
+      windowsHide: true,
       timeout: 30000,
       maxBuffer: 2_000_000,
       env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },

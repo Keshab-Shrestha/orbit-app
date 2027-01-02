@@ -1,4 +1,6 @@
 // The planet of the memory orb, and the small WebGL and camera helpers that both orbs use.
+// Real Earth texture, bundled locally (blue marble, via three-globe example assets).
+import earthTextureUrl from "./earth-blue-marble.jpg";
 export function compileShader(gl: WebGLRenderingContext, type: number, src: string): WebGLShader | null {
   const shader = gl.createShader(type);
   if (!shader) return null;
@@ -106,8 +108,22 @@ export function createPlanet(gl: WebGLRenderingContext, shader: string): Planet 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-  const { u, a } = programLocations(gl, program, ["uProj", "uInk", "uDist", "uDark", "uTime", "uView"], ["aQuad"]);
+  const { u, a } = programLocations(gl, program, ["uProj", "uInk", "uDist", "uDark", "uTime", "uView", "uEarth", "uHasEarth"], ["aQuad"]);
   const corner = a.aQuad!;
+  const earthTexture = gl.createTexture();
+  let hasEarth = false;
+  const earthImage = new Image();
+  earthImage.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, earthTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, earthImage);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    hasEarth = true;
+  };
+  earthImage.src = earthTextureUrl;
   return {
     draw: ({ projection, view, distance, ink, dark, seconds }) => {
       bindProgram(gl, program);
@@ -117,6 +133,10 @@ export function createPlanet(gl: WebGLRenderingContext, shader: string): Planet 
       gl.uniform1f(u.uDist!, distance);
       gl.uniform1f(u.uDark!, dark ? 1 : 0);
       gl.uniform1f(u.uTime!, seconds);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, earthTexture);
+      gl.uniform1i(u.uEarth!, 0);
+      gl.uniform1f(u.uHasEarth!, hasEarth ? 1 : 0);
       if (corner < 0) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, quad);
       gl.enableVertexAttribArray(corner);

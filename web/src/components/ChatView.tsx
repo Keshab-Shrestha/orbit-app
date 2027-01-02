@@ -287,7 +287,9 @@ import {
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import { LinkedDraftNotice } from "./promptLinks/LinkedDraftNotice";
+import { BotBrief, BotModeSwitch, hasPartsInProgress } from "../orbit/bots/BotMode";
 import { BotPlan, useBotPlan } from "../orbit/bots/BotPlan";
+import { GuideAsk, SmallJobAsk, useHasGuideAsk, useHasSmallJob } from "../orbit/bots/Decisions";
 import { BotTabs, BotWindow, shownJob } from "../orbit/bots/BotWindow";
 import { showBotView, useBotView } from "../orbit/bots/botView";
 import { nameInText, useBotOfChat } from "../orbit/bots/useBots";
@@ -626,6 +628,9 @@ export default function ChatView(props: ChatViewProps) {
   const { resolvedTheme } = useTheme();
   const composerRuntimeMode = useComposerDraftStore(
     (store) => store.getComposerDraft(composerDraftTarget)?.runtimeMode ?? null,
+  );
+  const composerInteractionMode = useComposerDraftStore(
+    (store) => store.getComposerDraft(composerDraftTarget)?.interactionMode ?? null,
   );
   const composerActiveProvider = useComposerDraftStore(
     (store) => store.getComposerDraft(composerDraftTarget)?.activeProvider ?? null,
@@ -1656,19 +1661,25 @@ export default function ChatView(props: ChatViewProps) {
   const bot = useBotOfChat(embedded ? undefined : threadId);
   const { view: botView, job: botJob } = useBotView(threadId);
   const isBotChat = bot !== null;
+  // A bot can first plan with the owner, when its model has a plan mode. Every other chat builds.
+  const canPlan = bot !== null && activeProviderStatus?.showInteractionModeToggle === true;
+  const botPartsInProgress = bot !== null && hasPartsInProgress(bot, threadId);
+  const interactionMode =
+    canPlan && !botPartsInProgress
+      ? (composerInteractionMode ??
+        (isServerThread ? activeThread?.interactionMode : undefined) ??
+        DEFAULT_INTERACTION_MODE)
+      : DEFAULT_INTERACTION_MODE;
+  const setInteractionMode = (mode: ProviderInteractionMode) =>
+    useComposerDraftStore.getState().setInteractionMode(composerDraftTarget, mode);
   const isBotAway = isBotChat && botView !== "talk";
   // A message goes to this chat, so Jobs keeps the message box only for a job of this chat.
   const isAskingJob = isBotAway && botView === "jobs" && isServerThread && shownJob(bot, threadId, botJob)?.thread === threadId;
-  // oxlint-disable-next-line orbit/no-unreasoned-state-sync -- the background is outside of this view and reads the root element
+  // oxlint-disable-next-line orbit/no-unreasoned-state-sync -- closes the side card once when the window of a bot opens
   useLayoutEffect(() => {
     if (!isBotChat) return;
     // The window of a bot uses its full width. The Details button opens the card.
     useRightPanelStore.getState().setThreadPanelOpen(scopeThreadRef(environmentId, threadId), "inline", false);
-    const { dataset } = document.documentElement;
-    dataset.skyBody = "station";
-    return () => {
-      delete dataset.skyBody;
-    };
   }, [isBotChat, environmentId, threadId]);
   const draftNeedsProvider = isDraftHeroState && serverConfig !== null && !providerStatuses.some(isFirstChatProviderReady);
   const {
@@ -1823,6 +1834,7 @@ export default function ChatView(props: ChatViewProps) {
           providerSubagentModels,
           reportedModelSelection,
         );
+  // The controls of the slim message box stand in a row below it.
   const showComposerContextStrip =
     !embedded &&
     shouldShowComposerContextStrip({
@@ -1954,7 +1966,7 @@ export default function ChatView(props: ChatViewProps) {
         threadId: activeThreadId,
         message: { messageId: newMessageId(), role: "user", text, attachments: [] },
         runtimeMode,
-        interactionMode: DEFAULT_INTERACTION_MODE,
+        interactionMode,
         dispatchMode: "queue",
       },
     });
@@ -2513,6 +2525,7 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     serverConfig,
     runtimeMode,
+    interactionMode,
     isWorking,
     // A waiting run is checkpoint drain; Stop there reaches its background work.
     runIsLive: (isWorking && activeRuntime?.status !== "waiting") || phase === "connecting",
@@ -2962,6 +2975,10 @@ export default function ChatView(props: ChatViewProps) {
     if (compactDisabled) return;
     void sendStandaloneCommand("/compact", "Failed to compact context.");
   };
+  const buildBrief = async () => {
+    const sent = await sendStandaloneCommand("Build this brief.", "Could not start the build. Try again.", "default");
+    if (sent) setInteractionMode("default");
+  };
 
   const {
     getModelDisabledReason,
@@ -3002,6 +3019,7 @@ export default function ChatView(props: ChatViewProps) {
     threadDetailLoading,
     activeEnvironmentUnavailable,
     runtimeMode,
+    interactionMode,
     localCheckoutBranchMismatch,
     composerRef,
     persistThreadSettingsForNextTurn,
@@ -3026,6 +3044,7 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo,
     phase,
     runtimeMode,
+    interactionMode,
     sendEnvMode,
     startFromOrigin,
     localCheckoutBranchMismatch,
@@ -3212,6 +3231,10 @@ export default function ChatView(props: ChatViewProps) {
   const hasThreadNow =
     attentionNow !== null || workNow !== null || goalNow !== null || shownThreadSyncPhase !== null;
   const botPlan = useBotPlan(environmentId, isServerThread ? activeThreadId : null);
+  const showBotBrief =
+    interactionMode === "plan" && !isWorking && canOperateThread && activeThreadShell?.hasActionableProposedPlan === true;
+  const hasGuideAsk = useHasGuideAsk(threadId);
+  const hasSmallJob = useHasSmallJob(threadId) && !isWorking;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3232,6 +3255,9 @@ export default function ChatView(props: ChatViewProps) {
     pendingHandoff === null &&
     !hasThreadNow &&
     botPlan === null &&
+    !showBotBrief &&
+    !hasGuideAsk &&
+    !hasSmallJob &&
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
     !hasQueuedTurns ? null : (
@@ -3253,7 +3279,10 @@ export default function ChatView(props: ChatViewProps) {
           syncPhase={shownThreadSyncPhase}
           goal={goalNow}
         />
+        {showBotBrief && <BotBrief onBuild={buildBrief} />}
         {botPlan && <BotPlan key={botPlan.goalTaskId} goal={botPlan} environmentId={environmentId} />}
+        {hasGuideAsk && <GuideAsk thread={threadId} />}
+        {hasSmallJob && <SmallJobAsk thread={threadId} environmentId={environmentId} />}
         {threadStatusLine}
         {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
           <GuestPendingMessages
@@ -3371,7 +3400,7 @@ export default function ChatView(props: ChatViewProps) {
     />
   ) : null;
   const panelToggleControlProps = {
-    showTerminalControl: false,
+    showTerminalControl: true,
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
     terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
@@ -3389,20 +3418,8 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
-      showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
+      showThreadPanelControl
     />
-  );
-  const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
-  const panelLayoutControls = (
-    <WorkspaceTitlebarControls
-      showMaximizeControl={!shouldUsePlanSidebarSheet}
-      rightPanelOpen={rightPanelOpen}
-      animationsActive={panelAnimationsActive}
-      maximized={rightPanelMaximized}
-      onToggleMaximized={toggleRightPanelMaximizedStable}
-    >
-      {panelToggleControls}
-    </WorkspaceTitlebarControls>
   );
   const workspaceFileDropHandlers = makeWorkspaceFileDropHandlers({
     setDragActive: setIsWorkspaceFileDragActive,
@@ -3422,7 +3439,6 @@ export default function ChatView(props: ChatViewProps) {
           state={deviceState}
         />
       )}
-      {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
@@ -3450,14 +3466,6 @@ export default function ChatView(props: ChatViewProps) {
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
           >
-            {isElectron && rightPanelControlsAtRoot ? (
-              <span
-                aria-hidden
-                className="pointer-events-none fixed top-[calc(var(--workspace-controls-top)+var(--orbit-titlebar-h))] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
-              />
-            ) : null}
-            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
-            {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
@@ -3476,12 +3484,12 @@ export default function ChatView(props: ChatViewProps) {
               meta={
                 <>
                   {macDesktop && !embedded && isServerThread && activeThreadRef && <MacTimeline key={activeThreadKey} thread={activeThreadRef}/>}
+                  {panelToggleControls}
                   <TeamActivityButton />
                   <HeaderMeta
                     needsYou={pendingApprovals.length > 0 || pendingUserInputs.length > 0}
                     working={isWorking}
                   />
-                  {bot && <BotTabs thread={threadId} />}
                 </>
               }
             />
@@ -3562,9 +3570,7 @@ export default function ChatView(props: ChatViewProps) {
             />
             <div
               {...conversationArea}
-              data-reading-conversation={isDraftHeroState && !isBotAway ? undefined : ""}
-              data-bot-away={isBotAway || undefined}
-              inert={isBotAway}
+              data-reading-conversation={isDraftHeroState ? undefined : ""}
               className="relative flex min-h-0 flex-1 flex-col bg-(--field-surface)"
             >
               <WorkspaceMutationIdContext value={workspaceMutationId}>
@@ -3680,16 +3686,14 @@ export default function ChatView(props: ChatViewProps) {
               )}
             </div>
 
-            {isBotAway && <BotWindow bot={bot} thread={threadId} environmentId={environmentId} />}
             <div
               {...composerArea}
               ref={(overlay: HTMLDivElement | null) => {
                 setComposerOverlayElement(overlay);
                 attachFollowComposerOverlay(overlay);
               }}
-              inert={isRevertingCheckpoint || (isBotAway && !isAskingJob)}
+              inert={isRevertingCheckpoint}
               data-chat-composer-overlay="true"
-              data-bot-away={(isBotAway && !isAskingJob) || undefined}
               className={
                 isDraftHeroState
                   ? "absolute inset-0 z-20 flex flex-col overflow-y-auto overscroll-contain py-6"
@@ -3740,6 +3744,7 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    {bot && <BotWindow bot={bot} thread={threadId} environmentId={environmentId} />}
                     {macDesktop && <LinkedDraftNotice target={composerDraftTarget} />}
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
@@ -3754,7 +3759,7 @@ export default function ChatView(props: ChatViewProps) {
                             notices={composerBannerItems.filter(compactNotice)}
                           />
                         ) : <TeamDock />}
-                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                        <ComposerSurface.Shell contextRow={macDesktop || showComposerContextStrip}>
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
                           aria-busy={queuedRunEdit.isSaving}
@@ -3788,6 +3793,7 @@ export default function ChatView(props: ChatViewProps) {
                               <ChatComposer
                                 canOperateThread={canOperateThread}
                                 placeholder={bot ? (isAskingJob ? "Ask about this job, or say what to change" : `Tell ${nameInText(bot)} what you want`) : undefined}
+                                modeSwitch={canPlan ? <BotModeSwitch mode={interactionMode} busy={botPartsInProgress} onChange={setInteractionMode} /> : null}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={
@@ -4181,11 +4187,10 @@ export default function ChatView(props: ChatViewProps) {
                   maximized={rightPanelMaximized}
                   onToggle={toggleRightPanelMaximizedStable}
                 />
-                {panelToggleControls}
               </div>
             ) : null
           }
-          surfaces={renderedRightPanelSurfaces}
+          surfaces={renderedRightPanelSurfaces.filter((surface) => surface.kind !== "terminal")}
           environmentId={activeThreadRef.environmentId}
           activeSurfaceId={renderedRightPanelSurface?.id ?? null}
           pendingSurfaceIds={pendingFileSurfaceIds}
@@ -4209,14 +4214,14 @@ export default function ChatView(props: ChatViewProps) {
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
           roomThread={isServerThread ? activeThreadRef : null}
-          onAddRoom={isServerThread ? () => useRightPanelStore.getState().open(activeThreadRef, "room") : undefined}
+          onAddRoom={activeThreadRef ? () => useRightPanelStore.getState().open(activeThreadRef, "room") : undefined}
           onAddFiles={addFilesSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           browserAvailable={canOperatePreview && browserAvailable}
-          terminalAvailable={activeProject !== null && canOperateTerminal}
+          terminalAvailable={false}
           diffAvailable={isServerThread && (isGitRepo || isWorkspaceMissing)}
           launcherProjectKey={macDesktop && activeProject ? JSON.stringify([environmentId,activeProject.id]) : undefined}
           filesAvailable={activeProject !== null}

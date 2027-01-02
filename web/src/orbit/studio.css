@@ -1,25 +1,24 @@
 html {
-  --bt-accent: var(--orbit-chat-gold, var(--foreground));
+  /* The chosen part of a segmented control is a raised key. */
+  --segment: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --segment-on: light-dark(#fff, color-mix(in srgb, var(--foreground) 14%, transparent));
+  --segment-shadow: 0 1px 2px #0c1a2014;
+  --bt-accent: var(--foreground);
   --bt-tint: color-mix(in srgb, var(--bt-accent) 11%, transparent);
-  --bt-line: color-mix(in srgb, var(--foreground) 13%, transparent);
-  --bt-surface: color-mix(in srgb, var(--card) 96%, transparent);
+  --bt-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --bt-surface: var(--card);
 }
 @media (min-width: 768px) {
   [data-studio-window="Settings"] nav[role="navigation"] {
     width: clamp(215px, 22vw, 284px);
-  }
-  /* Settings and Usage open at one size. */
-  [data-studio-window] [data-app-modal] {
-    max-width: min(1152px, 96vw);
-    max-height: min(910px, 90dvh);
   }
 }
 [data-studio-window="Settings"] [data-studio-search] {
   position: sticky;
   top: 0;
   z-index: 2;
-  background-color: var(--sidebar);
-  box-shadow: 0 0 0 6px var(--sidebar);
+  background-color: var(--background);
+  box-shadow: 0 0 0 6px var(--background);
 }
 .bt-section-mark {
   height: 14px;
@@ -31,30 +30,18 @@ html {
   border-left: 2px solid var(--bt-accent);
   background: var(--bt-tint);
 }
-.bt-sample,
+.bt-look,
 .bt-panel {
   min-width: 0;
   padding: var(--box-padding);
   border-radius: var(--surface-radius);
   border: 1px solid var(--bt-line);
   background: var(--bt-surface);
-  font-size: 13px;
+  font-size: var(--text-ui);
   color: var(--foreground);
 }
-.bt-sample {
+.bt-look {
   margin-bottom: 14px;
-}
-.bt-sample-window {
-  display: grid;
-  grid-template-columns: 30% 1fr;
-  overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid var(--bt-line);
-}
-.bt-sample-chat {
-  padding: 14px;
-  min-width: 0;
-  background: radial-gradient(ellipse at 90% 0, var(--bt-tint), transparent 74%);
 }
 .bt-options,
 .bt-toolbar {
@@ -62,12 +49,12 @@ html {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: calc(9px * var(--density-scale));
 }
 .bt-options {
-  padding-block: 11px;
+  padding-block: calc(11px * var(--density-scale));
   border-bottom: 1px solid var(--bt-line);
-  font-size: 13px;
+  font-size: var(--text-ui);
   accent-color: var(--bt-accent);
 }
 .bt-options:last-child {
@@ -80,37 +67,54 @@ html {
   align-items: center;
   gap: 3px;
   padding: 3px;
-  background: color-mix(in srgb, var(--foreground) 5%, transparent);
-  border-radius: 10px;
-  font-size: 12px;
+  background: var(--segment);
+  border-radius: 18px;
+  font-size: var(--text-xs);
 }
 .bt-choice button,
 .bt-action {
   display: inline-flex;
-  gap: 5px;
+  gap: calc(5px * var(--density-scale));
   align-items: center;
-  border-radius: 7px;
-  padding: 5px 9px;
+  border-radius: 999px;
+  padding: calc(5px * var(--density-scale)) calc(11px * var(--density-scale));
   color: var(--muted-foreground);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .bt-choice button:hover,
 .bt-action:hover {
   background: var(--muted);
   color: var(--foreground);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .bt-choice button,
+  .bt-action {
+    transition:
+      scale var(--motion-press, 100ms) var(--motion-ease-out, ease-out),
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      box-shadow var(--motion-selection, 220ms) var(--motion-ease-out, ease-out);
+  }
+  .bt-choice button:active:not(:disabled),
+  .bt-action:active:not(:disabled) {
+    scale: 0.97;
+  }
+  .inbox-row {
+    transition: background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
+  }
+}
 .bt-choice button[aria-pressed="true"],
 .bt-action[aria-pressed="true"] {
-  color: var(--bt-accent);
-  background: var(--bt-tint);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bt-accent) 24%, transparent);
+  color: var(--foreground);
+  background: var(--segment-on);
+  box-shadow: var(--segment-shadow);
 }
 .bt-action {
   border: 1px solid var(--bt-line);
   color: var(--foreground);
 }
-/* A button that stands on the page itself needs its own fill over the planet. */
+/* A button that stands on the page itself has its own fill. */
 .bt-action:not(:hover, [aria-pressed="true"]) {
   background: var(--bt-surface);
 }
@@ -118,6 +122,20 @@ html {
   opacity: 0.5;
   cursor: default;
 }
+@media (max-width: 480px) { .bt-choice button svg { display: none; } }
+/* Inbox: one list for each source, with a hairline between the items. */
+.inbox-group > h3 { padding-bottom: calc(8px * var(--density-scale)); border-bottom: 1px solid var(--bt-line); font-size: var(--text-ui); font-weight: 600; }
+.inbox-group > h3 small { margin-inline-start: 4px; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 400; }
+.inbox-row { display: grid; gap: calc(8px * var(--density-scale)); padding-block: calc(12px * var(--density-scale)); border-radius: 10px; }
+.inbox-row:hover { background: color-mix(in srgb, var(--foreground) 3.5%, transparent); }
+.inbox-row + .inbox-row { border-top: 1px solid var(--bt-line); }
+.inbox-item { flex: 1; min-width: 11rem; text-align: start; }
+.inbox-item strong { display: block; overflow-wrap: anywhere; font-size: var(--text-sm); font-weight: 500; }
+.inbox-item:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.inbox-item > span { display: block; margin-top: 2px; overflow-wrap: anywhere; color: var(--muted-foreground); font-size: var(--text-xs); }
+.inbox-item b { color: var(--orbit-warn); font-weight: 500; }
+.bt-action[data-primary] { border-color: transparent; background: var(--primary) !important; color: var(--primary-foreground); }
+.bt-action[data-primary]:hover { opacity: .88; color: var(--primary-foreground); }
 .bt-meter {
   background: var(--bt-line);
   border-radius: 4px;
@@ -132,9 +150,6 @@ html {
 html[data-orbit-texture="grain"] .bt-meter > i {
   mask-image: repeating-linear-gradient(90deg, black 0 4px, transparent 4px 5px);
 }
-html[data-orbit-texture="smooth"] .orbit-sky canvas {
-  image-rendering: auto;
-}
 html[data-orbit-texture="smooth"] [data-orbit-meter] {
   mask-image: none;
   border-radius: 999px;
@@ -148,7 +163,7 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
 }
 @media (prefers-contrast: more) {
   .bt-panel,
-  .bt-sample {
+  .bt-look {
     background: var(--background);
     border-color: var(--foreground);
   }
@@ -159,9 +174,9 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   align-items: center;
   justify-content: space-between;
   margin: 6px 10px;
-  gap: 6px;
-  padding: 8px 10px;
-  font-size: 11px;
+  gap: calc(6px * var(--density-scale));
+  padding: calc(8px * var(--density-scale)) calc(10px * var(--density-scale));
+  font-size: var(--text-xs);
   background: var(--bt-tint);
   border: 1px solid var(--bt-line);
   border-radius: 11px;
@@ -188,7 +203,7 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   align-items: center;
   min-width: 100%;
   width: max-content;
-  padding: 18px;
+  padding: calc(18px * var(--density-scale));
 }
 .bt-hub,
 .bt-machine {
@@ -196,13 +211,13 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   background: var(--background);
   border-radius: var(--surface-radius);
   border: 1px solid var(--bt-line);
-  padding: 12px;
+  padding: calc(12px * var(--density-scale));
 }
 .bt-hub {
   border-radius: 24px;
   background: var(--bt-tint);
   color: var(--bt-accent);
-  padding: 6px 14px;
+  padding: calc(6px * var(--density-scale)) calc(14px * var(--density-scale));
   font-weight: 600;
 }
 .bt-hub:after,
@@ -228,8 +243,8 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
 .bt-branches {
   display: flex;
   align-items: flex-start;
-  gap: 20px;
-  padding-top: 32px;
+  gap: calc(20px * var(--density-scale));
+  padding-top: calc(32px * var(--density-scale));
 }
 .bt-machine {
   width: 306px;
@@ -248,7 +263,7 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
 .bt-leaf {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--density-scale));
   width: 100%;
 }
 .bt-host svg,
@@ -257,19 +272,19 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
 }
 .bt-machine-stats {
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: var(--text-xs);
   margin-top: 5px;
   font-variant-numeric: tabular-nums;
 }
 .bt-branch {
   margin: 12px 0 0 8px;
   border-left: 1px solid var(--bt-line);
-  padding-left: 13px;
+  padding-left: calc(13px * var(--density-scale));
 }
 .bt-leaf {
   position: relative;
   line-height: 1.5;
-  padding: 6px 8px;
+  padding: calc(6px * var(--density-scale)) calc(8px * var(--density-scale));
   border-radius: 9px;
   color: var(--muted-foreground);
 }
@@ -330,9 +345,9 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   position: relative;
   margin-left: 6px;
   border-left: 1px solid var(--bt-line);
-  padding: 0 0 16px 16px;
+  padding: 0 0 calc(16px * var(--density-scale)) calc(16px * var(--density-scale));
   display: grid;
-  gap: 5px;
+  gap: calc(5px * var(--density-scale));
   overflow-wrap: anywhere;
 }
 .bt-step:before {
@@ -364,8 +379,8 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   display: block;
 }
 .bt-issues :is(input, textarea) {
-  font-size: 13px;
-  padding: 7px 10px;
+  font-size: var(--text-ui);
+  padding: calc(7px * var(--density-scale)) calc(10px * var(--density-scale));
   background: var(--background);
   border-radius: 9px;
   border: 1px solid var(--bt-line);
@@ -386,15 +401,15 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   gap: 3px;
   max-height: 340px;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 .bt-segment {
   display: grid;
   grid-template-columns: minmax(0, 22%) minmax(0, 1fr) minmax(0, 25%);
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
+  gap: calc(10px * var(--density-scale));
+  padding: calc(6px * var(--density-scale)) calc(8px * var(--density-scale));
   border-radius: 7px;
   text-align: left;
   cursor: pointer;
@@ -430,17 +445,17 @@ html[data-orbit-texture="smooth"] .orbit-mosaic {
   display: grid;
   align-content: center;
   gap: 3px;
-  padding: 10px 12px;
+  padding: calc(10px * var(--density-scale)) calc(12px * var(--density-scale));
   border-radius: 14px;
   border: 1px solid var(--bt-line);
   background: var(--orbit-card-bg, var(--card));
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 button.bt-team-node {
   cursor: pointer;
 }
 .bt-team-node strong {
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .bt-team-node[data-muted="true"]:not(:hover,:focus-visible,[aria-pressed="true"]) {
   opacity: .66;
@@ -501,7 +516,7 @@ button.bt-team-node {
   background:var(--bt-surface);
   backdrop-filter:blur(24px);
   container-type:inline-size;
-  font-size:13px;
+  font-size: var(--text-ui);
   overflow:auto;
 }
 .bt-review-items {
@@ -520,4 +535,58 @@ button.bt-team-node {
 }
 @container (max-width:780px) {
   [data-review-host] > .bt-review {position:absolute;inset:0 0 0 auto;z-index:20;max-width:calc(100% - 30px);background:var(--orbit-float-bg)}
+}
+
+/* Inbox, Work and Crew refinement (2027-01-01): one filled decision button,
+   meters that glide, team nodes that settle instead of glowing harder. */
+.bt-action[data-primary] {
+  box-shadow: none;
+}
+.bt-meter {
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bt-meter > i {
+    transition: width var(--motion-sheet, 300ms) var(--motion-ease-out, ease-out);
+  }
+  .bt-team-node,
+  .bt-machine,
+  .bt-leaf,
+  .bt-host {
+    transition:
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      border-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      box-shadow var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      opacity var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      scale var(--motion-press, 100ms) var(--motion-ease-out, ease-out);
+  }
+  .bt-team-node:active,
+  .bt-leaf:active {
+    scale: 0.99;
+  }
+}
+.bt-team-node:is([data-live="true"],[aria-pressed="true"],:hover) {
+  box-shadow: 0 0 14px var(--bt-tint), inset 0 0 0 1px var(--bt-tint);
+}
+
+/* Settings, Usage and onboarding (2027-01-01): grouped rows, one selected
+   item, quiet panels. Like macOS Settings, not a dashboard. */
+.bt-panel,
+.bt-look {
+  border-radius: var(--surface-radius);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-studio-window="Settings"] :is(button, a[href], [role="switch"]) {
+    transition:
+      scale var(--motion-press, 100ms) var(--motion-ease-out, ease-out),
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      border-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      color var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
+  }
+  [data-studio-window="Settings"] button:active:not(:disabled) {
+    scale: 0.98;
+  }
+}
+[data-studio-window="Settings"] [data-provider-detail] {
+  border-radius: 10px;
 }

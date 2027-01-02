@@ -1,4 +1,7 @@
 import { MacResourcePanel } from "./MacResourcePanel";
+import { RequestActivity } from "../../orbit/overview/RequestActivity";
+import { WorkerControls } from "../../orbit/overview/WorkerControls";
+import { CommandInspector } from "../../orbit/voice/CommandInspector";
 import {useVoiceActions,useVoiceTarget} from "../../orbit/voice/voiceActions";
 import {useConfirmedAction} from "../../orbit/voice/useConfirmedShortcut";
 import { ProcessSignalActions } from "./ProcessSignalActions";
@@ -12,6 +15,7 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
   ActivityIcon,
   AlertTriangleIcon,
+  BotIcon,
   CpuIcon,
   ListTree,
   CopyIcon,
@@ -977,6 +981,7 @@ function DiagnosticsSettingsBody() {
       <nav aria-label="Diagnostics sections" className="flex flex-wrap items-center gap-1.5">
         {[
           { id: "diagnostics-resources", label: "Resources", icon: CpuIcon },
+          { id: "internal-workers", label: "Workers", icon: BotIcon },
           { id: "diagnostics-processes", label: "Processes", icon: ActivityIcon },
           { id: "diagnostics-traces", label: "Traces", icon: ListTree },
         ].map(({ id, label, icon: Icon }) => (
@@ -1000,6 +1005,12 @@ function DiagnosticsSettingsBody() {
         />
       </div>
 
+      <section id="internal-workers" tabIndex={-1} aria-label="Workers" className="scroll-mt-2 rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
+        <WorkerControls environmentId={environment?.connection.phase === "connected" ? environmentId : null} machine={environment?.label ?? "No machine"} />
+        <RequestActivity />
+        <CommandInspector />
+      </section>
+
       <SettingsSection
         id="diagnostics-processes"
         title="Live Processes"
@@ -1016,10 +1027,7 @@ function DiagnosticsSettingsBody() {
         }
       >
         <p className="px-4 py-3 text-xs text-muted-foreground sm:px-5">
-          Child processes of the Orbit server. For workers, tasks and chats,{" "}
-          <Link to="/orbit/fleet" search={environmentId ? { machine: environmentId } : {}} hash="processes" className="underline underline-offset-4">
-            open Activity processes
-          </Link>.
+          Child processes of the Orbit server.
         </p>
         <StatsGrid>
           <StatBlock

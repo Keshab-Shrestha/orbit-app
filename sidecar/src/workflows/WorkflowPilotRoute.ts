@@ -18,7 +18,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as SqlClient from "effect/sql/SqlClient";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { authenticateRawRouteWithScope } from "../http.ts";
-import { macResources, workspaceHold } from "../background/MacResources.ts";
+import { workspaceHold } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { ProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import { ProviderInstallationGate } from "../provider/ProviderInstallationGate.ts";
 import { TextGenerators } from "../textGeneration/TextGenerators.ts";
@@ -191,7 +192,7 @@ export const workflowPilotRoute = HttpRouter.add(
   Effect.andThen(
     authenticateRawRouteWithScope(AuthOrchestrationOperateScope, true),
     Effect.gen(function* () {
-      if (!macResources) return HttpServerResponse.empty({ status: 404 });
+      if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
       const input = yield* HttpServerRequest.schemaBodyJson(request);
       const db = yield* SqlClient.SqlClient;
       yield* initDiscovery(db);

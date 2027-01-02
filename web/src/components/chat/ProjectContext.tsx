@@ -5,7 +5,7 @@ import { MacWorkflow } from "../../orbit/computer/MacWorkflow";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { offerWorkflow } from "../../orbit/automations/workflowHandoff";
 import { useThreadVisibleTurnItems } from "../../state/entities";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, macHost, computerName } from "../../lib/macDefaults";
 import { MacAppContext, DeviceContext } from "./WorkspaceContext";
 import { ProjectContinuity } from "./ProjectContinuity";
 import { useEffect, useRef, useState } from "react";
@@ -150,7 +150,7 @@ export function ProjectContext({
     reset();
     const controller = new AbortController();
     current.current = controller;
-    const finish = beginOperation("Memory", "Restore handoff", "Local · this Mac", controller);
+    const finish = beginOperation("Memory", "Restore handoff", `Local · this ${computerName}`, controller);
     try {
       const result = await post<{ summary: string; truncated: boolean }>(
         "context-checkpoints",
@@ -187,7 +187,7 @@ export function ProjectContext({
     reset();
     const controller = new AbortController();
     current.current = controller;
-    const finish = beginOperation("Memory", "Context checkpoints", "Local · this Mac", controller);
+    const finish = beginOperation("Memory", "Context checkpoints", `Local · this ${computerName}`, controller);
     setStatus("Checking handoffs…");
     try {
       const { rows, continuity } = await post<{
@@ -267,7 +267,7 @@ export function ProjectContext({
     current.current?.abort();
     const controller = new AbortController();
     current.current = controller;
-    const finish = beginOperation("Memory", "Project history", "Local · this Mac", controller);
+    const finish = beginOperation("Memory", "Project history", `Local · this ${computerName}`, controller);
     controller.signal.addEventListener(
       "abort",
       () => {
@@ -547,7 +547,7 @@ export function ProjectContext({
           {open && macDesktop && root && primary===environment && <ProjectPlans project={project}/>}
           {open && macDesktop && root && primary===environment && <ProjectMethods key={"methods-"+project+root} project={project} query={handoffText??""}/>}
           {open && macDesktop && root && primary===environment && <ChangeImpact key={project+root} project={project}/>}
-          {open && root && primary===environment && <MacAppContext key={root} root={root} insert={text=>{
+          {macHost && open && root && primary===environment && <MacAppContext key={root} root={root} insert={text=>{
             if(!insert(text))return false;
             changeOpen(false);
             return true;

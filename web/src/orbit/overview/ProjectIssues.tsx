@@ -6,7 +6,7 @@ import { threadKey } from "@orbit/client-runtime/state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useOrbitApi, useOrbitQuery, type OrbitApi, type Project } from "../api";
 import { Modal } from "../helpers/Modal";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 import { useEnvironmentScope } from "../../state/session";
 import { AuthEnvironmentMaintainScope, AuthSettingsWriteScope } from "@orbit/contracts";
 
@@ -143,7 +143,7 @@ function Connection({ kind, project }: { kind: Provider; project: Project }) {
         redirect: "error",
         body: JSON.stringify({ project: project.id, kind, target, action, ...fields }),
       });
-      if (!response.ok) throw Error("Tracker unavailable. Check your Mac permissions.");
+      if (!response.ok) throw Error(`Tracker unavailable. Check your ${computerName} permissions.`);
       const result: Result = await response.json();
       if (result.problem) throw Error(result.problem);
       if (action === "disconnect") {

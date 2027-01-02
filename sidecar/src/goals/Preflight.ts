@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Read desktop workspace metadata and executable permissions without launching a command.
 import { access, stat, statfs } from "node:fs/promises";
 import { constants } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import type { GoalPortion } from "@orbit/contracts";
 
 export async function localCheck(folder: string) {
@@ -43,7 +43,7 @@ export async function checkRequirements(
     );
   if (tools.length > 12)
     return "Review the assignment. At most 12 required local tools can be checked at once.";
-  const folders = path.split(":").filter(isAbsolute);
+  const folders = path.split(delimiter).filter(isAbsolute);
   for (const tool of tools) {
     let found = false;
     for (const folder of folders) {

@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import {
   isTelegramTokenShape,
   type TelegramActionInput,
@@ -63,7 +64,7 @@ export function telegramStateText(status: TelegramStatus | null): string {
 }
 
 export const TELEGRAM_FULL_ACCESS_WARNING =
-  "Anyone who controls your Telegram account can run commands on this Mac. Turn on two-step verification in Telegram.";
+  `Anyone who controls your Telegram account can run commands on this ${computerName}. Turn on two-step verification in Telegram.`;
 export const TELEGRAM_MODE_LABELS: Record<TelegramMode, string> = { chat: "Chat", drafts: "Drafts" };
 export const TELEGRAM_POWER_LABELS: Record<TelegramPower, string> = {
   "full-access": "Full access",
@@ -76,8 +77,8 @@ export const TELEGRAM_HELP =
   "Create a bot with @BotFather, paste its token here. Send your bot a message. Allow your chat below. Pause ends the polling until you click Start or reopen Orbit: a turn that runs keeps running in Orbit.";
 export const TELEGRAM_CHAT_NOTE = "Allowed. This chat talks to an Orbit agent. A new thread starts each day, and with /new.";
 export const TELEGRAM_DRAFTS_NOTE = "Allowed. Orbit saves what this chat sends as a reply draft.";
-export const TELEGRAM_AUTO_NOTE = "Orbit must be open and your Mac awake for Telegram to reach it.";
-export const TELEGRAM_KEEP_AWAKE_NOTE = "Keep this Mac from idle sleep while the bot runs. Uses a little power.";
+export const TELEGRAM_AUTO_NOTE = `Orbit must be open and your ${computerName} awake for Telegram to reach it.`;
+export const TELEGRAM_KEEP_AWAKE_NOTE = `Keep this ${computerName} from idle sleep while the bot runs. Uses a little power.`;
 export const TELEGRAM_PAUSED_NOTE = "Paused until you click Start or reopen Orbit.";
 export const TELEGRAM_IDLE_NOTE = "Paste the bot token from @BotFather, then click Start.";
 

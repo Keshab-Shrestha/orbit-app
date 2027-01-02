@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { authenticateRawRouteWithScope } from "../http.ts";
-import { macResources } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { eligible, memberKey, roster, type DB } from "./OperationStore.ts";
 import {
   botList,
@@ -284,7 +284,7 @@ export const botRoute = HttpRouter.add(
       true,
       AuthOrchestrationOperateScope,
     );
-    if (!macResources) return HttpServerResponse.empty({ status: 404 });
+    if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
     const input = yield* HttpServerRequest.schemaBodyJson(request);
     const db = yield* SqlClient.SqlClient;
     const now = yield* Clock.currentTimeMillis;

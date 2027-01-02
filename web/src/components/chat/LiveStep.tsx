@@ -1,24 +1,28 @@
-import type { ReactNode } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { tickTextContent } from "../../lib/tickTextContent";
 import { WorkEntryIcon, type WorkEntryIconName } from "./TimelineToolActivityIcon";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
+import { useHeldStep } from "./heldStep";
 import "./liveStep.css";
 
 /** The step that runs now: its name, the clock of the turn, and the end of the live text. */
 export function LiveStep({
-  icon,
-  title,
-  body,
-  isCode = false,
-  more = 0,
+  chat,
+  stepKey,
+  quiet = false,
   since,
   expanded,
   onToggle,
+  ...step
 }: {
+  /** The chat that runs. A step stays readable when its row is replaced. */
+  readonly chat: string;
+  readonly stepKey: string;
+  /** A pause between steps, such as "Thinking". */
+  readonly quiet?: boolean;
   readonly icon: WorkEntryIconName;
-  readonly title: ReactNode;
+  readonly title: string;
   readonly body?: string | undefined;
   readonly isCode?: boolean;
   /** Other steps that run at the same time. */
@@ -27,11 +31,20 @@ export function LiveStep({
   readonly expanded?: boolean;
   readonly onToggle?: (() => void) | undefined;
 }) {
+  const { icon, title, body, isCode, more } = useHeldStep(chat, {
+    key: stepKey,
+    quiet,
+    icon: step.icon,
+    title: step.title,
+    body: step.body,
+    isCode: step.isCode ?? false,
+    more: step.more ?? 0,
+  });
   const content = (
     <>
       <span className="live-step-head">
         <WorkEntryIcon name={icon} className="live-step-icon" />
-        <span className="live-step-title">{title}</span>
+        <span key={title} className="live-step-title">{title}</span>
         {more > 0 ? <span className="shrink-0 font-normal text-muted-foreground">+{more} more</span> : null}
         {since ? (
           <span className="live-step-time" ref={tickTextContent(() => formatWorkingTimerNow(since), true)} />

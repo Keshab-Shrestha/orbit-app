@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import "./deck.css";
 
 /** One decision at a time. The cards behind it show how many are left. */
 export function DecisionDeck<T extends { readonly id: string }>({ items, children, onList }: {

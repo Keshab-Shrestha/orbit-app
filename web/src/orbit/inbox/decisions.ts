@@ -79,6 +79,12 @@ export type Decision = {
   goal?: Goal;
   operation?: OperationSummary;
 };
+/** The lists of the Inbox, in their order. The approvals of useApprovalGroups come after them. */
+const TYPES = ["Plans", "Questions", "Stopped work", "Tasks", "Operations"] as const;
+export const typeOf = (row: Decision): (typeof TYPES)[number] =>
+  row.goal ? (row.goal.portions.some((part) => part.dispatchState === "needs_attention") && row.goal.status === "approved" ? "Stopped work" : "Plans")
+    : row.thread ? "Questions" : row.task ? "Tasks" : "Operations";
+export const byType = (a: Decision, b: Decision): number => TYPES.indexOf(typeOf(a)) - TYPES.indexOf(typeOf(b));
 const noRuns: readonly TaskRun[] = [];
 export function useDecisions(
   environmentId: EnvironmentId | null,

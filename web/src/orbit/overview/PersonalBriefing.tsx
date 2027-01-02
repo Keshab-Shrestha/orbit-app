@@ -295,7 +295,7 @@ export function usePersonalHints(state: Assistance, options: Options) {
           });
           break;
         case "resources":
-          await navigate({ to: "/orbit/fleet", hash: "processes" });
+          await navigate({ to: "/settings/about", search: { tab: "diagnostics" }, hash: "processes" });
           break;
         case "learning":
           await navigate({

@@ -27,6 +27,10 @@ function toRoomItem(entry: OrchestrationV2ProjectedTurnItem): RoomItem | null {
   ) {
     return { id: item.id, type: item.type, at };
   }
+  if (item.type === "todo_list") {
+    const done = item.steps.filter((step) => step.status === "completed").length;
+    return { id: item.id, type: item.type, runId: item.runId, at, steps: { done, total: item.steps.length, now: item.steps.find((step) => step.status === "running")?.text } };
+  }
   if (item.type === "assistant_message") {
     return {
       id: item.id,

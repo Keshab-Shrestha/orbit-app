@@ -54,7 +54,7 @@ async fn status(State(state): State<ProxyState>) -> Response {
 async fn git(State(state): State<ProxyState>, headers: HeaderMap, uri: Uri) -> Result<Response, ApiError> {
     let tz = tz_offset(&uri)?;
     if !git_activity::git_exists().await {
-        return Err(ApiError::new(StatusCode::NOT_IMPLEMENTED, "not_available", "git is not on this Mac"));
+        return Err(ApiError::new(StatusCode::NOT_IMPLEMENTED, "not_available", if cfg!(target_os = "macos") { "git is not on this Mac" } else { "git is not on this computer" }));
     }
     let started = Instant::now();
     let mut folders: Vec<git_activity::Folder> = sidecar_projects(&state, &headers)

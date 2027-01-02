@@ -1,10 +1,8 @@
 import type { PullRequestInvolvement, PullRequestListState } from "@orbit/contracts";
-import { Link, useNavigate } from "@tanstack/react-router";
 import { Plug2Icon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { readWorkspaceChoice } from "~/orbit/overview/workspaceChoice";
-import { useVoiceActions } from "~/orbit/voice/voiceActions";
+import { GitTabs } from "~/orbit/git/GitTabs";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import "~/sky/activity.css";
@@ -69,31 +67,6 @@ function ExpandableSearch({
     >
       <SearchIcon className="size-4" />
     </Button>
-  );
-}
-
-/** Local Git lives in Workspace. This page holds only pull requests. */
-export function LocalChangesLink({ projectId }: { projectId: string | undefined }) {
-  const navigate = useNavigate();
-  const git = projectId ?? readWorkspaceChoice();
-  const search = git ? { git } : {};
-  useVoiceActions([
-    {
-      phrases: ["show git history", "open git history"],
-      run: async () => {
-        await navigate({ to: "/orbit/workspace", search });
-        return "Workspace";
-      },
-    },
-  ]);
-  return (
-    <Link
-      className="self-start text-xs text-muted-foreground underline"
-      to="/orbit/workspace"
-      search={search}
-    >
-      Local changes are in Workspace
-    </Link>
   );
 }
 
@@ -202,7 +175,7 @@ export function PullRequestsColumn({
       <WorkspacePageHeader
         electron={isElectron}
         reserveNativeControls={!rightPanelOpen}
-        className="relative bg-background"
+        className="relative h-auto! max-h-none! bg-background px-(--workspace-gutter)! pt-[11px]! shadow-none!"
       >
         {titlebarControls}
         {condensed ? (
@@ -237,8 +210,8 @@ export function PullRequestsColumn({
           </WorkspaceBreadcrumb>
         ) : (
           <WorkspaceBreadcrumb ariaLabel="Pull requests breadcrumb">
-            <WorkspaceBreadcrumbItem current>
-              <h1 className="orbit-page-title truncate">Pull requests</h1>
+            <WorkspaceBreadcrumbItem current className="gap-2">
+              <h1 className="orbit-page-title truncate">Git<span className="sr-only"> pull requests</span></h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
         )}
@@ -257,6 +230,7 @@ export function PullRequestsColumn({
             <PullRequestRefreshControl compact refreshing={refreshing} onRefresh={onRefresh} />
           </div>
         ) : null}
+        {condensed ? null : <GitTabs view="pulls" project={localProjectId} />}
         {rightPanelControl}
       </WorkspacePageHeader>
 
@@ -264,7 +238,7 @@ export function PullRequestsColumn({
         ref={scrollRef}
         className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
-        <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
+        <WorkspacePageContainer width="expanded" className="mx-0! min-h-full max-w-[1920px]! gap-4 px-(--workspace-gutter)!">
           <div className="flex flex-col gap-3">
             <div ref={inFlowSearchRef} className={"pr-bar flex flex-wrap items-center gap-2"}>
               <div className="min-w-0 basis-full @min-[520px]/pr-list:basis-0 @min-[520px]/pr-list:flex-1">
@@ -286,7 +260,6 @@ export function PullRequestsColumn({
               {!condensed ? (
                 <PullRequestRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
               ) : null}
-              <LocalChangesLink projectId={localProjectId} />
             </div>
             <div ref={markerRef} aria-hidden className="-mt-3 h-px w-full" />
           </div>

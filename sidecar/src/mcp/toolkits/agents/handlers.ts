@@ -26,11 +26,14 @@ import { adaptTeam } from "../../../goals/ProjectLearning.ts";
 import * as GoalService from "../../../goals/GoalService.ts";
 import * as ProjectTeamService from "../../../goals/ProjectTeamService.ts";
 import { ProjectService } from "../../../project/ProjectService.ts";
+import { guideBlock } from "../../../bots/ProjectGuide.ts";
 import { notesBlock } from "../../../projectNotes/ProjectNotesEffect.ts";
 import { coordinatedSplit, listedAgents, resolveAgent, validateSplit } from "../../../goals/GoalPortions.ts";
 import { MAX_DELEGATION_DEPTH, delegationDepth, depthLimitMessage } from "../../../delegation/DelegationLimits.ts";
 import * as SqlClient from "effect/sql/SqlClient";
-import { botAgentId, botOfChat, nameJob, openPlan } from "../../../bots/ProjectBots.ts";
+import { botAgentId, botOfChat, nameJob, openPlan, saveUsedLessons } from "../../../bots/ProjectBots.ts";
+import { checkPlan, planRisks } from "../../../bots/PlanRisk.ts";
+import { projects } from "../../../workflows/BotStore.ts";
 import * as TaskRunService from "../../../taskRuns/TaskRunService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -75,7 +78,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
   const sendCommand = options.sendCommand ?? sendComputerCommand;
   // G3: the manager proposes a split. The sidecar stores it and the owner decides.
   // ADR-185: the bot of the project plans in its own chats. The managers of older goals keep their split until those goals end.
-  const splitFlow = Effect.fn("agent.split")(function* (input: { readonly portions?: Parameters<typeof validateSplit>[0];readonly coordinated?:boolean|undefined;readonly designer?:string|undefined;readonly reviewer?:string|undefined;readonly title?:string|undefined }) {
+  const splitFlow = Effect.fn("agent.split")(function* (input: { readonly portions?: Parameters<typeof validateSplit>[0];readonly coordinated?:boolean|undefined;readonly designer?:string|undefined;readonly reviewer?:string|undefined;readonly title?:string|undefined;readonly lessons?:ReadonlyArray<string>|undefined }) {
     const { caller, threads } = yield* loadCaller();
     if (caller === undefined) {
       return yield* result({ ok: false, text: "This call has no thread, so no project to work in. Call agent from a chat." });
@@ -88,6 +91,8 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
     const bot = callerRun === null ? yield* botOfChat(sql, caller).pipe(Effect.mapError(unavailable)) : null;
     if (callerRun === null && bot === null)
       return yield* result({ ok: false, text: "split works only in a chat with the bot of the project. Tell the owner to open one, or use action run." });
+    if (bot !== null && caller.interactionMode === "plan")
+      return yield* result({ ok: false, text: "This chat is in Plan, so no work can start. Finish the questions and the brief. The owner presses Build to start the work." });
     const goalId = callerRun?.taskId ?? (yield* openPlan(sql, caller.id).pipe(Effect.mapError(unavailable)));
     let goal = goalId === null ? null : yield* goals.get(goalId).pipe(Effect.mapError(goalFailure));
     if (goal === null && bot === null) return yield* result({ ok: false, text: "This task is not a goal, so it has no split. Do not call split here." });
@@ -155,17 +160,26 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
       yield* nameJob(sql, taskId, title).pipe(Effect.mapError(unavailable));
     }
     if (goal === null) return yield* result({ ok: false, text: "Orbit could not find the job. Try again." });
-    const scheduled = yield* goals.schedule(goal.goalTaskId, checked.portions.map((part,index)=>reasons.has(index)?{...part,automaticAgent:true,routingReason:reasons.get(index)!}:part), bot?.ask ?? false).pipe(Effect.mapError(goalFailure));
+    // The risk check is code. A failure to read or save it stops the split, so no plan starts unchecked.
+    let risks: ReadonlyArray<string> = [];
+    if (bot !== null) {
+      const root = (yield* projects(sql).pipe(Effect.mapError(unavailable))).find(({ id }) => id === bot.project)?.root;
+      const found = planRisks(input.title ?? "", checked.portions, [root, caller.worktreePath].filter((path) => typeof path === "string"));
+      yield* saveUsedLessons(sql, goal.goalTaskId, input.lessons ?? []).pipe(Effect.mapError(unavailable));
+      risks = yield* checkPlan(sql, goal.goalTaskId, found, bot.ask).pipe(Effect.mapError(unavailable));
+    }
+    const scheduled = yield* goals.schedule(goal.goalTaskId, checked.portions.map((part,index)=>reasons.has(index)?{...part,automaticAgent:true,routingReason:reasons.get(index)!}:part), bot !== null && (bot.ask || risks.length > 0)).pipe(Effect.mapError(goalFailure));
     if (scheduled.status === "proposed" && !scheduled.portions[0]?.supervision)
-      return yield* result({ ok: true, text: "The plan waits for the approval of the owner in this chat. No work has started. Say the plan in short words and end your turn." });
+      return yield* result({ ok: true, text: `The plan waits for the approval of the owner in this chat. No work has started.${risks.length ? ` Why it waits: ${risks.join("; ")}. Do not split again with other words: this plan stays on hold until the owner decides.` : ""} Say the plan in short words${risks.length ? " and why it waits" : ""}, then end your turn.` });
     if(scheduled.portions[0]?.supervision)return yield* result({ok:true,text:"The plan is waiting for owner review on the Board. No work has started. End your turn."});
-    return yield* result({ ok: true, text: "Orbit queued the assignments. End your turn. Results and requests for help return to this chat." });
+    return yield* result({ ok: true, text: `${bot === null ? "" : "Orbit found no risk in the plan, so it started without the approval of the owner. Say so in short words. "}Orbit queued the assignments. End your turn. Results and requests for help return to this chat.` });
   });
 
   // ADR-181 (S5, S5b). True when the caller is a chat that the owner started and that is not the run of a Board task. That chat acts for the owner.
   const isCeoChat = Effect.gen(function* () {
+    const scope = yield* McpInvocationContext.McpInvocationContext;
     const { caller, threads } = yield* loadCaller();
-    if (caller === undefined || !isOwnerChat(caller)) return false;
+    if (scope.thread?.subagent === true || caller === undefined || !isOwnerChat(caller)) return false;
     const taskRuns = yield* TaskRunService.TaskRunService;
     if ((yield* readCallerRun(taskRuns, caller.id)) !== null) return false;
 
@@ -180,8 +194,14 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
   });
 
   return McpToolAccess.toLayer(AgentsToolkit, {
-    agent: McpToolAccess.actsAsCaller((input) =>
-      input.action === "split" ? splitFlow(input) : Effect.gen(function* () {
+    agent: McpToolAccess.actsAsCaller((input) => Effect.gen(function* () {
+      // This toolkit can list agents, reach the hub, and start delegated work. Check
+      // the Orbit grant before any action, including the early list/catalog paths.
+      yield* McpInvocationContext.requireMcpCapability("orchestration").pipe(
+        Effect.mapError((error) => new OrchestratorMcpFailure({ code: "capability_denied", message: error.message })),
+      );
+      if (input.action === "split") return yield* splitFlow(input);
+      return yield* Effect.gen(function* () {
         if (input.action === "catalog") {
           return {text:catalogText};
         }
@@ -246,7 +266,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
         const callerRun = yield* readCallerRun(taskRuns, caller.id);
 
         if (callerRun === null && (yield* botOfChat(yield* SqlClient.SqlClient, caller).pipe(Effect.mapError(unavailable))) !== null)
-          return yield* result({ ok: false, text: "In a chat with the project bot give all work with action split. One portion is enough for a small job." });
+          return yield* result({ ok: false, text: "Do a small job yourself in this chat. Give larger work to workers with action split." });
         if(callerRun && goals.supervisedChild && (yield* goals.supervisedChild(callerRun.taskId).pipe(Effect.mapError(goalFailure))))
           return yield* result({ok:false,text:"Supervised assignments cannot delegate. Report any missing work for owner review."});
         const supervised=desktopRouting&&!callerRun?supervisedRequest((yield* threads.getThreadRecords(caller.id,["messages"],{messageRoles:["user"]}).pipe(Effect.mapError(unavailable))).messages):"";
@@ -312,6 +332,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
 
         // ADR-181 (S3). The called agent gets the notes of the project, so a new task does not start from nothing. Empty when there are none.
         const notes = yield* notesBlock(caller.projectId);
+        const guide = yield* guideBlock(yield* SqlClient.SqlClient, caller.projectId).pipe(Effect.mapError(unavailable));
         const prompt = agentRunPrompt({
           agentName: called.agentName,
           soul: called.soul,
@@ -319,7 +340,7 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
           instructions: supervised ? supervised+"\n\n"+proposalInstruction : command.detail ?? "",
           manager: called.manager,
           team: called.team,
-        }) + notes;
+        }) + (guide && `\n\n${guide}`) + notes;
         // ADR-125: the run is a delegated task of the caller's active run, so its answer comes back to the caller and wakes it.
         // A caller with no active run (parent_not_active) gets the new top-level thread of ADR-082, as before.
         const orchestrator = yield* OrchestratorMcpService.OrchestratorMcpService;
@@ -471,8 +492,8 @@ export const layerWith = (options: AgentsLayerOptions = {}) => {
           : " Shared folder. The agent works at the same time as you. Do not edit its files. Do not wait or poll.") });
         });
         return yield* withAssignmentLaunchLock(proceed).pipe(Effect.onExit((exit) => (Exit.isSuccess(exit) || owned ? Effect.void : release)));
-      }),
-    ),
+      });
+    })),
   });
 };
 

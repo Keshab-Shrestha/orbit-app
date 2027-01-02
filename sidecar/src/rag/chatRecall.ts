@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Read the same local store as SpecialistRouting.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
+import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -24,6 +25,7 @@ import {
   type Evidence,
 } from "./continuity.ts";
 import { embed } from "./localEmbeddings.ts";
+import { coverage, nearest, noteChunks, WHOLE_NOTE } from "./memoryVectors.ts";
 
 type Db = SqlClient.SqlClient;
 type Note = { updated_at: number; revision?: number; id: string; title: string; body: string };
@@ -56,6 +58,9 @@ function candidates(
   query: string,
   threads: Set<string>,
   recheck?: readonly string[],
+  // The chunk that matched by meaning, for each long note. Without one, the chunk with the most terms is used.
+  matched?: ReadonlyMap<string, number>,
+  limit = 48,
 ) {
   const store = new DatabaseSync(join(home, "orbit.sqlite"), { readOnly: true });
   try {
@@ -69,7 +74,7 @@ function candidates(
       : "SELECT id,title,body,updated_at FROM brain_notes n WHERE 1" +
         (privacy ? " AND NOT EXISTS(SELECT 1 FROM note_privacy WHERE note_id=n.id)" : "");
     const scope = recheck
-      ? " AND id IN (SELECT value FROM json_each(?))"
+      ? " AND id IN (SELECT value FROM json_each(?)) ORDER BY updated_at DESC"
       : " ORDER BY updated_at DESC";
     for (const row of store
       .prepare(base + scope)
@@ -77,18 +82,19 @@ function candidates(
       const { id, title, body: full, revision, updated_at } = row as Note;
       if (!eligibleNote(full, sources.get(id), threads) || sensitive(title + "\n" + full)) continue;
       // Include late updates and literal identifiers without embedding the whole note.
-      const chunks = full.match(/[\s\S]{1,1600}/gu) ?? [];
+      const chunks = noteChunks(full);
       const best =
+        chunks[(matched?.get(id) ?? 0) - 1] ??
         chunks
           .map((chunk) => ({
             chunk,
             score: [...terms].filter((t) => chunk.toLowerCase().includes(t)).length,
           }))
           .sort((a, b) => b.score - a.score)[0]?.chunk ?? "";
-      const body = full.length <= 2400 ? full : full.slice(0, 650) + "\n" + best;
+      const body = full.length <= WHOLE_NOTE ? full : full.slice(0, 650) + "\n" + best;
       const tags = words(title + " " + body);
       const overlap = [...terms].filter((t) => tags.has(t)).length;
-      if (shortlist.length === 48 && overlap <= shortlist[47]!.overlap) continue;
+      if (shortlist.length === limit && overlap <= shortlist[limit - 1]!.overlap) continue;
       shortlist.push({
         updated_at,
         ...(revision ? { revision } : {}),
@@ -98,7 +104,7 @@ function candidates(
         overlap,
       });
       shortlist.sort((a, b) => b.overlap - a.overlap);
-      if (shortlist.length > 48) shortlist.pop();
+      if (shortlist.length > limit) shortlist.pop();
     }
     return shortlist;
   } finally {
@@ -117,6 +123,24 @@ type NoteSource = {
 };
 type Notes = { sources: NoteSource[]; excerpts: { source: string; excerpt: string }[] };
 const empty: Notes = { sources: [], excerpts: [] };
+// The reply waits for this search. Notes come best match first, so a late batch rarely adds one.
+const NOTE_BATCH = 6;
+const NOTE_BUDGET_MS = 700;
+const NOTE_MATCH = 0.68;
+// The index compares every note, so a casual message finds some short note. Without shared words it must match better.
+const NOTE_MATCH_BY_MEANING = 0.74;
+// No index yet, or the local model is off: the caller then searches as it did before the index.
+const savedMatches = Effect.fn("chatRecall.savedMatches")(function* (home: string, query: string) {
+  const [q] = yield* embed([query], true).pipe(Effect.provide(FetchHttpClient.layer));
+  if (!q) return undefined;
+  return yield* Effect.try({
+    try: () => {
+      const { current, pending } = coverage(home);
+      return { pending, matches: nearest(home, q, current, NOTE_MATCH, 60) };
+    },
+    catch: () => ({ _tag: "IndexUnavailable" }) as const,
+  });
+}, Effect.orElseSucceed(() => undefined));
 const recallNotes = Effect.fn("chatRecall.notes")(function* (
   db: Db,
   home: string,
@@ -125,14 +149,29 @@ const recallNotes = Effect.fn("chatRecall.notes")(function* (
 ) {
   if (query.trim().length < 8 || !(yield* allowed(db))) return empty;
   const threads = yield* projectSources(db, thread);
+  const ranked: Array<Note & { score: number }> = [];
+  const matched = new Map<string, number>();
+  const saved = yield* savedMatches(home, query);
+  // Saved vectors cover every indexed note. Only notes that are not in the index yet are embedded here.
   const notes = yield* Effect.try({
-    try: () => candidates(home, query, threads),
+    try: () => {
+      if (!saved) return candidates(home, query, threads);
+      for (const { id, part } of saved.matches) matched.set(id, part);
+      const ids = saved.matches.map(({ id }) => id);
+      const scores = new Map(saved.matches.map(({ id, score }) => [id, score]));
+      if (ids.length)
+        for (const note of candidates(home, query, threads, ids, matched, ids.length))
+          if (note.overlap >= 2 || scores.get(note.id)! >= NOTE_MATCH_BY_MEANING)
+            ranked.push({ ...note, score: scores.get(note.id)! });
+      return saved.pending.length ? candidates(home, query, threads, saved.pending) : [];
+    },
     catch: () => ({ _tag: "StoreUnavailable" }) as const,
   });
   let lexical = false;
-  const ranked: Array<Note & { score: number }> = [];
-  for (let i = 0; i < notes.length; i += 12) {
-    const batch = notes.slice(i, i + 12);
+  const began = yield* Clock.currentTimeMillis;
+  for (let i = 0; i < notes.length; i += NOTE_BATCH) {
+    if (i > 0 && (yield* Clock.currentTimeMillis) - began >= NOTE_BUDGET_MS) break;
+    const batch = notes.slice(i, i + NOTE_BATCH);
     const [q, ...vectors] = yield* embed(
       [query, ...batch.map((n) => n.title + "\n" + n.body)],
       true,
@@ -147,14 +186,19 @@ const recallNotes = Effect.fn("chatRecall.notes")(function* (
     for (const [index, vector] of vectors.entries()) {
       if (!vector) continue;
       const score = vector.reduce((sum, x, k) => sum + x * q[k]!, 0);
-      if (score >= 0.68) ranked.push({ ...batch[index]!, score });
+      if (score >= NOTE_MATCH) ranked.push({ ...batch[index]!, score });
     }
   }
   if (lexical) {
     ranked.length = 0;
     for (const n of notes) if (n.overlap >= 2) ranked.push({ ...n, score: n.overlap });
   }
-  const hits = ranked.sort((a, b) => b.score - a.score).slice(0, 5);
+  // Imported folders hold copies of the same note. One copy is enough.
+  const seen = new Set<string>();
+  const hits = ranked
+    .sort((a, b) => b.score - a.score)
+    .filter(({ body }) => !seen.has(body) && !!seen.add(body))
+    .slice(0, 5);
   if (!hits.length) return empty;
   const selected = lexical
     ? hits
@@ -182,6 +226,7 @@ const recallNotes = Effect.fn("chatRecall.notes")(function* (
         query,
         fresh,
         hits.map((h) => h.id),
+        matched,
       ),
     catch: () => ({ _tag: "StoreUnavailable" }) as const,
   });

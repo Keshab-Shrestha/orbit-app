@@ -46,7 +46,10 @@ pub(super) async fn git(root: &Path, args: &[&str]) -> Option<String> {
     let mut command = Command::new("git");
     command.arg("--no-optional-locks").args(["-c", "core.fsmonitor=false", "-c", "core.pager=cat"]).args(args);
     command.current_dir(root).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).env_clear().kill_on_drop(true);
-    for name in ["PATH", "HOME", "LANG"] {
+    #[cfg(windows)]
+    command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    // Windows keeps the home folder and its own libraries in the last two.
+    for name in ["PATH", "HOME", "LANG", "USERPROFILE", "SystemRoot"] {
         if let Some(value) = std::env::var_os(name) {
             command.env(name, value);
         }

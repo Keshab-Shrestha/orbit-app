@@ -15,7 +15,7 @@ export function MemoryRecallToggle() {
         <span id={labelId} className="text-[length:var(--orbit-text-body)] font-medium text-[var(--orbit-fg)]">
           Use my memory in task runs
         </span>
-        <span id={hintId} className="text-[12px] leading-relaxed text-[var(--orbit-fg-2)]">
+        <span id={hintId} className="text-[length:var(--text-xs)] leading-relaxed text-[var(--orbit-fg-2)]">
           It covers task runs and workflows, not normal chats. A run started here gets up to 8 of your facts, the ones that match its task first, in about 1,500 characters. They are sent to the model that runs the task. Saved on this device.
         </span>
       </div>

@@ -145,19 +145,19 @@ export function MemoryMap({
   const { resolvedTheme } = useTheme();
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  const nodes = useMemo(
-    () => model.nodes.filter((node) => !hiddenKinds.has(node.kind) && !filtered?.has(node.id)),
-    [model, hiddenKinds, filtered],
-  );
+  const nodes = useMemo(() => {
+    const real = model.nodes.filter((node) => !hiddenKinds.has(node.kind) && !filtered?.has(node.id));
+    return real;
+  }, [model, hiddenKinds, filtered]);
   const links = useMemo<MapEdge[]>(() => {
     const shown = new Set(nodes.map((node) => node.id));
-    return model.edges
+    return [...model.edges
       .filter((edge) => shown.has(edge.from) && shown.has(edge.to))
       .map((edge) => ({
         from: edge.from,
         to: edge.to,
         kind: edge.similarity ? "similar" : edge.topic ? "topic" : edge.resolved ? "link" : "open",
-      }));
+      }))];
   }, [model.edges, nodes]);
   const hasTopics = links.some((edge) => edge.kind === "topic" || edge.kind === "similar");
   const edges = useMemo(
@@ -169,13 +169,9 @@ export function MemoryMap({
   /** The lines to draw when no dot is active. A map with many dots draws none. */
   const restLines = useMemo(() => {
     if (!isNamed) return new Set<string>();
-    const shown = new Set(edges.map((edge) => `${edge.from}\n${edge.to}`));
-    return new Set(
-      strongestLines(model.edges.filter((edge) => shown.has(`${edge.from}\n${edge.to}`))).map(
-        (edge) => `${edge.from}\n${edge.to}`,
-      ),
-    );
-  }, [model.edges, edges, isNamed]);
+    // Every connected pair gets its line on a named map.
+    return new Set(edges.map((edge) => `${edge.from}\n${edge.to}`));
+  }, [edges, isNamed]);
   const ranks = useMemo(() => {
     const map = new Map<string, number>();
     ragHits.forEach((hit, index) => {

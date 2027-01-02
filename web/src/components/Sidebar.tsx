@@ -6,7 +6,6 @@ import {
   resolveThreadLastVisitedAt,
 } from "./Sidebar.logic";
 import {PressureAlert} from "./settings/MacResourcePanel";
-import { GitHubCalendar } from "./sidebar/GitHubCalendar";
 import { quickChat, quickChats } from "../orbit/mini/quickChat";
 import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import {macDesktop} from "../lib/macDefaults";
@@ -260,6 +259,7 @@ import {
   type SidebarProviderEntry,
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
+import { arrangeSubchats, type SubchatBranch } from "./sidebar/subchatTree";
 import { TelegramSidebarSection, useTelegramSidebar } from "./sidebar/TelegramSection";
 import {
   searchableWithTelegram,
@@ -330,6 +330,7 @@ const SETTLED_TAIL_PAGE_COUNT = 25;
 const SETTLED_SHELF_EXPANDED_KEY = "orbit:sidebar:settled-expanded";
 const needYouText = (count: number) =>
   count === 0 ? "" : count === 1 ? "1 needs you" : `${count} need you`;
+const CLOSED_SUBCHATS_KEY = "orbit:sidebar:closed-subchats";
 const COLLAPSED_PROJECTS_KEY = "orbit:sidebar:collapsed-projects";
 const SNOOZED_SHELF_EXPANDED_KEY = "orbit:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "orbit:sidebar:working-expanded";
@@ -1225,6 +1226,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setCollapsedProjectList((list) =>
       list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key],
     );
+  const [closedSubchatList, setClosedSubchatList] = useLocalStorage(
+    CLOSED_SUBCHATS_KEY,
+    [] as readonly string[],
+    Schema.Array(Schema.String),
+  );
+  const toggleSubchats = (key: string) =>
+    setClosedSubchatList((list) =>
+      list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key],
+    );
   const visits = useUiStateStore((s) => (macDesktop ? s.threadLastVisitedAtById : undefined));
   const attentionKeys = new Set<string>();
   const busyKeys = new Set<string>();
@@ -1261,6 +1271,50 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     return { key, label: projectDisplayNameByKey.get(key) ?? "Project", isScratch: false };
   });
+  // A branched chat sits under the chat it came from, and a listed worker sits under the chat that planned its job.
+  const subchatParents = new Map<string, string>();
+  if (macDesktop) {
+    const planner = new Map(
+      projectBots.flatMap((bot) =>
+        bot.jobs.flatMap((job) =>
+          job.parts.flatMap((part) => (part.thread ? [[part.thread, job.thread] as const] : [])),
+        ),
+      ),
+    );
+    for (const thread of activeThreads) {
+      const parent =
+        thread.lineage.parentThreadId ??
+        (thread.environmentId === primaryEnvironmentId ? planner.get(thread.id) : undefined);
+      if (parent)
+        subchatParents.set(
+          threadShellKey(thread),
+          scopedThreadKey(scopeThreadRef(thread.environmentId, parent as ThreadId)),
+        );
+    }
+  }
+  const closedSubchats = new Set(closedSubchatList);
+  const subchatRowsByProject = new Map(
+    projectRowGroups.map((group) => [
+      group.key,
+      arrangeSubchats(group.threads.map(threadShellKey), subchatParents, closedSubchats),
+    ]),
+  );
+  const routeAncestors: string[] = [];
+  for (
+    let parent = routeRowThreadKey === null ? undefined : subchatParents.get(routeRowThreadKey);
+    parent !== undefined && !routeAncestors.includes(parent);
+    parent = subchatParents.get(parent)
+  )
+    routeAncestors.push(parent);
+  const routeAncestorsKey = routeAncestors.join("\n");
+  // oxlint-disable-next-line orbit/no-unreasoned-state-sync -- follows the router: a sub-chat opened from a link or the palette must show in the list
+  useEffect(() => {
+    if (routeAncestorsKey === "") return;
+    const above = new Set(routeAncestorsKey.split("\n"));
+    setClosedSubchatList((list) =>
+      list.some((key) => above.has(key)) ? list.filter((key) => !above.has(key)) : list,
+    );
+  }, [routeRowThreadKey, routeAncestorsKey, setClosedSubchatList]);
 
   // Ranked across environments as the palette ranks them, so one
   // environment's list does not sit above another's better matches; rows
@@ -1912,6 +1966,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const listMotionLayoutKey = [
     sidebarListItemsKey,
     projectRowGroups.map((group) => `${group.key}:${group.threads.length}`).join("\n"),
+    closedSubchatList.join("\n"),
     visibleDraftSessionCount,
     routeDraftIdForRows ?? "",
   ].join("\0");
@@ -3131,7 +3186,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // controls.
                     role="presentation"
                     className={cn(
-                      "relative flex flex-col gap-px",
+                      "relative flex flex-col",
+                      macDesktop ? "gap-0.5" : "gap-px",
                       sidebarListItems.length > 0 && "flex-1",
                       actionSweep !== null && "**:pointer-events-none",
                       // Projected rows (two boundary labels, two hints) extend the scroll range; a range that
@@ -3144,6 +3200,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const renderThreadRow = (
                         thread: EnvironmentThreadShell,
                         section: SidebarSection,
+                        branch?: SubchatBranch,
                       ) => {
                         const threadKey = scopedThreadKey(
                           scopeThreadRef(thread.environmentId, thread.id),
@@ -3163,6 +3220,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             }
                             thread={thread}
                             variant={rowVariant}
+                            branch={branch}
+                            branchNeedsYou={
+                              branch?.collapsed === true &&
+                              branch.descendants.some((key) => attentionKeys.has(key))
+                            }
+                            onToggleBranch={toggleSubchats}
                             navigationParent={
                               section === "working" ||
                               section === "snoozed" ||
@@ -3368,9 +3431,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 )}
                               </li>,
                             );
-                            for (const thread of group.threads) {
-                              if (collapsedProjects.has(group.key)) continue;
-                              items.push(renderThreadRow(thread, "active"));
+                            if (isCollapsed) continue;
+                            for (const [key, branch] of subchatRowsByProject.get(group.key) ?? []) {
+                              const thread = threadByKey.get(key);
+                              if (thread) items.push(renderThreadRow(thread, "active", branch));
                             }
                           }
                           continue;
@@ -3513,7 +3577,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               </DndContext>
             </TooltipProvider>
           ) : null}
-          {macDesktop && !isSearchingThreads && <GitHubCalendar />}
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />

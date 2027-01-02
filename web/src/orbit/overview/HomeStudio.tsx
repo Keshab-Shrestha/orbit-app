@@ -3,7 +3,6 @@ import { StudioSidebar } from "./StudioSidebar";
 import { TaskWidget } from "./TaskWidget";
 import { collect, snapshot, subscribe } from "../api/studioEvidence";
 import { useState, useSyncExternalStore } from "react";
-import { PanelsTopLeft } from "lucide-react";
 import {
   homeWidgets as widgets,
   homeExtension,
@@ -182,7 +181,7 @@ export function useHomeStudio(
     return versions[1] ? propose(versions[1]) : "No prior version.";
   }
   const describe = (list: Layout) =>
-    "Live orchestration" + (list.length ? " with " + list.join(", ") : " only");
+    "Project status" + (list.length ? " with " + list.join(", ") : " only");
   useVoiceTarget(draft ? revision : null);
   function move(widget: Widget, direction: number) {
     if (!draft) return "Open Studio first.";
@@ -405,7 +404,7 @@ export function useHomeStudio(
           <TaskWidget report={widget} preview={preview} />
         ) : preview && widget === "Worker health" ? (
           <p className="rounded-lg border p-3 text-xs">
-            Worker health · Read-only summary on Home. Open Activity to manage workers.
+            Worker health · Read-only summary on Home. Open Settings, Diagnostics to manage workers.
           </p>
         ) : widget === "Worker health" ? (
           health
@@ -419,17 +418,6 @@ export function useHomeStudio(
   }
   return {
     content: render(current),
-    button: (
-      <Button
-        size="orbit"
-        variant="ghost"
-        aria-label="Customize Home"
-        title="Orbit Studio"
-        onClick={() => propose(current)}
-      >
-        <PanelsTopLeft aria-hidden />
-      </Button>
-    ),
     dialog: draft && (
       <Modal title="Orbit Studio" onClose={() => propose(null)}>
         <div className="flex flex-col gap-4 text-sm">

@@ -44,6 +44,8 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const fullText = liveText ?? row.message.text;
   // Display only: copy, export and search read the full text from the store.
   const text = useSmoothStreamedText(fullText, Boolean(row.message.streaming));
+  // The stream ended, but its last words still come in. The buttons wait for them.
+  const isFinishing = !row.message.streaming && text !== fullText;
   const messageText =
     text || (row.message.streaming || row.suppressEmptyResponse ? "" : "(empty response)");
 
@@ -64,7 +66,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
               renderInsights
               cwd={ctx.markdownCwd}
               threadRef={ctx.threadRef ?? undefined}
-              isStreaming={Boolean(row.message.streaming)}
+              isStreaming={Boolean(row.message.streaming) || isFinishing}
               lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
               skills={ctx.skills}
               headingLevelOffset={MESSAGE_HEADING_LEVEL}
@@ -87,7 +89,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             <AssistantStatusBadge status="interrupted" />
           </div>
         ) : null}
-        {row.showAssistantMeta ? (
+        {row.showAssistantMeta && !isFinishing ? (
           <AssistantMessageMeta
             className="mt-1.5"
             projectedItem={row.projectedItem}

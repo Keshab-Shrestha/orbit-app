@@ -6,7 +6,7 @@ import { isScratchProject } from "@orbit/client-runtime/state/projects";
 import { useNavigate } from "@tanstack/react-router";
 import { FolderCogIcon, FolderPlusIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { shortcutLabelForCommand } from "~/keybindings";
 import { primaryServerKeybindingsAtom } from "~/state/server";
@@ -100,7 +100,7 @@ export function DraftHeroHeadline({
   const setModelSelection = useComposerDraftStore((store) => store.setModelSelection);
   const navigate = useNavigate();
   const openAddProject = useAddProject();
-  const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
+  const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject, startScratchThread } = useScratchProject();
   const openProjectDraft = useNewThreadHandler();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -416,8 +416,28 @@ export function DraftHeroHeadline({
       </Tooltip>
     ) : null;
 
-  if (bot && draftThread && activeProjectRef) return <BotHero bot={bot} thread={draftThread} environmentId={activeProjectRef.environmentId} />;
-  const projectBot = isScratchDraft ? undefined : bots.find((row) => row.project === activeProject?.id);
+  // A new chat of a project is a chat with its lead manager. Each chat is tried once.
+  const leadProject = isScratchDraft || bot ? undefined : bots.find((row) => row.project === activeProject?.id)?.project;
+  const linkedRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (!leadProject || !draftThread || linkedRef.current.has(draftThread)) return;
+    linkedRef.current.add(draftThread);
+    void addChatBot(leadProject, draftThread);
+  }, [leadProject, draftThread]);
+
+  if (bot && draftThread && activeProjectRef) return (
+    <>
+      <BotHero bot={bot} thread={draftThread} environmentId={activeProjectRef.environmentId} />
+      {/* This draft belongs to the bot, so a chat without a project starts as a new one. */}
+      {scratchTargetEnvironmentId !== null && scratchWorkspaceRoot !== null && (
+        <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
+          <InlineButton tone="muted" className="pointer-events-auto" onClick={() => void startScratchThread(scratchTargetEnvironmentId)}>
+            or start without a project
+          </InlineButton>
+        </p>
+      )}
+    </>
+  );
 
   if (isScratchDraft && isTriageDraftPrompt) {
     const environment = environments.find(
@@ -437,11 +457,6 @@ export function DraftHeroHeadline({
       {scratchWorkspaceRoot === null ? null : (
         <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
           {isScratchDraft ? projectSelector : orStartWithoutProject}
-        </p>
-      )}
-      {projectBot && draftThread && (
-        <p className="mt-1 text-sm text-muted-foreground">
-          <InlineButton onClick={() => void addChatBot(projectBot.project, draftThread)}>Talk to {projectBot.name}</InlineButton>
         </p>
       )}
     </div>

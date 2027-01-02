@@ -86,8 +86,6 @@
       }
       html[data-glass="on"]
         :is(
-          .orbit-fleet-root,
-          .orbit-fleet-node > button,
           .orbit-player,
           [data-slot="tabs-list"],
           [data-slot="voice-input-pill"]
@@ -113,8 +111,7 @@
         --chat-composer-outline: var(--lens-edge);
       }
       html[data-glass="on"] :is([data-file-browser-panel], [data-preview-panel-mode="inline"]) {
-        background-color: var(--lens-body);
-        background-image: var(--lens-film);
+        background-color: var(--background);
       }
       html[data-glass="on"] [data-file-browser-panel] [data-surface-subheader] {
         background-color: transparent;

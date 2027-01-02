@@ -1,3 +1,4 @@
+import { portableDesktop } from "../../lib/macDefaults";
 import { useLocation } from "@tanstack/react-router";
 import { msg } from "gt-react";
 import {
@@ -90,7 +91,8 @@ export const SETTINGS_TABS: Readonly<
   ],
   "/settings/maintenance": [
     { id: "maintenance", label: msg("Maintenance"), page: "/settings/maintenance", icon: WrenchIcon },
-    { id: "computer", label: msg("Computer"), page: "/settings/computer", icon: MonitorIcon },
+    // Computer control uses the accessibility service of macOS.
+    ...(portableDesktop ? [] : [{ id: "computer", label: msg("Computer"), page: "/settings/computer", icon: MonitorIcon } as const]),
     { id:"secrets",label:msg("Secrets"),page:"/settings/secrets",icon:KeyRoundIcon},
     { id: "archived", label: msg("Archive"), page: "/settings/archived", icon: ArchiveIcon },
   ],

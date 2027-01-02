@@ -83,12 +83,15 @@ mkdir -p "$RES"
 cp "$NODE_SRC" "$RES/node"
 chmod 755 "$RES/node"
 
+# The oldest macOS that Orbit supports. Every program in the app uses this value.
+MIN_MACOS=$(node -p 'require("./desktop/src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion')
+
 echo "== 3/7 stage the sidecar"
 rm -rf "$RES/sidecar"
 node scripts/stage-sidecar.mjs "$ROOT/$RES/sidecar"
 MONITOR=sidecar/dist/resource-monitor/darwin-arm64/orbit-resource-monitor
 mkdir -p "$RES/$(dirname "$MONITOR")"
-xcrun clang -arch arm64 -O2 -fobjc-arc -Wall -Wextra -Werror -framework Foundation \
+xcrun clang -arch arm64 -mmacosx-version-min="$MIN_MACOS" -O2 -fobjc-arc -Wall -Wextra -Werror -framework Foundation \
   mac-helpers/orbit-resource-monitor/main.m -o "$RES/$MONITOR"
 chmod 755 "$RES/$MONITOR"
 
@@ -146,7 +149,7 @@ cp "$SCREEN_BIN" "$APP/Contents/MacOS/orbit-screen"
 chmod 755 "$APP/Contents/MacOS/orbit-screen"
 strip_release "$APP/Contents/MacOS/orbit-screen"
 codesign --force -s - -i dev.orbit.app.screen -r="$REQ_SCREEN" "$APP/Contents/MacOS/orbit-screen"
-xcrun swiftc -O -file-prefix-map "$ROOT=/orbit" -module-cache-path "${CLANG_MODULE_CACHE_PATH:-${TMPDIR:-/tmp}/orbit-swift-modules}" \
+xcrun swiftc -O -target "arm64-apple-macos$MIN_MACOS" -file-prefix-map "$ROOT=/orbit" -module-cache-path "${CLANG_MODULE_CACHE_PATH:-${TMPDIR:-/tmp}/orbit-swift-modules}" \
   "$ROOT/mac-helpers/orbit-resources/main.swift" "$ROOT/mac-helpers/orbit-resources/MacStep.swift" -o "$APP/Contents/MacOS/orbit-resources"
 strip_release "$APP/Contents/MacOS/orbit-resources"
 codesign --force -s - -i dev.orbit.app.resources "$APP/Contents/MacOS/orbit-resources"
@@ -157,6 +160,12 @@ codesign --force -s - -i dev.orbit.app.resource-monitor "$MONITOR_BIN"
 codesign --force -s - -r="$REQ_APP" "$APP"
 
 echo "== 7/7 verify"
+# A program built without a target needs the macOS of the build machine, so it fails on an older Mac.
+for f in "$APP"/Contents/MacOS/* "$MONITOR_BIN" "$APP/Contents/Resources/node"; do
+  needs=$(otool -l "$f" | awk '$1 == "minos" { print $2; exit }')
+  [ "$(printf '%s\n%s\n' "$needs" "$MIN_MACOS" | sort -V | tail -1)" = "$MIN_MACOS" ] \
+    || { echo "build-app: $f needs macOS $needs, but Orbit supports macOS $MIN_MACOS"; exit 1; }
+done
 codesign --verify --strict --verbose=2 "$MONITOR_BIN"
 if [ "${ORBIT_SKIP_TESTS:-0}" != 1 ]; then node scripts/check-mac-monitor.mjs "$MONITOR_BIN"; fi
 node scripts/mac-notices.mjs "$APP/Contents/Resources/sidecar/dist/client/third-party-licenses.json" --verify

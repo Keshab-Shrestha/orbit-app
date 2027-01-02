@@ -1,7 +1,7 @@
 // Which local-storage keys of the window also live in `~/.orbit/preferences.json`. Pure: no storage, no network.
 //
 // Decision table (every `orbit:` key that the code writes; `grep -rhoE "\"orbit:[a-zA-Z0-9:_.-]+\"" web/src`):
-//   SYNC      client-settings:v1, theme, themes:v1, theme-halves:v1, theme-follow-system, theme-appearance-mode, typography-advanced,
+//   SYNC      client-settings:v1, theme, theme-default, themes:v1, theme-halves:v1, theme-follow-system, theme-appearance-mode, typography-advanced,
 //             sidebar:*, drawer-width:*, diff-file-tree-width, usage-page-preferences:v1, ui-state:v1, right-panel-state:v2,
 //             paste-as-text, prompt-link-opener, pull-request-panel-width, and the rail order and pins (ADR-078).
 //   NO SYNC   voice-*: consent grants stay on this machine. renderer-state:*, terminal-state:*: session state, large.
@@ -20,6 +20,7 @@ import { PREFERENCE_VALUE_MAX } from "../api/preferencesTypes";
 const EXACT: ReadonlySet<string> = new Set([
   "orbit:client-settings:v1",
   "orbit:theme",
+  "orbit:theme-default",
   "orbit:themes:v1",
   "orbit:theme-halves:v1",
   "orbit:theme-follow-system",

@@ -1,8 +1,10 @@
+import { SidebarStagePill } from "../../components/sidebar/SidebarChrome";
 import { Link } from "@tanstack/react-router";
 import { LiquidFrame } from "../../motion/OrbitMotion";
 import { OrbitAppIcon } from "../../components/OrbitAppIcon";
 import { macDesktop } from "../../lib/macDefaults";
-import { ArrowUp, ArrowDown, Search, Pin, PinOff, type LucideIcon } from "lucide-react";
+import { ArrowUp, ArrowDown, PanelLeftClose, Search, Pin, PinOff, type LucideIcon } from "lucide-react";
+import { useSidebar } from "../../components/ui/sidebar";
 import { useRef, useState } from "react";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popover";
 import "./shortcuts.css";
@@ -17,7 +19,6 @@ export type ShortcutPage = {
 };
 
 export function SidebarShortcuts({
-  homeActive,
   pages,
   onOpen,
   pinned,
@@ -26,7 +27,6 @@ export function SidebarShortcuts({
   move,
   reset,
 }: {
-  homeActive: boolean;
   pages: readonly ShortcutPage[];
   onOpen: (id: string) => void;
   pinned: readonly string[];
@@ -35,6 +35,7 @@ export function SidebarShortcuts({
   move: (id: string, direction: 1 | -1) => void;
   reset: () => void;
 }) {
+  const sidebar = useSidebar();
   const [open, setOpen] = useState(false);
   const [query, search] = useState("");
   const home = useRef<HTMLAnchorElement>(null);
@@ -62,7 +63,6 @@ export function SidebarShortcuts({
         to="/orbit/dashboard"
         aria-label="Orbit home"
         data-testid="orbit-logo"
-        aria-current={homeActive ? "page" : undefined}
         aria-haspopup={macDesktop ? "dialog" : undefined}
         aria-expanded={macDesktop ? open : undefined}
         aria-keyshortcuts={macDesktop ? "Shift+F10" : undefined}
@@ -72,7 +72,7 @@ export function SidebarShortcuts({
               (updates.length ? " · " + updates.join(" · ") : "")
             : "Home"
         }
-        className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg focus-visible:ring-2"
+        className="orbit-brand"
         onContextMenu={(event) => {
           if (!macDesktop) return;
           event.preventDefault();
@@ -94,19 +94,14 @@ export function SidebarShortcuts({
           <OrbitAppIcon className="size-6 rounded-lg" />
           <LiquidFrame />
         </span>
-        <span>Home</span>
+        <span className="orbit-brand-name" style={{ marginLeft: "2ch" }}>Orbit <SidebarStagePill /></span>
         {macDesktop && !!updates.length && <i aria-hidden />}
       </Link>
-      {!macDesktop && (
-        <PopoverTrigger
-          className="orbit-find-page"
-          title={label}
-          aria-label={label}
-          onClick={() => search("")}
-        >
-          <Search aria-hidden />
-          {!!updates.length && <i aria-hidden />}
-        </PopoverTrigger>
+      {sidebar.open && (
+        <button type="button" className="orbit-hide-panel" aria-label="Hide panel" title="Hide panel"
+          onClick={() => sidebar.setOpen(false)}>
+          <PanelLeftClose size={16} aria-hidden />
+        </button>
       )}
       <PopoverPopup
         {...(macDesktop ? { anchor: home, finalFocus: home } : {})}

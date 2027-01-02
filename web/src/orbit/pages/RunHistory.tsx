@@ -46,7 +46,7 @@ export function RunHistoryPage({ tabs, machine, onMachine }: {
   );
 }
 
-/** Past runs without a page frame. Activity > History shows it with its own machine selector. */
+/** Past runs without a page frame. */
 export function RunHistoryList({ machine, onMachine, picker }: {
   readonly machine?: string | undefined;
   readonly onMachine?: ((machine: EnvironmentId) => void) | undefined;

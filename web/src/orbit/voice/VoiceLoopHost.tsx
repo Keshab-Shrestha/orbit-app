@@ -10,7 +10,7 @@ import { quickChat } from "../mini/quickChat";
 import { environmentThreadDetails } from "../../state/threads";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import {MacCommandBar} from "./CommandInspector";
-import {macDesktop} from "../../lib/macDefaults";
+import { macDesktop, macHost } from "../../lib/macDefaults";
 import { traceCommand,clearTrace } from "./actionTrace";
 import { clearObservation } from "./screenChanges";
 import { ScreenControls } from "./ScreenControls";
@@ -515,11 +515,11 @@ export function VoiceLoopHost() {
   return (
     <>
       {signedIn && macDesktop && <><ChatResearchWriter /><TrialMonitor /><PersonalBriefingReminder /></>}
-      {signedIn && enabled && macDesktop && <MacCommandBar />}
+      {signedIn && enabled && macHost && <MacCommandBar />}
       {signedIn && enabled && <ScreenControls />}
-      {signedIn && macDesktop && <CompanionCommands/>}
+      {signedIn && macHost && <CompanionCommands/>}
       <CompanionVoiceStatus
-        observeWork={signedIn && macDesktop}
+        observeWork={signedIn && macHost}
         character={settings.desktopCompanionCharacter}
         enabled={voicePushEnabled}
         shortcut={chordLabel(chordOrDefault(voiceTalkChord, DEFAULT_TALK_CHORD))}

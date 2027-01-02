@@ -1,6 +1,7 @@
 import { OrchestratorMcpFailure } from "@orbit/contracts";
 import * as Effect from "effect/Effect";
 import type { PluginRequest } from "../../../plugins/ChatPlugins.ts";
+import { isOwnerChat } from "../../../agents/OwnerChat.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { assertNotLinked } from "../../linkOrigin.ts";
 import { loadCaller } from "../../threadAccess.ts";
@@ -13,7 +14,12 @@ const handle = Effect.fn("plugins.handle")(function* (request: PluginRequest) {
   const context = yield* loadCaller();
   yield* assertNotLinked(context, "use connected apps");
   const host = context.scope.thread?.chatPlugins;
-  if (!context.caller || !host || context.scope.thread?.subagent) {
+  if (
+    !context.caller ||
+    !isOwnerChat(context.caller) ||
+    !host ||
+    context.scope.thread?.subagent === true
+  ) {
     return yield* denied("Connected apps require a local, owner-authorized chat.");
   }
   const project = context.caller.projectId;

@@ -591,7 +591,7 @@ export default function FileBrowserPanel({
           More matches available. Refine your search.
         </div>
       ) : null}
-      {(!ready || pathSearch.isPending) && (
+      {(!ready || pathSearch.isPending) && !error && !pathSearch.error && (
         <div
           role="status"
           className={

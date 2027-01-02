@@ -1,4 +1,7 @@
 import {useDecisions} from "./decisions";
+import { botApprovals, guideApprovals } from "../bots/botApprovals";
+import { useTeam } from "../bots/managerClient";
+import { useBots } from "../bots/useBots";
 import {useOperations} from "../automations/operationFeed";
 import { useMemo } from "react";
 
@@ -32,13 +35,14 @@ const load = (api: OrbitApi) =>
     pendingSkills(api),
     api.improvements.list("proposed").catch(() => []),
     api.improvements.skillChanges.list().catch(() => []),
+    api.agentProposals.list().catch(() => []),
   ]);
 
 export function useInbox() {
   const environmentId = usePrimaryEnvironmentId();
   const feed=useOperations(!!environmentId);
   const operations=feed.rows;
-  const query = useOrbitQuery(["tasks", "replies", "apps", "memory", "hub", "improvements"], load);
+  const query = useOrbitQuery(["tasks", "replies", "apps", "memory", "hub", "improvements", "agents"], load);
   const scheduledQuery = useEnvironmentQuery(
     environmentId === null ? null : serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
   );
@@ -47,6 +51,10 @@ export function useInbox() {
   );
   const seenAt = useInboxSeen();
   const { goals } = useGoals();
+  const team = useTeam();
+  const bots = useBots();
+  // What the bots ask. The plans are decisions already.
+  const botAsks = botApprovals(team, bots).length + guideApprovals(bots).length;
   const data = query.status === "ready" ? query.data : null;
   const { status, reload } = query;
   const loadError = query.status === "error" ? query.error.message : null;
@@ -64,6 +72,7 @@ export function useInbox() {
     const improvements = data?.[5] ?? [];
     const telegram = telegramStatus?.hasToken === true ? telegramStatus.pending : [];
     const scheduled = scheduledTasks ?? [];
+    const agentProposals = data?.[7] ?? [];
     const operationAlerts=operations.filter(row=>row.attention);
     const base = inboxCounts({
       tasks:reviewTasks,
@@ -77,9 +86,14 @@ export function useInbox() {
       goals: proposedCount(goals),
       improvements: improvements.length + (data?.[6]?.length ?? 0),
     });
+    // The badge counts what the Inbox lists under "Requires you".
+    const approvals = botAsks + memory.length + skills.length + telegram.length + replies.length + proposals.length + agentProposals.length + base.improvements;
     return {
+      memories: memory,
+      agentProposals,
+      approvals,
       decisions,operationsOffline:feed.offline,operationAlerts:macDesktop?decisions.pending.flatMap(d=>d.operation?[d.operation]:[]):operationAlerts,reviewTasks,
-      counts:{...base,attention:macDesktop?decisions.pending.length:base.attention+operationAlerts.length,work:base.work+operationAlerts.length,needsYou:macDesktop?decisions.pending.length:base.needsYou+operationAlerts.length},
+      counts:{...base,attention:macDesktop?decisions.pending.length+approvals:base.attention+operationAlerts.length,work:base.work+operationAlerts.length,needsYou:macDesktop?decisions.pending.length+approvals:base.needsYou+operationAlerts.length},
       tasks,
       replies,
       proposals,
@@ -92,5 +106,5 @@ export function useInbox() {
       loadError,
       reload,
     };
-  }, [decisions,feed.offline,operations,data, status, loadError, reload, scheduledTasks, telegramStatus, goals, seenAt, environmentId]);
+  }, [botAsks,decisions,feed.offline,operations,data, status, loadError, reload, scheduledTasks, telegramStatus, goals, seenAt, environmentId]);
 }

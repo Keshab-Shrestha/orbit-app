@@ -257,13 +257,13 @@ function MemoryFactsTab() {
           {macDesktop ? <div className="grid gap-2 px-4 py-3"><SharedMemory query={review.term}/><PlanningMemory/><RecallPreview rows={rows}/></div> : <dl className="grid grid-cols-3 gap-2 px-4 py-4">
             {(["fact", "note", "episode"] as const).map((kind) => (
               <div key={kind} className="flex flex-col-reverse">
-                <dt className="text-[12px] capitalize text-muted-foreground">{kind+"s"}</dt>
+                <dt className="text-[length:var(--text-xs)] capitalize text-muted-foreground">{kind+"s"}</dt>
                 <dd className="text-xl font-semibold tabular-nums">{counts[kind]}</dd>
               </div>
             ))}
           </dl>}
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3 text-[12px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3 text-[length:var(--text-xs)] text-muted-foreground">
 
             <StatusDot
               tone={status.indexing ? "live" : status.lastIndexedAt ? "success" : "idle"}

@@ -5,9 +5,9 @@ export type UiDensity = (typeof UI_DENSITY_MODES)[number];
 export const DEFAULT_UI_DENSITY: UiDensity = "comfortable";
 
 const DENSITY_SCALE_BY_MODE: Record<UiDensity, number> = {
-  compact: 0.85,
+  compact: 0.8,
   comfortable: 1,
-  spacious: 1.15,
+  spacious: 1.25,
 };
 
 const BASE_ROW_HEIGHT_REM = 1.75;

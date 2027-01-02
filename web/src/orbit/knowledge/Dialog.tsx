@@ -28,7 +28,7 @@ export function Dialog({
 }) {
   return (
     <UiDialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogPopup className={cn(wide ? "max-w-2xl" : "max-w-md")}>
+      <DialogPopup className={cn(wide ? "max-w-4xl" : "max-w-xl")}>
         <DialogHeader>
           <DialogTitle className="pe-8 text-[length:var(--orbit-text-reading)]">{title}</DialogTitle>
         </DialogHeader>

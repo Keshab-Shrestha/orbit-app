@@ -1,3 +1,4 @@
+import type { OrchestrationV2PendingBackgroundTask } from "@orbit/contracts";
 import {readHelperHealth,subscribeHelperHealth} from "../computer/helperSnapshot";
 import {useVoiceRuntime,useBridgeSnapshot,getVoiceRuntime} from "../voice/voiceRuntime";
 import { processTree } from "./processTree";
@@ -18,8 +19,10 @@ import { usePrimaryEnvironmentId } from "../../state/environments";
 import { resolveSidebarThreadStatus } from "../../components/Sidebar.logic";
 import { useOrbitQuery, type OrbitApi } from "../api";
 import { useVoiceActions, useVoiceTarget } from "../voice/voiceActions";
-import { taskKind } from "./BackgroundActivity";
 import { Button } from "../../components/ui/button";
+
+const taskKind = (task: OrchestrationV2PendingBackgroundTask) =>
+  ({ command: "Command", monitor: "Monitor", subagent: "Agent", background_task: "Background task" })[task.kind];
 
 export type ProcessEntry = {
   limited?:boolean;

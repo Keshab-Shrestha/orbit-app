@@ -1,4 +1,4 @@
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 import { FolderPlus, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
@@ -154,7 +154,7 @@ export function SourcesList({
       >
         <Field
           label="Folder path"
-          hint="The folder must exist on this Mac."
+          hint={`The folder must exist on this ${computerName}.`}
           error={touched ? (error ?? undefined) : undefined}
         >
           {(id) => (

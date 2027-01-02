@@ -23,10 +23,14 @@ import {
   type ThemeDefinition,
   type ThemeHalves,
   ORBIT_CHAT_THEME,
+  ORBIT_PAPER_THEME,
+  ORBIT_UMBER_THEME,
   EMBER_THEME,
   GROVE_THEME,
+  HARBOR_THEME,
   IRIS_THEME,
   OCEAN_THEME,
+  PLUM_THEME,
 } from "../../themePalette";
 import {
   AlertDialog,
@@ -47,7 +51,7 @@ import {
   STANDARD_THEME_CARDS,
   getThemeCardDefinition,
   previewColorsOf,
-  ThemePreviewCircles,
+  ThemePreviewPanes,
   ThemePreviewCircle,
   type ThemeCardDefinition,
   type ThemeMode,
@@ -55,9 +59,13 @@ import {
 import { ThemeWireframe } from "./ThemeWireframe";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  ORBIT_PAPER_THEME,
+  ORBIT_UMBER_THEME,
   ORBIT_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,
+  HARBOR_THEME,
+  PLUM_THEME,
   EMBER_THEME,
   IRIS_THEME,
 ];
@@ -285,7 +293,7 @@ function ThemeLibraryCard({
                   })}
                 </div>
               ) : (
-                <ThemePreviewCircles
+                <ThemePreviewPanes
                   label={theme.label}
                   activeModes={activeModes}
                   onSelectMode={onUseMode}
@@ -741,7 +749,10 @@ export function ThemeLibrary({
             theme={standardTheme}
           />
         ))}
-        {MAINTAINER_THEMES.map((maintainerTheme) => {
+        {MAINTAINER_THEMES.filter(
+          // Graphite has the colors of Orbit. It shows only for an owner who uses it.
+          (theme) => theme.id !== ORBIT_CHAT_THEME.id || pickedModesFor(theme.id).length > 0,
+        ).map((maintainerTheme) => {
           const card = getThemeCardDefinition(maintainerTheme);
           return (
             <ThemeLibraryCard

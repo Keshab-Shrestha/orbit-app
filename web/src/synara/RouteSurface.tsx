@@ -19,7 +19,7 @@ export function RouteSurfaceHeader({ children }: { children: ReactNode }) {
       electron={isElectron}
       className="z-10 h-auto! max-h-none! bg-transparent px-(--workspace-gutter)!"
     >
-      <div data-slot="route-bar" className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center gap-x-2 sm:gap-x-3">
+      <div data-slot="route-bar" className="flex min-h-[calc(var(--workspace-topbar-height)-1px)] w-full flex-wrap items-center gap-x-2 sm:gap-x-3">
         {children}
       </div>
     </WorkspacePageHeader>
@@ -28,7 +28,6 @@ export function RouteSurfaceHeader({ children }: { children: ReactNode }) {
 
 export function RouteTitle({
   title,
-  icon: Icon,
   description,
 }: {
   title: string;
@@ -40,9 +39,6 @@ export function RouteTitle({
       data-slot="route-title"
       className="flex min-h-[calc(var(--workspace-topbar-height)-1px)] min-w-0 flex-[1_0_min(100%,8rem)] items-center gap-2 py-1"
     >
-      {Icon && (
-        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      )}
       <div className="min-w-0">
         <h1 className="orbit-page-title truncate" title={description || title}>{title}</h1>
         {description && (

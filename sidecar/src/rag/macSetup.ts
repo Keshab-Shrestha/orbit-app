@@ -5,6 +5,7 @@ import { arch, homedir, release, totalmem } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { thisComputer } from "../desktopHost.ts";
 
 const installed = async (file: string) =>
   access(file, constants.F_OK).then(
@@ -13,6 +14,7 @@ const installed = async (file: string) =>
   );
 const app = "/Applications/Ollama.app";
 export async function startOllama() {
+  if (process.platform !== "darwin") throw Error("Start Ollama on this computer first.");
   if (!(await installed(app))) throw Error("Install Ollama in Applications first.");
   await promisify(execFile)("/usr/bin/open", [app], { timeout: 5000 });
 }
@@ -102,7 +104,7 @@ export async function answerLocal(
     ok: true,
     answer: data.message.content,
     model: typeof data.model === "string" ? data.model : "Unknown",
-    provider: "Ollama · this Mac",
+    provider: "Ollama · " + thisComputer,
   };
 }
 export async function inspectMac(dir: string, signal: AbortSignal) {

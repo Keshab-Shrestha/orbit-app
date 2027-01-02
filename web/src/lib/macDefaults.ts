@@ -5,13 +5,19 @@ import type { EnvironmentProject } from "@orbit/client-runtime/state/shell";
 import type { EnvironmentId } from "@orbit/contracts";
 import { getLocalStorageItem } from "../hooks/useLocalStorage";
 
-const portableDesktop = typeof window !== "undefined" && "__ORBIT_PORTABLE_DESKTOP__" in window;
-export const macDesktop =
+/** The Windows or Linux app. */
+export const portableDesktop = typeof window !== "undefined" && "__ORBIT_PORTABLE_DESKTOP__" in window;
+/** A real Mac. Only parts that need macOS use this: the command bar, the companion, Mac workflows, releases. */
+export const macHost =
   !portableDesktop &&
   typeof window !== "undefined" &&
   isMacPlatform(navigator.platform) &&
-  ("__TAURI_INTERNALS__" in window || window.desktopBridge !== undefined);
-export const desktopAppearance = macDesktop || portableDesktop;
+  // The page server of this copy (`pnpm web`) shows the same design as the Mac app.
+  (import.meta.env.DEV || "__TAURI_INTERNALS__" in window || window.desktopBridge !== undefined);
+/** The full Orbit design and its features. The name is from the time when only the Mac had them. */
+export const macDesktop = macHost || portableDesktop;
+/** How a text names the computer that runs Orbit. */
+export const computerName = portableDesktop ? "computer" : "Mac";
 export const defaultSchema = Schema.NullOr(Schema.String);
 export type MacDefault = "agent" | "project";
 export function preferenceKey(kind: MacDefault, machine: EnvironmentId) {

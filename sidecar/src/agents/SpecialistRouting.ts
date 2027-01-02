@@ -6,7 +6,7 @@ import { open, lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export const desktopRouting = process.platform === "darwin" && process.env.ORBIT_MODE === "desktop";
+export const desktopRouting = process.env.ORBIT_MODE === "desktop";
 
 type Profile = {
   id: string;

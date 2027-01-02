@@ -43,11 +43,13 @@ export async function probeLive(options: LiveOptions = {}): Promise<LiveSlice | 
 
 export function createOrbitApi(mode: OrbitApiMode): OrbitApi {
   if (mode === "live") return liveOrbitApi(createLiveSlice());
-  const mock = createMockOrbitApi();
-  if (mode === "mock") return mock;
+  if (mode === "mock") return createMockOrbitApi();
+  // Auto mode can be a plain browser or a failed app health probe. Do not show
+  // demo memory records as if they belonged to the owner in either case.
+  const fallback = createMockOrbitApi({ seedMemoryFixtures: false });
   // Without a window (tests, node) there is no Orbit.app to find.
-  if (typeof window === "undefined") return mock;
-  return deferOrbitApi(mock, probeLive());
+  if (typeof window === "undefined") return fallback;
+  return deferOrbitApi(fallback, probeLive());
 }
 
 let shared: OrbitApi | null = null;

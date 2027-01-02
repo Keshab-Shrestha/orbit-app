@@ -1,10 +1,10 @@
-import { InboxRail, focusKey, type UpdateRow, type Focus } from "./InboxRail";
+import { GROUP_KEY, InboxRail, focusKey, type UpdateRow, type Focus } from "./InboxRail";
 import { useRailListOpen } from "../nav/RailPane";
 import { AuthOrchestrationOperateScope } from "@orbit/contracts";
 import { useEnvironmentScope } from "../../state/session";
 import { markInboxSeen } from "./inboxSeen";
 import { useEffect, useState, type ReactNode } from "react";
-import { DecisionDeck } from "../../sky/DecisionDeck";
+import type { ApprovalGroup } from "./Approvals";
 import { CheckCircle2, Clock3, RotateCw, Inbox } from "lucide-react";
 import { GoalPanel } from "../helpers/GoalPanel";
 import { OperationLink } from "../automations/OperationProgress";
@@ -12,7 +12,7 @@ import { Reply } from "../automations/ExecutionTimeline";
 import type { Task } from "../api";
 import { ago } from "../helpers/format";
 import type { useInbox } from "./useInbox";
-import { deferDecision, isRecovering, type Decision } from "./decisions";
+import { byType, deferDecision, isRecovering, typeOf, type Decision } from "./decisions";
 import { ReassignPortion } from "../../components/chat/ReassignPortion";
 
 type Data = ReturnType<typeof useInbox>;
@@ -165,8 +165,11 @@ export function DecisionQueue({
   updates,
   forceUpdates,
   rows,
+  approvals,
 }: {
   inbox: Data;
+  /** What else the owner approves, one list for each type. */
+  approvals: readonly ApprovalGroup[];
   pick: (task: Task) => void;
   children: ReactNode;
   updates: number;
@@ -175,7 +178,6 @@ export function DecisionQueue({
 }) {
   const { pending, later, recovering, recoveringTasks, connected, loading, unavailable } = inbox.decisions;
   const rail = useRailListOpen();
-  const [listed, showList] = useState(false);
   const [focus, setFocus] = useState<Focus>({
     tab: forceUpdates ? "Updates" : "Requires you",
     id: null,
@@ -208,26 +210,25 @@ export function DecisionQueue({
     if (tab === "Updates" && !focus.id) markInboxSeen();
   }, [tab, focus.id]);
   const needle = rail ? "" : query.toLowerCase().trim();
+  const picked = focus.id?.startsWith(GROUP_KEY) ? focus.id.slice(GROUP_KEY.length) : null;
+  // Each type has its own list. Snoozed decisions stand below them.
   const groups = new Map<string, Decision[]>();
-  for (const row of pending
-    .concat(later)
-    .filter((row) => [row.title, row.group, row.reason].join(" ").toLowerCase().includes(needle))) {
-    const id = JSON.stringify([!!row.until, row.parent ?? row.group]);
-    const group = groups.get(id) ?? [];
-    group.push(row);
-    groups.set(id, group);
+  for (const row of picked ? [] : pending.toSorted(byType).concat(later)
+    .filter((row) => [row.title, row.group, row.reason, typeOf(row)].join(" ").toLowerCase().includes(needle))) {
+    const title = row.until ? "Snoozed" : typeOf(row);
+    groups.set(title, [...(groups.get(title) ?? []), row]);
   }
-  const isDeck = !listed && !needle && pending.length > 0;
+  const shownApprovals = approvals.filter((group) => (picked ? group.type === picked : group.type.toLowerCase().includes(needle)));
   const incomplete = !connected || unavailable || loading || inbox.operationsOffline;
   return (
     <div className="space-y-4">
-      <InboxRail inbox={inbox} rows={rows} focus={focus} choose={choose} updates={updates} />
+      <InboxRail inbox={inbox} rows={rows} focus={focus} choose={choose} updates={updates} groups={approvals} />
       {!rail && (
         <div className="bt-toolbar">
           <div className="bt-choice">
             {(
               [
-                ["Requires you", pending.length, Inbox],
+                ["Requires you", pending.length + approvals.reduce((sum, group) => sum + group.count, 0), Inbox],
                 ["Recovering", recovering.length + recoveringTasks.length, RotateCw],
                 ["Updates", updates, CheckCircle2],
               ] as const
@@ -307,27 +308,28 @@ export function DecisionQueue({
               ]?.focus();
             }}
           >
-            {!pending.length && later.length > 0 && !needle && (
+            {!pending.length && !approvals.length && later.length > 0 && !needle && (
               <p className="text-xs">All pending decisions are snoozed.</p>
             )}
-            {!groups.size && !incomplete && (
+            {!groups.size && !shownApprovals.length && !incomplete && (
               <div className="bt-panel">
                 <strong>{needle ? "No matching decisions" : "Nothing requires your input"}</strong>
                 <p className="text-xs text-muted-foreground">
-                  Completed work and drafts are in Updates.
+                  Completed work is in Updates.
                 </p>
               </div>
             )}
-            {isDeck && <DecisionDeck items={pending} onList={() => showList(true)}>{(item) => <DecisionRow item={item} inbox={inbox} pick={pick} />}</DecisionDeck>}
-            {!isDeck && [...groups].map(([id, items]) => (
-              <section key={id} className="bt-panel divide-y">
-                <h3 className="pb-2 text-xs text-muted-foreground">
-                  {items[0]?.until ? "Snoozed · " : ""}
-                  {items[0]?.group} · {items.length}
-                </h3>
-                {items.map((item) => (
-                  <DecisionRow key={item.id} item={item} inbox={inbox} pick={pick} />
-                ))}
+            {[...groups].map(([title, items]) => (
+              <section key={title} className="inbox-type" aria-label={title}>
+                <h2>{title}<small>{items.length}</small></h2>
+                <div className="bt-panel divide-y">{items.map((item) => <DecisionRow key={item.id} item={item} inbox={inbox} pick={pick} />)}</div>
+              </section>
+            ))}
+            {picked && <button type="button" className="bt-action" onClick={() => choose({ tab, id: null })}>← Everything</button>}
+            {shownApprovals.map(({ type, count, content }) => (
+              <section key={type} className="inbox-type bot-asks" aria-label={type}>
+                <h2>{type}<small>{count}</small></h2>
+                {content}
               </section>
             ))}
           </div>

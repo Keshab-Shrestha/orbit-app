@@ -239,7 +239,7 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
           }
         }}
       >
-        <DialogPopup className="max-w-xl">
+        <DialogPopup className="max-w-2xl">
           <SavePlanToWorkspaceForm
             initialPath={lastSavePath || downloadFilename}
             placeholder={downloadFilename}

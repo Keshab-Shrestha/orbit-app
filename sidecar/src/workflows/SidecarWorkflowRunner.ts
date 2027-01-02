@@ -9,6 +9,7 @@ import {proofInstruction,verifyFiles,verifyReport,workflowRuns} from "./Workflow
 import * as SqlClient from "effect/sql/SqlClient";
 import {requirementsForStep} from "@orbit/shared/workflowPlan";
 import { macResources, workspaceHold } from "../background/MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { periodic } from "../background/InternalWorkers.ts";
 import { ProjectId, TaskRunId, TrimmedNonEmptyString, type TaskRun, type TelegramInboxError } from "@orbit/contracts";
 import { concurrentPairs, effectiveDependencies, nextGraphAdvance, parallelWriterPair, type GraphStepStatus } from "@orbit/shared/workflowGraph";
@@ -284,7 +285,7 @@ export const makeWorkflowRunner = (deps: WorkflowRunnerDeps) => {
     }
     if (next.kind !== "start") return;
     const personal=run.steps.some(step=>pilotKey(step.id));
-    const policy=personal&&macResources&&deps.db ? yield* pilotPolicy(deps.db,{...run,taskIds:run.taskIds.filter((_,i)=>actions.get(run.steps[i]!.id)==="done")},checkout)
+    const policy=personal&&desktopHost&&deps.db ? yield* pilotPolicy(deps.db,{...run,taskIds:run.taskIds.filter((_,i)=>actions.get(run.steps[i]!.id)==="done")},checkout)
       .pipe(Effect.catchCause(()=>Effect.succeed({issue:"Unable to confirm workflow approval or budget."}))) : null;
     if((personal&&!policy)||(policy&&"issue" in policy)){
       yield* finish(run,policy?.issue??"Personal workflows require the original Mac profile.");
@@ -304,7 +305,7 @@ export const makeWorkflowRunner = (deps: WorkflowRunnerDeps) => {
       let task = tasks.get(id);
       const recovering = recoveryStep(step.prompt);
       const checkpoint = needsCheckpoint(step.prompt);
-      if (!task && checkpoint && (!macResources || !deps.db)) {
+      if (!task && checkpoint && (!desktopHost || !deps.db)) {
         yield* finish(run, "This checkpoint requires approval on the owning Mac.");
         return;
       }
@@ -384,7 +385,7 @@ export const makeWorkflowRunner = (deps: WorkflowRunnerDeps) => {
       times: 4,
       while: (error) => error.connecting === true,
     })) : read;
-    if(macResources&&deps.db)yield* tickOperations(deps,deps.db,now).pipe(Effect.catch(cause=>Effect.logWarning("Operation scheduler unavailable",{cause})));
+    if(desktopHost&&deps.db)yield* tickOperations(deps,deps.db,now).pipe(Effect.catch(cause=>Effect.logWarning("Operation scheduler unavailable",{cause})));
     const latest = new Map<string, TaskRun>();
     if (snapshot.executions.length > 0) {
       const { runs } = yield* deps.taskRuns.list({});
@@ -447,7 +448,7 @@ export const makeWorkflowRunner = (deps: WorkflowRunnerDeps) => {
 
 export const makeLiveRunnerLoop = Effect.fn("WorkflowRunner.run")(function* (deps: WorkflowRunnerDeps) {
   const sql = yield* Effect.serviceOption(SqlClient.SqlClient);
-  if(macResources && sql._tag==="Some") yield* botLoop(deps,sql.value).pipe(Effect.forkChild);
+  if(desktopHost && sql._tag==="Some") yield* botLoop(deps,sql.value).pipe(Effect.forkChild);
   const { tick } = makeWorkflowRunner(sql._tag === 'Some' ? {...deps,db:sql.value} : deps);
   const check = yield* periodic("workflow-runner","Workflow scheduling and recovery",
     Effect.flatMap(Clock.currentTimeMillis,tick));

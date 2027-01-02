@@ -31,7 +31,7 @@ function Hunk({ hunk, defaultOpen }: { readonly hunk: DiffHunk; readonly default
         </span>
       </button>
       {open ? (
-        <table className="w-full border-collapse font-[family-name:var(--orbit-font-mono)] text-[12px] leading-5">
+        <table className="w-full border-collapse font-[family-name:var(--orbit-font-mono)] text-[length:var(--text-xs)] leading-5">
           <tbody>
             {hunk.lines.map((line, index) => (
               <tr key={index} className={LINE_BG[line.kind]} data-kind={line.kind}>
@@ -71,7 +71,7 @@ export function WorkspaceChanges({ changes,people }: { readonly changes: Readonl
               onClick={() => setChosen(change.path)}
               className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-[var(--orbit-radius-md)] border px-2.5 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--orbit-fg)] ${change.path === current.path ? "border-[var(--orbit-border-hover)] bg-[var(--orbit-surface-2)]" : "border-transparent hover:bg-[var(--orbit-surface-2)]"}`}
             >
-              <span className="truncate font-[family-name:var(--orbit-font-mono)] text-[12px]" title={change.path}>
+              <span className="truncate font-[family-name:var(--orbit-font-mono)] text-[length:var(--text-xs)]" title={change.path}>
                 {change.path}
               </span>
               {people?.get(change.path)?.size?<span className="text-xs text-[var(--bt-accent)]">Observed edits · {[...people.get(change.path)!].join(", ")}</span>:null}

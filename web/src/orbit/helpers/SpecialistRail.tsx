@@ -1,9 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { Bot, Plus, Users, Workflow } from "lucide-react";
+import { Users, Workflow } from "lucide-react";
 import { useState } from "react";
 import type { Agent, Task } from "../api";
 import { ListSearch, ListSection, ListEntry } from "../nav/ContextList";
-import { RailPane } from "../nav/RailPane";
+import { craftKind } from "../../sky/craftKind";
+import { nameHue } from "../../sky/hues";
+import { Face } from "../bots/BotFace";
+import { workerStates } from "./workerState";
 import type { AgentLoad } from "./agentLoad";
 import { stages, type useDeliveryRoutes } from "./deliveryRoutes";
 import { Field, SelectInput } from "./controls";
@@ -14,6 +16,8 @@ type Team = {
   tasks: readonly Task[];
   routes: ReturnType<typeof useDeliveryRoutes>;
 };
+const loadOf = (state: string) => (state === "Needs you" ? "waiting" : state.toLowerCase());
+
 export function SpecialistRail({
   agents,
   tasks,
@@ -21,22 +25,15 @@ export function SpecialistRail({
   loads,
   selected,
   open,
-  create,
 }: Team & {
   loads: ReadonlyMap<string, AgentLoad>;
   selected: string | null;
   open: (id: string) => void;
-  create: () => void;
 }) {
   const [query, search] = useState("");
   const [delivery, setDelivery] = useState(false);
   const needle = query.trim().toLowerCase();
-  const waiting = new Set(tasks.filter((t) => t.state === "needs-you").map((t) => t.agentId));
-  const working = new Set(
-    agents.filter(
-      (a) => a.status !== "paused" && (a.status === "working" || loads.get(a.id)?.active),
-    ),
-  );
+  const states = workerStates(agents, tasks, loads);
   const names = new Map(agents.map((a) => [a.id, a.name]));
   const groups = new Map<string, React.ReactNode[]>();
   if (delivery) for (const stage of stages) groups.set(stage, []);
@@ -44,16 +41,7 @@ export function SpecialistRail({
     const { stage, next } = routes.read(a);
     const dept = a.department?.trim() || (a.tier === "ceo" ? "Leadership" : "Unassigned");
     const target = names.get(next);
-    const state =
-      a.status === "paused"
-        ? "Paused"
-        : waiting.has(a.id)
-          ? "Waiting"
-          : working.has(a)
-            ? "Working"
-            : a.status === "failed"
-              ? "Failed"
-              : "Available";
+    const state = states.get(a.id)!;
     if (![a.name, a.role, dept, stage, state, target].join(" ").toLowerCase().includes(needle))
       continue;
     const group = delivery ? stage : dept;
@@ -66,11 +54,9 @@ export function SpecialistRail({
         title={a.name}
         description={description}
         leading={
-          <span className="context-avatar" aria-hidden data-load={state.toLowerCase()}>
-            {Array.from(a.name)[0]}
-          </span>
+          <Face kind={craftKind(a.role)} size={34} hue={nameHue(a.name)} mood={state === "Working" ? "working" : "still"} />
         }
-        tail={<small data-load={state.toLowerCase()}>{state}</small>}
+        tail={<small data-load={loadOf(state)}>{state}</small>}
         active={a.id === selected}
         onClick={() => open(a.id)}
       />,
@@ -80,24 +66,22 @@ export function SpecialistRail({
   const visible = [...groups.entries()].filter(([, rows]) => rows.length);
   if (!delivery) visible.sort(([a], [b]) => a.localeCompare(b));
   return (
-    <RailPane fallback={null}>
-      <ListSearch label="Search workers" value={query} onChange={search}>
-        <button type="button" title="New specialist" aria-label="New specialist" onClick={create}>
-          <Plus size={16} />
-        </button>
-      </ListSearch>
-      <div className="context-summary">
-        <select
-          aria-label="Group specialists by"
-          className="min-w-0 max-w-full cursor-pointer bg-transparent text-sidebar-foreground"
-          value={delivery ? "stage" : "department"}
-          onChange={(e) => setDelivery(e.target.value === "stage")}
-        >
-          <option value="department">Departments</option>
-          <option value="stage">Delivery stages</option>
-        </select>
-        <span className="ml-auto">{working.size} working</span>
-      </div>
+    <section className="crew" aria-label="Workers">
+      <header>
+        <h2>Workers</h2>
+        <p>Any bot can use any worker.</p>
+        <div className="crew-tools">
+          <ListSearch label="Search workers" value={query} onChange={search} />
+          <SelectInput
+            aria-label="Group workers by"
+            value={delivery ? "stage" : "department"}
+            onChange={(e) => setDelivery(e.target.value === "stage")}
+          >
+            <option value="department">By department</option>
+            <option value="stage">By delivery stage</option>
+          </SelectInput>
+        </div>
+      </header>
       <div className="context-list">
         {visible.map(([group, rows]) => (
           <ListSection
@@ -112,15 +96,11 @@ export function SpecialistRail({
         ))}
         {!visible.length && (
           <p className="p-2 text-xs text-muted-foreground">
-            {needle ? "No matching specialists" : "Add your first specialist with +"}
+            No matching workers
           </p>
         )}
       </div>
-      <Link className="context-entry" to="/orbit/automations" search={{ tab: "bots" }}>
-        <Bot size={16} />
-        Bug-fix bots
-      </Link>
-    </RailPane>
+    </section>
   );
 }
 

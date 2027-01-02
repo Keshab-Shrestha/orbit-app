@@ -27,7 +27,7 @@ export function SettingsBreadcrumb({ pathname }: { pathname: string }) {
   return (
     <WorkspaceBreadcrumb ariaLabel="Settings breadcrumb">
       <WorkspaceBreadcrumbItem current className="truncate">
-        {m(sectionLabel ?? SETTINGS_LABEL)}
+        <h1 className="truncate">{m(sectionLabel ?? SETTINGS_LABEL)}</h1>
       </WorkspaceBreadcrumbItem>
     </WorkspaceBreadcrumb>
   );

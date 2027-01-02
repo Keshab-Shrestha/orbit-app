@@ -1,1 +1,1 @@
-export const RAIL_WIDTH = 40;
+export const RAIL_WIDTH = 56;

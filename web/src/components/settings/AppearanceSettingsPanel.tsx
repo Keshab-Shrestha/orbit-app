@@ -1,5 +1,5 @@
 import { StudioAppearance } from "./StudioAppearance";
-import { desktopAppearance } from "../../lib/macDefaults";
+import { macDesktop } from "../../lib/macDefaults";
 import { UI_DENSITY_MODES } from "../../synara/appDensity";
 import { useVoiceActions } from "../../orbit/voice/voiceActions";
 import type { CSSProperties } from "react";
@@ -234,7 +234,7 @@ export function AppearanceSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="appearance" title="Colors & themes" variant="plain" hideTitle>
-        {desktopAppearance && <StudioAppearance width={settings.chatWidth} />}
+        {macDesktop && <StudioAppearance />}
         <div id={searchableSetting("theme").id}>
           <ThemeLibrary
             appearanceMode={appearanceMode}
@@ -374,7 +374,7 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("ui-density")}
-          description="Compact tightens spacing and narrows chats. Spacious adds room and widens chats unless already at Full width."
+          description="Compact fits more on every page. Spacious adds room on every page. Chat width changes too, unless it is Full."
           resetAction={
             settings.uiDensity !== DEFAULT_UNIFIED_SETTINGS.uiDensity ? (
               <SettingResetButton
@@ -441,16 +441,14 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           title="Ambient background"
-          description={desktopAppearance
-            ? settings.backgroundImage === null
-              ? "Always on · Pixelated ringed planet"
-              : "Always on. Remove your custom picture to show the pixelated ringed planet."
+          description={macDesktop
+            ? "Always on. Shows your picture when you choose one below."
             : "Show your picture or the animated background. Turn off for a solid Focus workspace."}
           control={
             <Switch
               data-speech-action="local"
               aria-label="Ambient background"
-              disabled={desktopAppearance}
+              disabled={macDesktop}
               checked={ambient}
               onCheckedChange={setAmbient}
             />

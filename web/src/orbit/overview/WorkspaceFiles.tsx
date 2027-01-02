@@ -87,7 +87,7 @@ export function WorkspaceFiles({ tree }: { readonly tree: ReadonlyArray<FileNode
         {file ? (
           <>
             <Mono className="mb-2 block break-all">{file.path}</Mono>
-            <pre className="m-0 overflow-x-auto font-[family-name:var(--orbit-font-mono)] text-[12px] leading-5 whitespace-pre">
+            <pre className="m-0 overflow-x-auto font-[family-name:var(--orbit-font-mono)] text-[length:var(--text-xs)] leading-5 whitespace-pre">
               {file.preview ?? "No preview for this file."}
             </pre>
           </>

@@ -20,6 +20,8 @@ export interface PrefsSyncDeps {
   readonly storage: PrefsStorage;
   /** Tells the in-page hooks that a key changed without a reload. Not called for a write of this window. */
   readonly notify: (key: string, value: string | null) => void;
+  /** Runs once, after the first good read of the file. A write from here goes to the file. */
+  readonly onFirstRead?: () => void;
   readonly debounceMs?: number;
   /** Waits before each retry of a failed PUT. After the last, the sync waits for the next change. */
   readonly retryDelaysMs?: ReadonlyArray<number>;
@@ -144,8 +146,10 @@ export function createPrefsSync(deps: PrefsSyncDeps): PrefsSync {
     const file = await api.get();
     if (disposed || (!force && ready && file.revision === revision)) return;
     apply(file.values);
+    const first = !ready;
     revision = file.revision;
     ready = true;
+    if (first) deps.onFirstRead?.();
     if (pending.size > 0) schedule(0);
   }
 

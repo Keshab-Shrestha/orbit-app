@@ -3,13 +3,7 @@ import type { EnvironmentId } from "@orbit/contracts";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useProjects } from "../../state/entities";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import {
-  defaultSchema,
-  preferenceKey,
-  readMacDefault,
-  macDesktop,
-  type MacDefault,
-} from "../../lib/macDefaults";
+import { defaultSchema, preferenceKey, readMacDefault, macDesktop, computerName, type MacDefault } from "../../lib/macDefaults";
 import { useOrbitQuery, type OrbitApi } from "../../orbit/api";
 import { normalizeSpeech, useVoiceActions, useVoiceTarget } from "../../orbit/voice/voiceActions";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
@@ -43,7 +37,7 @@ function Picker({
     const message =
       readMacDefault(kind, machine) === id
         ? title + " · " + (choices.find((c) => c.id === id)?.label ?? reset)
-        : "Could not save this preference on this Mac.";
+        : `Could not save this preference on this ${computerName}.`;
     setSaveError(readMacDefault(kind, machine) !== id);
     return message;
   };
@@ -99,9 +93,9 @@ function Picker({
         title={title}
         description={
           agent
-            ? "Use this agent for new tasks on this Mac unless you choose another agent."
+            ? `Use this agent for new tasks on this ${computerName} unless you choose another agent.`
             : active ? "New chats start in " + active.label + ". A project’s own + button uses that project."
-              : "Choose an open project on this Mac for New Chat. A project’s own + button always uses that project."
+              : `Choose an open project on this ${computerName} for New Chat. A project’s own + button always uses that project.`
         }
         control={
           <select
@@ -129,7 +123,7 @@ function Picker({
         {unavailable
           ? "Saved choice unavailable. Orbit will use the standard behavior."
           : saveError
-            ? "Unable to save on this Mac."
+            ? `Unable to save on this ${computerName}.`
             : !choices.length
               ? agent
                 ? "Create a worker in Crew to choose one here."

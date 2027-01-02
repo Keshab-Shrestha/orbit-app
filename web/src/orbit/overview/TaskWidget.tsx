@@ -10,7 +10,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popov
 const load = (api: OrbitApi) => Promise.all([api.tasks.list(), api.agents.list()]);
 export const reports = ["Blocked agents", "Failed assignments"] as const;
 type Report = (typeof reports)[number];
-const slots = ["Activity", "Chat details"] as const;
+const slots = ["Chat details"] as const;
 type Slot = (typeof slots)[number];
 const key = "orbit.reports.v1";
 function read() {
@@ -90,7 +90,7 @@ export function ReportManager() {
         <LayoutGrid aria-hidden size={14} />
         Widgets{active.length > 0 ? " · " + active.length : ""}
       </PopoverTrigger>
-      <PopoverPopup align="end" className="orbit-solid-popover w-88 max-w-[calc(100vw-2rem)] text-xs">
+      <PopoverPopup align="end" className="orbit-solid-popover w-[30rem] max-w-[calc(100vw-2rem)] text-xs">
       <p className="pb-2 text-muted-foreground">
         Version 1 · Read existing primary machine task and agent summaries. Applies to all projects
         on this device. Manage Home separately in Studio.
@@ -183,7 +183,7 @@ export function TaskWidget({
   const revision = JSON.stringify([machine, rows]);
   function inspect(id: string) {
     openActivity("task:" + id, machine);
-    return "Opening assignment in Activity.";
+    return "Opening the assignment in Diagnostics.";
   }
   useVoiceActions(
     preview

@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import { findProjectByPath, planProjectRemoval } from "@orbit/client-runtime/state/projects";
 import { settlePromise } from "@orbit/client-runtime/state/runtime";
 import { EllipsisIcon, FolderInputIcon, Trash2Icon } from "lucide-react";
@@ -43,7 +44,7 @@ function useProjectActions({ project, onMoved, onRemoved }: ProjectActionsProps)
     if (!entry) return;
     const picked = await pickFolderNatively().catch(() => undefined);
     if (picked === undefined)
-      return fail("Failed to open the folder dialog", "Open Orbit on this Mac and try again.");
+      return fail("Failed to open the folder dialog", `Open Orbit on this ${computerName} and try again.`);
     if (picked === null) return;
     const other = findProjectByPath(projects, picked);
     if (other?.id === entry.id) return;

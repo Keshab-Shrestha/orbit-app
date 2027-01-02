@@ -38,7 +38,7 @@ export function NativeChildWorkDialog(props: {
         <ListTreeIcon />
         <span className="@max-[420px]/composer-surface:sr-only">Subagent work</span>
       </Button>
-      <DialogPopup className="max-w-2xl">
+      <DialogPopup className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Subagent work</DialogTitle>
           <DialogDescription>Read only. These subagents cannot take messages.</DialogDescription>

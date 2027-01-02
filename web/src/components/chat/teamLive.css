@@ -1,0 +1,89 @@
+/* The Live view of Team activity: the way of a command from you to the bot and its agents, and the messages below it. */
+.live { --line: color-mix(in srgb, var(--foreground) 20%, transparent); display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.live [data-state="working"] { --tone: var(--orbit-live); }
+.live [data-state="waiting"] { --tone: var(--orbit-warn); }
+.live [data-state="failed"] { --tone: var(--orbit-danger); }
+.live [data-state="done"] { --tone: var(--orbit-ok, hsl(150 45% 38%)); }
+
+.flow { flex: 1 1 auto; min-height: 120px; padding: 12px 14px 16px; overflow-y: auto; }
+.flow > p { margin-bottom: 10px; font-size: var(--text-sm); font-weight: 600; }
+.flow-you { display: inline-block; padding: 5px 14px; border-radius: 9px; font-size: var(--text-xs); font-weight: 600; color: var(--background); background: var(--foreground); }
+
+/* An arrow is a line on the left with its messages beside it. All lines share one x, 17px. */
+.flow-arrow { position: relative; display: grid; gap: 6px; min-height: 18px; padding: 8px 0 8px 32px; }
+.flow-arrow::before, .flow li:not(:last-child) > div::before { content: ""; position: absolute; top: 0; bottom: 0; left: 16px; width: 2px; background: var(--line); }
+.flow-arrow p { position: relative; font-size: var(--text-xs); line-height: 1.45; animation: none; }
+.flow-arrow p > span { display: block; width: fit-content; max-width: 100%; padding: 5px 10px; border-radius: 4px 10px 10px; background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.flow-arrow p > span > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.flow-arrow p[data-back] > span { background: hsl(var(--hue) 52% 47% / .13); }
+.flow-arrow svg { position: absolute; top: 4px; left: -24px; width: 18px; height: 18px; padding: 3px; border-radius: 50%; color: var(--background); background: var(--foreground); }
+.flow-arrow p[data-back] svg { background: hsl(var(--hue) 52% 47%); color: #fff; }
+
+.flow ol > li > div:last-child { position: relative; padding-left: 38px; }
+.flow li > div > svg { position: absolute; top: 0; left: 16px; width: 22px; height: 28px; overflow: visible; }
+.flow li > div > svg path { fill: none; stroke: var(--line); stroke-width: 2px; }
+.flow li > div > svg .flow-head { fill: var(--tone, var(--muted-foreground)); stroke: none; }
+.flow li > div > svg .flow-dots { display: none; stroke: var(--tone); stroke-width: 5px; stroke-linecap: round; stroke-dasharray: 0 14; }
+.flow li[data-state="working"] > div > svg .flow-dots { display: inline; }
+/* Dots run down every line that leads to someone who works. */
+.flow-lead[data-state="working"] > .flow-arrow::before,
+.flow li:is([data-state="working"], :has(~ li[data-state="working"])) > .flow-arrow::before,
+.flow li:has(~ li[data-state="working"]) > div::before { left: 14px; width: 6px; background: radial-gradient(circle, var(--orbit-live) 2.3px, transparent 2.8px) 0 0 / 6px 14px, linear-gradient(var(--line), var(--line)) center / 2px 100% no-repeat; }
+
+.flow-card { display: flex; gap: 10px; width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; text-align: left; cursor: pointer; background: var(--card); transition: border-color var(--motion-hover) var(--motion-ease-out), background-color var(--motion-hover) var(--motion-ease-out); }
+.flow-card:hover { border-color: color-mix(in srgb, var(--foreground) 26%, transparent); }
+.flow-card[aria-pressed="true"] { border-color: var(--foreground); }
+.flow-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.flow-card > span:last-child { flex: 1; min-width: 0; align-self: center; }
+.flow-name { display: flex; align-items: baseline; gap: 8px; font-size: var(--text-sm); }
+.flow-name b { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.flow-name em { flex: none; font-size: var(--text-xs); font-style: normal; font-weight: 600; color: var(--tone, var(--muted-foreground)); }
+.flow-card small { display: flex; justify-content: space-between; gap: 10px; font-size: var(--text-xs); color: var(--muted-foreground); }
+.flow-card small > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-card small > span + span { flex: none; font-variant-numeric: tabular-nums; }
+.flow-bar { display: block; height: 5px; margin-top: 7px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--foreground) 10%, transparent); }
+.flow-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tone, var(--muted-foreground)); transform-origin: left; transition: transform .5s var(--motion-ease-out); }
+.flow-bar[data-moving] i { width: 35%; }
+
+.flow-link { font-size: var(--text-xs); color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.flow-link:hover { color: var(--foreground); }
+.flow > .flow-link { margin-top: 14px; }
+.live-bar { display: flex; flex: none; align-items: center; gap: 12px; padding: 0 14px; border-top: 1px solid var(--border); }
+.live-bar > button:first-child { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; padding: 10px 0; font-size: var(--text-xs); font-weight: 600; text-align: left; cursor: pointer; }
+.live-bar > button:first-child b { overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.live-bar > .flow-link { flex: none; }
+.live-bar svg { flex: none; }
+.live-bar > button:first-child span { font-weight: 400; color: var(--muted-foreground); }
+.live-bar svg { width: 14px; height: 14px; transition: transform var(--motion-hover) var(--motion-ease-out); }
+.live-bar [aria-expanded="false"] svg { transform: rotate(-90deg); }
+
+.live-list { flex: 1 1 45%; min-height: 0; padding: 6px 14px 14px; overflow-y: auto; }
+.live-list:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.live-list > li { display: flex; gap: 10px; }
+.live-list > li + li { margin-top: 16px; }
+.live-list > li > div { flex: 1; min-width: 0; }
+.live-list > li > p, .live-list > li > div > p { font-size: var(--text-xs); line-height: 1.5; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.live-list > li > p b, .live-list > li > div > p b { font-weight: 600; color: var(--foreground); }
+.live-list time { float: right; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.live-you { flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--foreground); opacity: .85; }
+.live-text { margin-top: 4px; padding: 8px 12px; border-radius: 4px 12px 12px; font-size: var(--text-sm); line-height: 1.5; background: hsl(var(--hue, 0) 52% 47% / .09); overflow-wrap: anywhere; }
+.live-text * { font-size: inherit; }
+li[data-from="you"] > div > .live-text { background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.live-text[data-clipped] { max-height: 9.5em; overflow: hidden; mask-image: linear-gradient(#000 65%, transparent); }
+.live-list > .live-empty { display: block; padding: 20px 8px; font-size: var(--text-sm); color: var(--muted-foreground); text-align: center; }
+.live-list > .live-earlier { justify-content: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow li > div > svg .flow-dots { animation: flow-dots .9s linear infinite; }
+  .flow-lead[data-state="working"] > .flow-arrow::before,
+  .flow li:is([data-state="working"], :has(~ li[data-state="working"])) > .flow-arrow::before,
+  .flow li:has(~ li[data-state="working"]) > div::before { animation: flow-down .9s linear infinite; }
+  .flow-arrow p { animation: flow-sent .45s var(--motion-ease-out); }
+  .flow-arrow p[data-back] { animation-name: flow-back; }
+  .flow-bar[data-moving] i { animation: flow-move 1.5s ease-in-out infinite; }
+}
+@keyframes flow-dots { to { stroke-dashoffset: -14; } }
+@keyframes flow-down { to { background-position: 0 14px, center; } }
+@keyframes flow-sent { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes flow-back { from { opacity: 0; transform: translateY(14px); } }
+@keyframes flow-move { from { transform: translateX(-100%); } to { transform: translateX(290%); } }

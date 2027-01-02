@@ -1,7 +1,7 @@
 import { runUiTask } from "~/lib/runUiTask";
 import { useState, useEffect, useCallback } from "react";
 import type { EnvironmentId } from "@orbit/contracts";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 
 type Checkout = {
   writers: { thread: string; started: number }[];
@@ -153,7 +153,7 @@ export function ReleaseChecklist({
         localStorage.setItem(key, JSON.stringify(history));
         update(history);
         edit(next);
-        say("Saved on this Mac.");
+        say(`Saved on this ${computerName}.`);
         if (download) {
           const text = [
             name,
@@ -192,7 +192,7 @@ export function ReleaseChecklist({
             : reviewVerdict(form, revision) + " · " + revision?.slice(0, 12)}
       </p>
       <p>
-        Record checks you ran on this version. Orbit keeps the last 30 saved reviews on this Mac.
+        Record checks you ran on this version. Orbit keeps the last 30 saved reviews on this {computerName}.
       </p>
       <fieldset disabled={busy || blocked} className="space-y-2">
         <select

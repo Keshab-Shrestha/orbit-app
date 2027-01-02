@@ -53,6 +53,10 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
+          paper: {
+            light: { background: "#fbfcfc", foreground: "#15191b", accent: "#15191b", chrome: "#dfe7ea" },
+            dark: { background: "#1a1e20", foreground: "#eef2f3", accent: "#eef2f3", chrome: "#101314" },
+          },
           "orbit-void": {
             dark: {
               background: "#000000",
@@ -67,6 +71,20 @@
               foreground: "#1a1c1f",
               accent: "#1a1c1f",
               chrome: "#f6f6f6",
+            },
+          },
+          umber: {
+            dark: {
+              background: "#262421",
+              foreground: "#f1efec",
+              accent: "#f1efec",
+              chrome: "#1f1d1b",
+            },
+            light: {
+              background: "#f8f5f0",
+              foreground: "#2a2724",
+              accent: "#2f2b27",
+              chrome: "#efebe4",
             },
           },
           "orbit-chat": {
@@ -85,58 +103,86 @@
           },
           grove: {
             light: {
-              background: "oklch(0.98595 0.006658 115.702)",
-              foreground: "oklch(0.269972 0.023747 132.487)",
-              accent: "oklch(0.463056 0.098089 128.591)",
-              chrome: "oklch(0.945502 0.021418 115.43)",
+              background: "oklch(0.985 0.008 132)",
+              foreground: "oklch(0.27 0.035 132)",
+              accent: "oklch(0.47 0.115 138)",
+              chrome: "oklch(0.935 0.028 132)",
             },
             dark: {
-              background: "oklch(0.215304 0.014672 131.878)",
-              foreground: "oklch(0.960309 0.018957 119.748)",
-              accent: "oklch(0.852738 0.116003 124.488)",
-              chrome: "oklch(0.189103 0.013399 135.197)",
+              background: "oklch(0.215 0.018 132)",
+              foreground: "oklch(0.96 0.014 132)",
+              accent: "oklch(0.82 0.13 138)",
+              chrome: "oklch(0.175 0.017 132)",
             },
           },
           ocean: {
             light: {
-              background: "oklch(0.983766 0.005893 170.451)",
-              foreground: "oklch(0.272322 0.030778 178.247)",
-              accent: "oklch(0.45555 0.0859 174.993)",
-              chrome: "oklch(0.94027 0.016253 172.634)",
+              background: "oklch(0.985 0.008 182)",
+              foreground: "oklch(0.27 0.035 182)",
+              accent: "oklch(0.47 0.089 174)",
+              chrome: "oklch(0.935 0.028 182)",
             },
             dark: {
-              background: "oklch(0.210006 0.017558 183.046)",
-              foreground: "oklch(0.959899 0.018093 175.316)",
-              accent: "oklch(0.828558 0.114156 171.052)",
-              chrome: "oklch(0.184777 0.01614 188.646)",
+              background: "oklch(0.215 0.018 182)",
+              foreground: "oklch(0.96 0.014 182)",
+              accent: "oklch(0.82 0.12 174)",
+              chrome: "oklch(0.175 0.017 182)",
+            },
+          },
+          harbor: {
+            light: {
+              background: "oklch(0.985 0.007 248)",
+              foreground: "oklch(0.27 0.035 248)",
+              accent: "oklch(0.47 0.145 255)",
+              chrome: "oklch(0.935 0.028 248)",
+            },
+            dark: {
+              background: "oklch(0.215 0.018 248)",
+              foreground: "oklch(0.96 0.014 248)",
+              accent: "oklch(0.82 0.091 255)",
+              chrome: "oklch(0.175 0.017 248)",
+            },
+          },
+          plum: {
+            light: {
+              background: "oklch(0.985 0.008 312)",
+              foreground: "oklch(0.27 0.035 312)",
+              accent: "oklch(0.47 0.17 308)",
+              chrome: "oklch(0.935 0.028 312)",
+            },
+            dark: {
+              background: "oklch(0.215 0.018 312)",
+              foreground: "oklch(0.96 0.014 312)",
+              accent: "oklch(0.82 0.117 308)",
+              chrome: "oklch(0.175 0.017 312)",
             },
           },
           ember: {
             light: {
-              background: "oklch(0.985092 0.01023 67.707)",
-              foreground: "oklch(0.277595 0.031994 41.058)",
-              accent: "oklch(0.484413 0.128304 38.366)",
-              chrome: "oklch(0.94051 0.019679 65.138)",
+              background: "oklch(0.985 0.008 58)",
+              foreground: "oklch(0.27 0.035 58)",
+              accent: "oklch(0.47 0.14 40)",
+              chrome: "oklch(0.935 0.028 58)",
             },
             dark: {
-              background: "oklch(0.222079 0.014099 41.582)",
-              foreground: "oklch(0.961833 0.015155 54.932)",
-              accent: "oklch(0.814232 0.112927 46.157)",
-              chrome: "oklch(0.19001 0.013151 44.413)",
+              background: "oklch(0.215 0.018 58)",
+              foreground: "oklch(0.96 0.014 58)",
+              accent: "oklch(0.82 0.105 40)",
+              chrome: "oklch(0.175 0.017 58)",
             },
           },
           iris: {
             light: {
-              background: "oklch(0.987007 0.006527 5.62)",
-              foreground: "oklch(0.272573 0.033836 0.968)",
-              accent: "oklch(0.470049 0.140802 7.717)",
-              chrome: "oklch(0.936594 0.015454 7.498)",
+              background: "oklch(0.985 0.007 8)",
+              foreground: "oklch(0.27 0.035 8)",
+              accent: "oklch(0.47 0.16 8)",
+              chrome: "oklch(0.935 0.028 8)",
             },
             dark: {
-              background: "oklch(0.219766 0.018515 0.706)",
-              foreground: "oklch(0.961289 0.012134 4.747)",
-              accent: "oklch(0.805316 0.116564 5.164)",
-              chrome: "oklch(0.192119 0.017578 359.177)",
+              background: "oklch(0.215 0.018 8)",
+              foreground: "oklch(0.96 0.014 8)",
+              accent: "oklch(0.82 0.104 8)",
+              chrome: "oklch(0.175 0.017 8)",
             },
           },
         };
@@ -150,11 +196,15 @@
           "system",
           "light",
           "dark",
+          "paper",
           "orbit-void",
           "orbit-daylight",
+          "umber",
           "orbit-chat",
           "grove",
           "ocean",
+          "harbor",
+          "plum",
           "ember",
           "iris",
           "orbit-chat-dark",
@@ -233,8 +283,8 @@
         };
 
         try {
-          // A fresh profile starts on Void (dark, flat).
-          const storedTheme = window.localStorage.getItem("orbit:theme") ?? "orbit-void";
+          // A fresh profile starts on Paper.
+          const storedTheme = window.localStorage.getItem("orbit:theme") ?? "paper";
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
             "orbit-chat-dark": "orbit-chat",
@@ -265,8 +315,8 @@
           const isThemed = isKnownTheme && themeModes !== null;
           const baseAppearance = customTheme
             ? customTheme.appearance
-            : builtInModes && builtInModes.length === 1
-              ? builtInModes[0]
+            : builtInModes
+              ? builtInModes[0] // The first mode in the palette list is the theme's own appearance.
               : "light";
           const systemMode = prefersDark ? "dark" : "light";
           const storedAppearanceMode = window.localStorage.getItem(

@@ -1,5 +1,5 @@
-// The bot of a project as a space station. The distances are in units of the radius of the planet.
-// Each pixel looks along a straight line into the model. OrbitSky draws the light with the same grain as the planet.
+// The bot of a project as a space station. The distances are in units of the radius of the station.
+// Each pixel looks along a straight line into the model. StationArt draws the light with a grain.
 
 const TURN = 0.55;
 const ROLL = -0.35;

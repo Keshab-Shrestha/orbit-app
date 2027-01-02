@@ -5,8 +5,8 @@
   "scripts": {
     "typecheck": "pnpm --filter orbit --filter './packages/*' --if-present run typecheck && pnpm --dir web --filter @orbit/web --filter './packages/*' --if-present run typecheck",
     "typecheck:web": "pnpm --dir web exec effect-tsgo tsrs --noEmit",
-    "build:desktop": "pnpm --dir desktop install --ignore-workspace --frozen-lockfile && pnpm --dir web run build:local && pnpm --filter orbit run build:bundle && node scripts/package-desktop.mjs",
     "build:local": "pnpm --dir web run build:local && pnpm --filter orbit run build:bundle && cargo build --locked --manifest-path core/Cargo.toml -p orbit-proxy --bin orbit-proxy",
+    "web": "node scripts/dev-web.mjs",
     "start:local": "node scripts/local-web.mjs",
     "smoke:local": "node scripts/local-web.mjs --smoke",
     "build:web": "pnpm --dir web run build",

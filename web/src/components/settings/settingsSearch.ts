@@ -1,4 +1,4 @@
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, portableDesktop } from "../../lib/macDefaults";
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron, isSecretsFeatureEnabled } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
@@ -266,7 +266,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "color-scheme",
     title: "Color scheme",
     to: "/settings/appearance",
-    searchTerms: ["appearance light dark system mode", "workspace preview sidebar details provider project branch surface texture chat width"],
+    searchTerms: ["appearance light dark system mode", "sidebar details provider project branch surface texture chat width"],
     targetId: "appearance",
   },
   {
@@ -1673,6 +1673,7 @@ export function settingsForThisPlatform(
   return items.filter(
     (item) =>
       (!macDesktop || item.id !== "working-shelf") &&
+      (!portableDesktop || (item.id !== "computer" && item.id !== "connect-iphone")) &&
       (macDesktop || !item.id.startsWith("mac-default-")) &&
       (isElectron || item.desktopOnly !== true) &&
       (!item.releaseChannelOnly || isElectron || HOSTED_APP_CHANNEL !== null) &&

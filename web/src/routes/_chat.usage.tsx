@@ -8,10 +8,10 @@ export const Route = createFileRoute("/_chat/usage")({
     const tab = parseUsageTab(search.tab);
     return {...(tab?{tab}:{}),...(tab==="system"&&typeof search.machine==="string"?{machine:search.machine}:{})};
   },
-  // Machine resources live in Activity. Keep the old System tab links.
+  // Machine resources live in Settings > Diagnostics. Keep the old System tab links.
   beforeLoad: ({ search: { tab, machine } }) => {
     if (tab === "system")
-      throw redirect({ to: "/orbit/fleet", search: machine ? { machine } : {}, replace: true });
+      throw redirect({ to: "/settings/about", search: { tab: "diagnostics", ...(machine ? { machine } : {}) }, replace: true });
   },
   component: UsageRoute,
 });

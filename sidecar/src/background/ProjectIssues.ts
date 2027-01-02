@@ -43,9 +43,8 @@ const names = (n: unknown) => array(obj(n).nodes).map((x) => str(x.name));
 function plain(n: unknown): string {
   return str(obj(n).text) || array(obj(n).content).map(plain).join(" ");
 }
-const enabled =
-  process.platform === "darwin" && process.env.ORBIT_MODE === "desktop" && !!process.env.ORBIT_HOME;
 import { fetch as send } from "undici";
+import { desktopHost } from "../desktopHost.ts";
 class Problem {
   readonly message: string;
   constructor(message: string) {
@@ -287,7 +286,7 @@ export const projectIssuesRoute = HttpRouter.add(
   "POST",
   "/api/rag/project-issues",
   Effect.gen(function* () {
-    if (!enabled) return HttpServerResponse.empty({ status: 404 });
+    if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
     yield* authenticateRawRouteWithScope(AuthEnvironmentMaintainScope, true);
     const input = yield* HttpServerRequest.schemaBodyJson(request);
     const data = yield* Effect.promise(() =>

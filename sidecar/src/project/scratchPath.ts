@@ -2,6 +2,12 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
+/**
+ * The folder that holds `scratch`, where chats without a project work. It is the data folder, unless ORBIT_SCRATCH_HOME
+ * names another one: a copy that runs from source keeps its data inside the checkout, and scratch must be outside it.
+ */
+export const scratchHome = (baseDir: string): string => process.env.ORBIT_SCRATCH_HOME?.trim() || baseDir;
+
 const isOrbitAppBundleDir = (segment: string): boolean =>
   segment === "dev.orbit.app" || /^dev\.[a-z0-9-]+\.island$/i.test(segment);
 

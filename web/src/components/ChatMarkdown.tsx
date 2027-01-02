@@ -1684,7 +1684,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       >
         <Suspense
           fallback={
-            <pre {...props} className="invisible" aria-hidden>
+            <pre {...props} className="text-muted-foreground">
               {children}
             </pre>
           }

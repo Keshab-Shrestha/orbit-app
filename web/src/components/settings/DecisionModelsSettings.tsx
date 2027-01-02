@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import {
   DECISION_ROLE_PROVIDERS,
   DECISION_ROLES,
@@ -25,12 +26,12 @@ import { FoldedSettingsSection } from "./FoldedSettingsSection";
 const ROLE_TEXT: Readonly<Record<DecisionRole, { title: string; sends: string }>> = {
   task_kind: {
     title: "Suggest the kind of work of a task",
-    sends: "Sends the title and detail of the task to the provider you pick. Laya keeps them on this Mac.",
+    sends: `Sends the title and detail of the task to the provider you pick. Laya keeps them on this ${computerName}.`,
   },
   // ADR-182. It reads the owner's chat text, so only Laya (on this Mac) is offered for it.
   delegation: {
     title: "Suggest the team for big requests",
-    sends: "Suggests the team when a request looks big. Runs on this Mac.",
+    sends: `Suggests the team when a request looks big. Runs on this ${computerName}.`,
   },
 };
 const PROVIDER_LABELS: Readonly<Record<DecisionProvider, string>> = { openrouter: "OpenRouter", openai: "OpenAI", laya: "Laya (local)" };
@@ -124,8 +125,8 @@ function DecisionRoleRow({
           </div>
           <p className="text-xs text-muted-foreground">
             {provider === "laya"
-              ? "Runs the Laya model on this Mac. No key and no network. Needs Laya installed at ~/laya (or set ORBIT_LAYA_MCP). It suggests; you decide."
-              : "Uses the OpenRouter or OpenAI key you saved under Voice. The key stays on this Mac's server."}
+              ? `Runs the Laya model on this ${computerName}. No key and no network. Needs Laya installed at ~/laya (or set ORBIT_LAYA_MCP). It suggests; you decide.`
+              : `Uses the OpenRouter or OpenAI key you saved under Voice. The key stays on this ${computerName}'s server.`}
           </p>
         </div>
       ) : null}

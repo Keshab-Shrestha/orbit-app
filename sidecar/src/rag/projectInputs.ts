@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Normalize provider paths and fingerprint local evidence.
 import { createHash } from "node:crypto";
-import { relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { homedir } from "node:os";
 import { realpath } from "node:fs/promises";
 import { isCheckCommand, checkRecords } from "@orbit/shared/runEvidence";
@@ -149,8 +149,8 @@ function latestChecks(
 const safeRoot = async (root: string) => {
   const cwd = await realpath(root);
   return (
-    cwd.startsWith("/") &&
-    !["/", "/Users", "/Volumes", homedir()].includes(cwd) &&
+    isAbsolute(cwd) && dirname(cwd) !== cwd &&
+    !["/Users", "/home", "/Volumes", homedir()].includes(cwd) &&
     !/^\/Volumes\/[^/]+$/.test(cwd) &&
     !(await workspaceHold(root, false))
   );

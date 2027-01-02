@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import { isAtomCommandInterrupted, squashAtomCommandFailure } from "@orbit/client-runtime/state/runtime";
 import type { EnvironmentId, OmniRouteActionInput } from "@orbit/contracts";
 import { useState } from "react";
@@ -66,7 +67,7 @@ export function OmniRouteGatewayCard({ environmentId }: { readonly environmentId
         }
         description={
           view.note ??
-          "OmniRoute runs on this Mac. It makes the model calls itself. Orbit starts it only when you click Start."
+          `OmniRoute runs on this ${computerName}. It makes the model calls itself. Orbit starts it only when you click Start.`
         }
         control={
           <div className="flex shrink-0 items-center gap-2">

@@ -51,9 +51,9 @@ const buttonVariants = cva(
       },
       size: {
         orbit:
-          "h-8 gap-1.5 rounded-[var(--orbit-radius-sm)] px-3 text-[length:var(--orbit-text-body)] transition-[background-color,border-color,color,box-shadow,scale] duration-150 sm:text-[length:var(--orbit-text-body)] [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-4",
+          "h-8 gap-1.5 rounded-full px-3.5 text-ui transition-[background-color,border-color,color,box-shadow,scale] duration-150 sm:text-ui [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-4",
         "orbit-icon":
-          "size-8 rounded-[var(--orbit-radius-sm)] p-0 transition-[background-color,border-color,color,box-shadow,scale] duration-150 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-4",
+          "size-8 rounded-full p-0 transition-[background-color,border-color,color,box-shadow,scale] duration-150 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-4",
         compact:
           "h-7 gap-1 rounded-md px-[calc(--spacing(2)-1px)] text-xs [&_svg:not([class*='size-'])]:size-3.5",
         "icon-micro":

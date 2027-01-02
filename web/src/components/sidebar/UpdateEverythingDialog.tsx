@@ -76,7 +76,7 @@ export function UpdateEverythingDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       {/* Refocusing the trigger after a pointer close shows its focus ring and opens its tooltip. */}
       <AlertDialogPopup
-        className="sm:max-w-xl"
+        className="sm:max-w-2xl"
         initialFocus={cancelRef}
         finalFocus={(closeType) => closeType === "keyboard"}
       >

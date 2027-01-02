@@ -73,26 +73,8 @@ html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-
   font-size: max(0.77rem, 11px);
 }
 [data-testid="orchestration-graph"] .orbit-stage {
-  background-image:
-    radial-gradient(
-      circle,
-      color-mix(in srgb, currentColor 8%, transparent) 0.65px,
-      transparent 0.85px
-    ),
-    radial-gradient(
-      ellipse 46% 90% at 44% 25%,
-      color-mix(in srgb, var(--orb-ice) 6%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 44% 90% at 56% 43%,
-      color-mix(in srgb, var(--orb-violet) 6%, transparent),
-      transparent
-    );
-  background-size:
-    20px 20px,
-    100% 100%,
-    100% 100%;
+  background-image: radial-gradient(circle, color-mix(in srgb, currentColor 9%, transparent) 0.65px, transparent 0.85px);
+  background-size: 20px 20px;
 }
 [data-testid="orchestration-graph"] .orbit-stage:has(.orbit-ready) {
   min-height: clamp(300px, 44dvh, 500px);
@@ -151,9 +133,22 @@ html.dark:not([data-bg-image="on"]):is([data-theme-id="orbit-void"], :not([data-
 @media (prefers-reduced-motion: no-preference) {
   [data-button-tone]:is([data-button-tone="outline"], [data-button-tone="default"]) {
     transition:
-      scale var(--motion-feedback) ease-out,
-      background-color 0.16s,
-      box-shadow 0.16s;
+      scale var(--motion-press, 100ms) var(--motion-ease-out, ease-out),
+      background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      border-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease),
+      box-shadow var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
+  }
+  /* Press feedback is immediate and small, like a Mac control. It never
+     moves neighbouring content and it releases as soon as the pointer does. */
+  [data-button-tone]:is([data-button-tone="outline"], [data-button-tone="default"]):active:not(:disabled) {
+    scale: 0.97;
+  }
+  :is(
+    [data-slot="agent-row"],
+    [data-slot="agent-row-compact"],
+    [data-slot="settings-row"]
+  ) {
+    transition: background-color var(--motion-hover, 140ms) var(--motion-ease-standard, ease);
   }
 }
 @media (max-width: 640px) {

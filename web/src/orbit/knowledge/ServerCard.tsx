@@ -3,7 +3,7 @@ import { PluginIcon } from "./PluginIcon";
 import { PluginVersion } from "./PluginVersion";
 import { PluginAccount, signedProbe } from "./PluginAccount";
 import { PluginAccess } from "./PluginAccess";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 import { openActivity } from "../overview/activity";
 import { useVoiceActions } from "../voice/voiceActions";
 import { Activity, ChevronDown, ShieldCheck, ShieldAlert, UsersRound, Wrench } from "lucide-react";
@@ -73,7 +73,7 @@ export function ServerCard({
       ? {
           revision: JSON.stringify(plugin),
           within: trustPanel,
-          preview: "Trust " + plugin.name + " to run its server on this Mac?",
+          preview: "Trust " + plugin.name + ` to run its server on this ${computerName}?`,
           confirm: "plugin trust",
           execute: () => {
             setAsking(false);
@@ -241,10 +241,10 @@ export function ServerCard({
             <button
               type="button"
               className="inline-flex min-h-7 items-center gap-1.5 rounded-md hover:text-foreground"
-              aria-label={"View activity for " + plugin.name}
+              aria-label={"View calls for " + plugin.name}
               onClick={showActivity}
             >
-              <Activity aria-hidden className="size-3.5" /> Activity
+              <Activity aria-hidden className="size-3.5" /> Calls
             </button>
           )}
         </div>
@@ -379,7 +379,7 @@ export function ServerCard({
         <Mono className="block break-all">{plugin.source}</Mono>
         <p ref={trustPanel} className="text-[length:var(--orbit-text-body)] leading-5">
           {macDesktop
-            ? "A trusted command can run code on this Mac. Check its publisher and arguments. Orbit requests separate approval for managed tool calls. Say trust plugin to review."
+            ? `A trusted command can run code on this ${computerName}. Check its publisher and arguments. Orbit requests separate approval for managed tool calls. Say trust plugin to review.`
             : "A trusted server runs its tools without asking you each time. Trust only a server you wrote or read."}
         </p>
       </Dialog>

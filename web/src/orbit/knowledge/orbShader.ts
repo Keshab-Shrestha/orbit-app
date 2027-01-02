@@ -4,6 +4,8 @@ export const originalOrbShader = `precision highp float;
        uniform float uDist;
        uniform mat4 uView;
        uniform float uInk;
+       uniform sampler2D uEarth;
+       uniform float uHasEarth;
        varying vec2 vUv;
 
        // Fold pigments in object space so dragging exposes the other side of the same flow.
@@ -31,7 +33,7 @@ export const originalOrbShader = `precision highp float;
          float r = length(plane) / 2.08;
          float hue = smoothstep(-0.65, 0.65, vUv.x - vUv.y * 0.38);
          vec3 glow = mix(vec3(0.025,0.69,0.99),vec3(0.44,0.32,1.0),hue);
-         float haze = 0.27 * smoothstep(0.0, 0.4, uInk) * exp(-abs(r - 0.92) * 6.0) * (1.0 - smoothstep(1.07, 1.31, r));
+         float haze = 0.0;
          gl_FragColor = vec4(glow * haze, haze);
 
          // Intersect the perspective ray with a smaller sphere inside the particle shell.
@@ -42,13 +44,34 @@ export const originalOrbShader = `precision highp float;
          float depth = sqrt(disc);
          vec3 normal = (vec3(0.0, 0.0, uDist) + ray * (-uDist * ray.z - depth)) / radius;
          vec3 local = normal * mat3(uView);
-         vec3 ink = marble(local, uTime * 0.18);
-         // On a light page the deep pigment turns to pale glass, so the notes stay readable.
-         ink = mix(mix(vec3(0.74,0.86,1.0), ink, 0.42), ink, uDark);
+         // Continents are fixed geography, not a moving coating.
+         vec3 ink = marble(local, 0.0);
+         // Earth: the marble folds become ocean, continents and cloud.
+         // Land must win clearly, or the whole ball reads as water.
+         float land = smoothstep(0.34, 0.52, ink.g + 0.45 * ink.r);
+         vec3 earth = mix(vec3(0.01,0.13,0.38), vec3(0.07,0.46,0.20), land);
+         earth = mix(earth, vec3(0.62,0.50,0.27), land * smoothstep(0.5, 0.85, ink.r));
+         float coast = smoothstep(0.30, 0.36, ink.g + 0.45 * ink.r) * (1.0 - land);
+         earth += vec3(0.10,0.35,0.30) * coast;
+         float cloud = smoothstep(0.80, 0.98, ink.b) * 0.38;
+         ink = mix(earth, vec3(0.95,0.97,1.0), cloud);
+         // Ice caps, like the blue-marble texture in the reference.
+         float ice = smoothstep(0.82, 0.96, abs(local.y));
+         ink = mix(ink, vec3(0.93,0.96,0.99), ice * 0.85);
+         // Real Earth texture, bundled locally. Equirectangular mapping
+         // from the sphere normal; procedural Earth is the fallback.
+         if (uHasEarth > 0.5) {
+           float lon = atan(local.x, local.z);
+           float lat = asin(clamp(local.y, -1.0, 1.0));
+           vec2 earthUv = vec2(0.5 + lon / 6.2831853, 0.5 - lat / 3.14159265);
+           ink = texture2D(uEarth, earthUv).rgb;
+         }
+         // On a light page Earth lightens a little, but land stays land.
+         ink = mix(mix(vec3(0.82,0.90,0.98), ink, 0.78), ink, uDark);
          float rim = 1.0 - clamp(depth / radius, 0.0, 1.0);
          vec3 reflection = reflect(ray, normal);
          float highlight = max(0.0, dot(reflection, normalize(vec3(-0.65,0.68,0.31))));
-         vec3 light = ink * (0.72 + 0.22 * normal.y) + glow * rim * rim * 0.82;
+         vec3 light = ink * (0.82 + 0.18 * normal.y) + glow * rim * rim * 0.25;
          light += vec3(0.77,0.94,1.0) * (0.18 * pow(highlight, 8.0) + 0.62 * pow(highlight, 100.0));
          float opacity = smoothstep(0.0, 0.10, disc) * uInk * mix(0.87, 1.0, uDark);
          gl_FragColor = mix(gl_FragColor, vec4(light, 1.0), opacity);

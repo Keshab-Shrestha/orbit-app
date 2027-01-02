@@ -200,7 +200,7 @@ export function PullRequestThreadDialog({
       }}
     >
       <DialogPopup
-        className="max-w-xl"
+        className="max-w-2xl"
         initialFocus={() => {
           referenceInputRef.current?.focus();
           referenceInputRef.current?.select();

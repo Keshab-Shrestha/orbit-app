@@ -1,3 +1,4 @@
+import { macHost } from "../../lib/macDefaults";
 import { beginOperation } from "../setup/operations";
 import { useVoiceActions } from "../voice/voiceActions";
 import { useConfirmedAction } from "../voice/useConfirmedShortcut";
@@ -155,7 +156,7 @@ export function SharedSkills({ skills, match, refresh, usage, unavailable }: {
           <Button size="orbit" variant="outline" onClick={refresh}>Refresh library</Button>
         </div>
         <details className="text-sm"><summary className="cursor-pointer">How shared skills are assigned</summary><p className="text-sm">Orbit uses each agent’s <code>soul.md</code> to assign all matching shared skills and skip duplicates. Tasks load manual skills first, then the strongest matches that fit. Shared files stay read-only.</p></details>
-        <HermesFolders key={JSON.stringify(shared.map((s) => s.id))} skills={shared} />
+        {macHost && <HermesFolders key={JSON.stringify(shared.map((s) => s.id))} skills={shared} />}
       </section>
       <div className="grid gap-(--section-gap) rounded-(--surface-radius) border border-(--surface-border) bg-card p-(--box-padding) md:grid-cols-[minmax(12rem,30%)_minmax(0,1fr)]">
         <div className={`min-w-0 space-y-2 md:block ${selected && picked ? "hidden" : ""}`}>

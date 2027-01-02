@@ -1,3 +1,4 @@
+import { isOwnerChat } from "../agents/OwnerChat.ts";
 import { macResources, agentLimit } from "../background/MacResources.ts";
 import { AgentScope } from "@orbit/shared/AgentScope";
 import * as KeyedLock from "@orbit/shared/KeyedLock";
@@ -531,6 +532,16 @@ export const layerWithOptions = (
       }) => `${input.providerSessionId}\u0000${input.threadId}`;
       const idleTimeoutMs = Math.max(1, options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS);
       const maxIdlePinMs = Math.max(0, options.maxIdlePinMs ?? DEFAULT_MAX_IDLE_PIN_MS);
+      // In the Mac app the owner's chats stay open until they are settled, archived or deleted,
+      // or the Mac is critically short of resources. Helpers and automations keep the idle timeout.
+      const keepsChatsOpen = macResources && options.idleTimeoutMs === undefined;
+      const isKeptOpen = (threadId: ThreadId) =>
+        keepsChatsOpen
+          ? projectionStore.getThread(threadId).pipe(
+              Effect.map(isOwnerChat),
+              Effect.orElseSucceed(() => false),
+            )
+          : Effect.succeed(false);
       interface PreparedMcpCredential {
         readonly mcpCredentialId: string | undefined;
         readonly issued: boolean;
@@ -1493,14 +1504,17 @@ export const layerWithOptions = (
 
         yield* cancelIdleFiber(entry.idleFiber);
         const generation = entry.idleGeneration + 1;
-        const waitForIdle = macResources && entry.runtime.canResumeAfterRestart !== false && entry.runtime.hasPendingBackgroundWork !== undefined
+        const pendingWork = entry.runtime.canResumeAfterRestart === false ? undefined : entry.runtime.hasPendingBackgroundWork;
+        const waitForIdle = macResources
           ? Effect.gen(function*(){
             const began=yield* Clock.currentTimeMillis;
             while(true){
               const elapsed=(yield* Clock.currentTimeMillis)-began;
-              if(elapsed>=idleTimeoutMs)return;
-              if(elapsed>=300000 && agentLimit(4)<=2 && entry.busyTurns.size===0 && !(yield* entry.runtime.hasPendingBackgroundWork!.pipe(Effect.catchCause(()=>Effect.succeed(true)))))return;
-              yield* Effect.sleep(Duration.millis(Math.min(60000,idleTimeoutMs-elapsed)));
+              const attached=(yield* Ref.get(sessions)).get(key)?.attachedThreadIds ?? [];
+              const keptOpen=Option.isSome(yield* Effect.findFirst(attached,isKeptOpen));
+              if(elapsed>=idleTimeoutMs && !keptOpen)return;
+              if(elapsed>=300000 && pendingWork && agentLimit(4)<=(keptOpen?0:2) && entry.busyTurns.size===0 && !(yield* pendingWork.pipe(Effect.catchCause(()=>Effect.succeed(true)))))return;
+              yield* Effect.sleep(Duration.millis(keptOpen?60000:Math.min(60000,idleTimeoutMs-elapsed)));
             }
           }) : Effect.sleep(Duration.millis(idleTimeoutMs));
         const idleFiber = yield* waitForIdle.pipe(
@@ -1940,6 +1954,7 @@ export const layerWithOptions = (
               if (child === "awaiting_delivery") return "deferred" as const;
               const archive = child === "ready";
               if (input.archiveOnly === true && !archive) return "skipped" as const;
+              if (!archive && (yield* isKeptOpen(input.threadId))) return "skipped" as const;
               const unloading = yield* Ref.modify(sessions, (current) => {
                 const latest = current.get(key);
                 if (

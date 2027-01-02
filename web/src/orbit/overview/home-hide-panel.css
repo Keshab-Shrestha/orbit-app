@@ -1,0 +1,2 @@
+/* Home/Briefing: no side-panel toggle beside title */
+[data-orbit-page="dashboard"] [aria-label*="panel" i],[data-orbit-page="dashboard"] [aria-label*="Panel"]{display:none!important}

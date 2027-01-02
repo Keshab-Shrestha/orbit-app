@@ -1,7 +1,7 @@
 import {isPhoneGateway} from "../phoneGateway";
 import { useSyncExternalStore } from "react";
 import type { OperationSummary } from "@orbit/shared/operation";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 
 export async function operationRequest<T>(input: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/rag/operations", {
@@ -14,7 +14,7 @@ export async function operationRequest<T>(input: unknown, signal?: AbortSignal):
   });
   if (!response.ok) {
     const info = await response.json().catch(() => null);
-    throw new Error(info?.error ?? "Operations unavailable. Check the Mac connection.");
+    throw new Error(info?.error ?? `Operations unavailable. Check the ${computerName} connection.`);
   }
   return response.json();
 }

@@ -26,7 +26,7 @@ import * as ServerConfig from "../config.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ProjectService from "./ProjectService.ts";
-import { isSameScratchRoot } from "./scratchPath.ts";
+import { isSameScratchRoot, scratchHome } from "./scratchPath.ts";
 
 export class ScratchUnavailableError extends Schema.TaggedError<ScratchUnavailableError>()(
   "ScratchUnavailableError",
@@ -119,7 +119,7 @@ export class ManagedProjectFolders extends Context.Service<
     }) => Effect.Effect<Option.Option<string>, ScratchFolderError>;
     readonly namedProjectsRoot: string;
     /** Removes failed/cancelled creations' folders only while no project owns them. */
-    readonly createNamedProject: (input: { readonly name: string }) => Effect.Effect<
+    readonly createNamedProject: (input: { readonly name: string; readonly parentDirectory?: string | undefined }) => Effect.Effect<
       {
         readonly projectId: ProjectId;
         readonly workspaceRoot: string;
@@ -251,16 +251,17 @@ const make = Effect.gen(function* () {
   });
 
   // Scratch inside a checkout would inherit its git status and checkpoints; require a data dir outside work trees.
+  const home = scratchHome(config.baseDir);
   const [probe, invalidate] = yield* Effect.cachedInvalidateWithTTL(
-    gitWorkflow.repositoryRoot(config.baseDir).pipe(
+    gitWorkflow.repositoryRoot(home).pipe(
       Effect.catchIf(isGitMissing, () => Effect.succeed(null)),
       Effect.flatMap(
         (repositoryRoot): Effect.Effect<Result.Result<string, ScratchUnavailableError>> => {
           if (repositoryRoot === null) {
-            return Effect.succeed(Result.succeed(path.resolve(config.baseDir, "scratch")));
+            return Effect.succeed(Result.succeed(path.resolve(home, "scratch")));
           }
           const unavailable = new ScratchUnavailableError({
-            baseDir: config.baseDir,
+            baseDir: home,
             repositoryRoot,
           });
           return Effect.logWarning(unavailable.message).pipe(Effect.as(Result.fail(unavailable)));
@@ -269,7 +270,7 @@ const make = Effect.gen(function* () {
       Effect.catchCause((cause) =>
         Cause.hasInterrupts(cause)
           ? Effect.interrupt
-          : Effect.succeed(Result.fail(new ScratchUnavailableError({ baseDir: config.baseDir }))),
+          : Effect.succeed(Result.fail(new ScratchUnavailableError({ baseDir: home }))),
       ),
     ),
     Duration.infinity,
@@ -425,14 +426,19 @@ const make = Effect.gen(function* () {
 
   const claimNamedFolder = Effect.fn("ManagedProjectFolders.claimNamedFolder")(function* (
     name: string,
+    parent?: string,
   ) {
-    yield* fileSystem
-      .makeDirectory(namedProjectsRoot, { recursive: true })
-      .pipe(
-        Effect.mapError(
-          (cause) => new NamedProjectFolderError({ folder: namedProjectsRoot, cause }),
-        ),
-      );
+    const root = parent ?? namedProjectsRoot;
+    // A folder that the owner chose must exist. Only the folder of Orbit is made here.
+    if (parent === undefined) {
+      yield* fileSystem
+        .makeDirectory(root, { recursive: true })
+        .pipe(Effect.mapError((cause) => new NamedProjectFolderError({ folder: root, cause })));
+    } else {
+      const found = path.isAbsolute(root) ? yield* fileSystem.stat(root).pipe(Effect.option) : Option.none();
+      if (Option.isNone(found) || found.value.type !== "Directory")
+        return yield* new NamedProjectFolderError({ folder: root, cause: "The chosen folder does not exist." });
+    }
     const folderName = newProjectFolderName(name);
     const claimed = yield* claimFreeFolder(
       (attempt) =>
@@ -441,7 +447,7 @@ const make = Effect.gen(function* () {
             ? Option.none()
             : Option.some(
                 path.join(
-                  namedProjectsRoot,
+                  root,
                   attempt === 1 ? folderName : `${folderName}-${attempt}`,
                 ),
               ),
@@ -450,7 +456,7 @@ const make = Effect.gen(function* () {
     );
     if (Option.isSome(claimed)) return claimed.value;
     return yield* new NamedProjectFolderError({
-      folder: path.join(namedProjectsRoot, folderName),
+      folder: path.join(root, folderName),
       cause: `Every folder name for "${folderName}" is taken.`,
     });
   });
@@ -502,7 +508,7 @@ const make = Effect.gen(function* () {
   const createNamedProject: ManagedProjectFolders["Service"]["createNamedProject"] = Effect.fn(
     "ManagedProjectFolders.createNamedProject",
   )(function* (input) {
-    const workspaceRoot = yield* claimNamedFolder(input.name);
+    const workspaceRoot = yield* claimNamedFolder(input.name, input.parentDirectory);
     const removeFolder = fileSystem.remove(workspaceRoot, { recursive: true }).pipe(Effect.ignore);
     const prepared = yield* Effect.all([
       scaffoldRepository(workspaceRoot, input.name).pipe(

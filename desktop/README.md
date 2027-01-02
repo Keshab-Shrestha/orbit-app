@@ -1,8 +1,6 @@
 # Orbit.app (desktop)
 
-The Tauri v2 desktop project builds Orbit for macOS, Windows x64 and Debian-based Linux x64. See the repository build guide for prerequisites. From the repository root, `pnpm build:desktop` creates an NSIS installer on Windows or a Debian package on Linux. Both start a local engine and use the Orbit desktop appearance. Their entry point is `src-tauri/src/portable.rs`.
-
-The rest of this guide describes the macOS app and its native helpers.
+This Tauri v2 project builds the Orbit Mac app. This guide describes the app and its native helpers. The entry point for other platforms is `src-tauri/src/portable.rs`.
 
 ## What Orbit.app does
 

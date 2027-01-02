@@ -227,7 +227,7 @@ export function LibraryPage({ tab = "skills", skillView, item, onTab = () => {} 
     </>
   );
   return (
-    <OrbitPage title={meta.label} description="Everything your agents can use." pageId={meta.id} toolbar={toolbar}>
+    <OrbitPage title={meta.label} description="Everything your agents can use." pageId={meta.id} toolbar={toolbar} list>
       {data && (
         <RailPane fallback={null}>
           <RailGroup label="On this shelf">
@@ -277,7 +277,7 @@ export function LibraryPage({ tab = "skills", skillView, item, onTab = () => {} 
             <Shelf id="shelf-plugins" title="Plugins" count={plugins.length} links={<>
               <button type="button" onClick={discover}>Discover</button>
               <button type="button" onClick={installed}>Installed</button>
-              <button type="button" onClick={() => openActivity("plugin-activity")}>Activity</button>
+              <button type="button" onClick={() => openActivity("plugin-activity")}>Plugin calls</button>
             </>}>
               {plugins.length ? (
                 <ul className="shelf-grid">

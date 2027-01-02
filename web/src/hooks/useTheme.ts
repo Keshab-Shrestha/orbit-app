@@ -40,10 +40,10 @@ type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
 
 const STORAGE_KEY = "orbit:theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
-// A fresh profile starts on Void (dark, flat).
+// A fresh profile starts on Paper.
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
-  theme: "orbit-void",
-  resolvedTheme: "dark",
+  theme: "paper",
+  resolvedTheme: "light",
   systemDark: false,
   followSystem: false,
   appearanceMode: "dark",
@@ -476,6 +476,9 @@ function subscribe(listener: () => void): () => void {
       mq?.removeEventListener("change", handleSystemAppearanceChange);
       window.removeEventListener("storage", handleStorageChange);
     };
+    // The preference file can change the theme before the first listener. Paint what is stored now.
+    snapshotStale = true;
+    applyTheme(getStored(), { suppressTransitions: true });
   }
 
   return () => {

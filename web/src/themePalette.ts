@@ -10,11 +10,15 @@ import {
   BUILT_IN_THEMES,
   EMBER_THEME,
   GROVE_THEME,
+  HARBOR_THEME,
   IRIS_THEME,
   OCEAN_THEME,
+  PLUM_THEME,
   ORBIT_CHAT_THEME,
   ORBIT_LIGHT_THEME_COLORS,
   ORBIT_DARK_THEME_COLORS,
+  ORBIT_PAPER_THEME,
+  ORBIT_UMBER_THEME,
   RESERVED_THEME_IDS,
   THEME_COLOR_ROLES,
   type ThemeAppearance,
@@ -32,7 +36,7 @@ import {
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 
-export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, ORBIT_CHAT_THEME, THEME_COLOR_ROLES };
+export { EMBER_THEME, GROVE_THEME, HARBOR_THEME, IRIS_THEME, OCEAN_THEME, PLUM_THEME, ORBIT_CHAT_THEME, ORBIT_PAPER_THEME, ORBIT_UMBER_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
 
 const ORBIT_CHAT_THEME_ID = "orbit-chat" as const;

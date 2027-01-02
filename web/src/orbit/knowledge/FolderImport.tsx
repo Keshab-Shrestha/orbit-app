@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import { sourceChunks, type SourceChunk } from "./importChunks";
 import {trackImport} from "../setup/operations";
 import {useVoiceActions} from "../voice/voiceActions";
@@ -25,7 +26,7 @@ export function FolderImport() {
   ]);
   async function read(files: FileList | null) {
     if (!files?.length || busy || batch.current) return;
-    const job=trackImport("Import folder",files.length,"Local · this Mac");
+    const job=trackImport("Import folder",files.length,`Local · this ${computerName}`);
     batch.current=job;
     setBusy(true);
     setStatus("Reading files…");

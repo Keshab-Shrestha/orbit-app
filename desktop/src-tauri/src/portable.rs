@@ -92,7 +92,7 @@ fn open(app: &AppHandle, engine: &Handle, probe: Option<Arc<AtomicBool>>) -> any
             .initialization_script(
                 r#"
                 const ready = setInterval(async () => {
-                    if (!document.querySelector('html[data-orbit-mac] .orbit-sky canvas')) return;
+                    if (!document.querySelector('html[data-orbit-mac] :is(main, [role="main"])')) return;
                     if (!getComputedStyle(document.documentElement).getPropertyValue('--orbit-chat-gold').trim()) return;
                     clearInterval(ready);
                     const response = await fetch('/orbit/api/agents');

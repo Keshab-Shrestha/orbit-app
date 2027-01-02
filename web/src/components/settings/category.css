@@ -1,5 +1,6 @@
 [data-settings-page-scroll] > .orbit-settings-content {
-  max-width: 760px;
+  max-width: 780px;
+  margin-inline: 0;
   --orbit-text-body: var(--interface-size, 13px);
   --orbit-text-caption: max(11px, calc(var(--orbit-text-body) - 1px));
 }
@@ -9,7 +10,7 @@
 }
 .orbit-category [data-slot="settings-row"] {
   min-height: 38px;
-  padding-block: 8px;
+  padding-block: calc(8px * var(--density-scale));
 }
 .orbit-category :is(h2,h3) {
   font-size: var(--orbit-text-body);
@@ -20,7 +21,13 @@
   line-height: 1.4;
 }
 .orbit-category :is(section,[id]) {scroll-margin-block: 16px}
-.orbit-category [data-setting-panel]:focus-visible {outline: 2px solid var(--ring);outline-offset: 3px}
+/* Focus moves to a section only to set the reading position. The section itself is not a control. */
+.orbit-category :is([data-setting-panel],#diagnostics-resources):focus-visible {outline: none}
+@container settings-row (max-width: 31.99rem) {
+  [data-slot="settings-row"] > :first-child:has(> [data-settings-control] [role=switch]):not(:has(> [data-settings-control] :is(select,button:not([role=switch])))) {flex-direction: row;align-items: center;gap: calc(16px * var(--density-scale))}
+  [data-settings-control]:has([role=switch]):not(:has(select,button:not([role=switch]))),
+  [data-settings-control]:has([role=switch]):not(:has(select,button:not([role=switch]))) :is(span,div):has([role=switch]) {width: auto}
+}
 @media (prefers-reduced-motion:no-preference) {
   #category-advanced-content:not([hidden]) {animation: orbit-expand-settings 180ms ease-out}
   @keyframes orbit-expand-settings {from {opacity:0;transform:translateY(-3px)}}
@@ -28,5 +35,5 @@
 @media(max-width: 767px) {
   .orbit-category :is(button:not([role=switch],[role=checkbox]),select),
   .orbit-category [data-slot="settings-row"], [data-activity-scroll] button {min-height:44px}
-  [data-settings-page-scroll] > .orbit-settings-content {padding-inline:12px}
+  [data-settings-page-scroll] > .orbit-settings-content {padding-inline:calc(12px * var(--density-scale))}
 }

@@ -23,6 +23,7 @@ import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
+import { Route as ChatGitRouteImport } from './routes/_chat.git'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
 import { Route as ChatSettingsVoiceRouteImport } from './routes/_chat.settings.voice'
@@ -63,6 +64,7 @@ import { Route as ChatOrbitLibraryRouteImport } from './routes/_chat.orbit.libra
 import { Route as ChatOrbitFleetRouteImport } from './routes/_chat.orbit.fleet'
 import { Route as ChatOrbitDashboardRouteImport } from './routes/_chat.orbit.dashboard'
 import { Route as ChatOrbitBrainRouteImport } from './routes/_chat.orbit.brain'
+import { Route as ChatOrbitBotRouteImport } from './routes/_chat.orbit.bot'
 import { Route as ChatOrbitBoardRouteImport } from './routes/_chat.orbit.board'
 import { Route as ChatOrbitBackupRouteImport } from './routes/_chat.orbit.backup'
 import { Route as ChatOrbitAutomationsRouteImport } from './routes/_chat.orbit.automations'
@@ -138,6 +140,11 @@ const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
 const ChatNewRoute = ChatNewRouteImport.update({
   id: '/new',
   path: '/new',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatGitRoute = ChatGitRouteImport.update({
+  id: '/git',
+  path: '/git',
   getParentRoute: () => ChatRoute,
 } as any)
 const ThreadsEnvironmentIdThreadIdRoute =
@@ -345,6 +352,11 @@ const ChatOrbitBrainRoute = ChatOrbitBrainRouteImport.update({
   path: '/orbit/brain',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatOrbitBotRoute = ChatOrbitBotRouteImport.update({
+  id: '/orbit/bot',
+  path: '/orbit/bot',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatOrbitBoardRoute = ChatOrbitBoardRouteImport.update({
   id: '/orbit/board',
   path: '/orbit/board',
@@ -391,6 +403,7 @@ export interface FileRoutesByFullPath {
   '/mini': typeof MiniRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/git': typeof ChatGitRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/settings': typeof ChatSettingsRouteWithChildren
@@ -403,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/orbit/automations': typeof ChatOrbitAutomationsRoute
   '/orbit/backup': typeof ChatOrbitBackupRoute
   '/orbit/board': typeof ChatOrbitBoardRoute
+  '/orbit/bot': typeof ChatOrbitBotRoute
   '/orbit/brain': typeof ChatOrbitBrainRoute
   '/orbit/dashboard': typeof ChatOrbitDashboardRoute
   '/orbit/fleet': typeof ChatOrbitFleetRoute
@@ -452,6 +466,7 @@ export interface FileRoutesByTo {
   '/mini': typeof MiniRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/git': typeof ChatGitRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/settings': typeof ChatSettingsRouteWithChildren
@@ -465,6 +480,7 @@ export interface FileRoutesByTo {
   '/orbit/automations': typeof ChatOrbitAutomationsRoute
   '/orbit/backup': typeof ChatOrbitBackupRoute
   '/orbit/board': typeof ChatOrbitBoardRoute
+  '/orbit/bot': typeof ChatOrbitBotRoute
   '/orbit/brain': typeof ChatOrbitBrainRoute
   '/orbit/dashboard': typeof ChatOrbitDashboardRoute
   '/orbit/fleet': typeof ChatOrbitFleetRoute
@@ -516,6 +532,7 @@ export interface FileRoutesById {
   '/mini': typeof MiniRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/_chat/git': typeof ChatGitRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
@@ -529,6 +546,7 @@ export interface FileRoutesById {
   '/_chat/orbit/automations': typeof ChatOrbitAutomationsRoute
   '/_chat/orbit/backup': typeof ChatOrbitBackupRoute
   '/_chat/orbit/board': typeof ChatOrbitBoardRoute
+  '/_chat/orbit/bot': typeof ChatOrbitBotRoute
   '/_chat/orbit/brain': typeof ChatOrbitBrainRoute
   '/_chat/orbit/dashboard': typeof ChatOrbitDashboardRoute
   '/_chat/orbit/fleet': typeof ChatOrbitFleetRoute
@@ -581,6 +599,7 @@ export interface FileRouteTypes {
     | '/mini'
     | '/pair'
     | '/welcome'
+    | '/git'
     | '/new'
     | '/pull-requests'
     | '/settings'
@@ -593,6 +612,7 @@ export interface FileRouteTypes {
     | '/orbit/automations'
     | '/orbit/backup'
     | '/orbit/board'
+    | '/orbit/bot'
     | '/orbit/brain'
     | '/orbit/dashboard'
     | '/orbit/fleet'
@@ -642,6 +662,7 @@ export interface FileRouteTypes {
     | '/mini'
     | '/pair'
     | '/welcome'
+    | '/git'
     | '/new'
     | '/pull-requests'
     | '/settings'
@@ -655,6 +676,7 @@ export interface FileRouteTypes {
     | '/orbit/automations'
     | '/orbit/backup'
     | '/orbit/board'
+    | '/orbit/bot'
     | '/orbit/brain'
     | '/orbit/dashboard'
     | '/orbit/fleet'
@@ -705,6 +727,7 @@ export interface FileRouteTypes {
     | '/mini'
     | '/pair'
     | '/welcome'
+    | '/_chat/git'
     | '/_chat/new'
     | '/_chat/pull-requests'
     | '/_chat/settings'
@@ -718,6 +741,7 @@ export interface FileRouteTypes {
     | '/_chat/orbit/automations'
     | '/_chat/orbit/backup'
     | '/_chat/orbit/board'
+    | '/_chat/orbit/bot'
     | '/_chat/orbit/brain'
     | '/_chat/orbit/dashboard'
     | '/_chat/orbit/fleet'
@@ -871,6 +895,13 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/new'
       preLoaderRoute: typeof ChatNewRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/git': {
+      id: '/_chat/git'
+      path: '/git'
+      fullPath: '/git'
+      preLoaderRoute: typeof ChatGitRouteImport
       parentRoute: typeof ChatRoute
     }
     '/threads/$environmentId/$threadId': {
@@ -1153,6 +1184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatOrbitBrainRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/orbit/bot': {
+      id: '/_chat/orbit/bot'
+      path: '/orbit/bot'
+      fullPath: '/orbit/bot'
+      preLoaderRoute: typeof ChatOrbitBotRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/orbit/board': {
       id: '/_chat/orbit/board'
       path: '/orbit/board'
@@ -1270,6 +1308,7 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 )
 
 interface ChatRouteChildren {
+  ChatGitRoute: typeof ChatGitRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
@@ -1282,6 +1321,7 @@ interface ChatRouteChildren {
   ChatOrbitAutomationsRoute: typeof ChatOrbitAutomationsRoute
   ChatOrbitBackupRoute: typeof ChatOrbitBackupRoute
   ChatOrbitBoardRoute: typeof ChatOrbitBoardRoute
+  ChatOrbitBotRoute: typeof ChatOrbitBotRoute
   ChatOrbitBrainRoute: typeof ChatOrbitBrainRoute
   ChatOrbitDashboardRoute: typeof ChatOrbitDashboardRoute
   ChatOrbitFleetRoute: typeof ChatOrbitFleetRoute
@@ -1297,6 +1337,7 @@ interface ChatRouteChildren {
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
+  ChatGitRoute: ChatGitRoute,
   ChatNewRoute: ChatNewRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,
@@ -1309,6 +1350,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatOrbitAutomationsRoute: ChatOrbitAutomationsRoute,
   ChatOrbitBackupRoute: ChatOrbitBackupRoute,
   ChatOrbitBoardRoute: ChatOrbitBoardRoute,
+  ChatOrbitBotRoute: ChatOrbitBotRoute,
   ChatOrbitBrainRoute: ChatOrbitBrainRoute,
   ChatOrbitDashboardRoute: ChatOrbitDashboardRoute,
   ChatOrbitFleetRoute: ChatOrbitFleetRoute,

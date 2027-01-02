@@ -215,7 +215,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
         if (!open) close();
       }}
     >
-      <DialogPopup className="sm:max-w-xl">
+      <DialogPopup className="sm:max-w-2xl">
         <form
           className="flex min-h-0 flex-col"
           onSubmit={(event) => {

@@ -1,7 +1,8 @@
 // The I/O side of the preference sync: the real local storage, the Orbit API, the page events. Started once, at boot, by `main.tsx`.
 // Every write to an allowlisted local-storage key goes through one hook on `Storage.prototype`, so no writer in the code needs to know about the sync.
 import type { OrbitApi } from "../api/orbitApi";
-import { createPrefsSync, type PrefsSync } from "./prefsSync";
+import { moveToDefaultTheme } from "./defaultTheme";
+import { createPrefsSync, type PrefsStorage, type PrefsSync } from "./prefsSync";
 
 let started: PrefsSync | null = null;
 
@@ -43,15 +44,17 @@ export function startPrefsSync(api: Pick<OrbitApi, "preferences" | "subscribe">)
   if (started !== null || typeof window === "undefined") return Promise.resolve();
   try {
     const storage = window.localStorage;
+    const values: PrefsStorage = {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => storage.setItem(key, value),
+      removeItem: (key) => storage.removeItem(key),
+      keys: () => Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? ""),
+    };
     const sync = createPrefsSync({
       api: api.preferences,
-      storage: {
-        getItem: (key) => storage.getItem(key),
-        setItem: (key, value) => storage.setItem(key, value),
-        removeItem: (key) => storage.removeItem(key),
-        keys: () => Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? ""),
-      },
+      storage: values,
       notify: announce,
+      onFirstRead: () => moveToDefaultTheme(values, announce),
     });
     started = sync;
     hookStorageWrites(sync);

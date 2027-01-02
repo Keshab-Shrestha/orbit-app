@@ -1,3 +1,18 @@
+/** Saved whole-note vectors by note id. Empty when there is no index yet. */
+export async function savedVectors(signal: AbortSignal) {
+  const saved = new Map<string, { updatedAt: number; vector: Float32Array }>();
+  const response = await fetch("/api/rag/note-vectors", { method: "POST", signal, redirect: "error" });
+  if (!response.ok) return saved;
+  const buffer = await response.arrayBuffer();
+  const length = new DataView(buffer).getUint32(0, true);
+  const rows = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))) as [string, number][];
+  const floats = new Float32Array(buffer, 4 + length);
+  const size = floats.length / (rows.length || 1);
+  for (const [i, [id, updatedAt]] of rows.entries())
+    saved.set(id, { updatedAt, vector: floats.subarray(i * size, (i + 1) * size) });
+  return saved;
+}
+
 export async function localVectors(inputs: readonly string[], signal: AbortSignal, background = false) {
   const vectors: Float32Array[] = [];
   for (let offset = 0; offset < inputs.length; offset += 12) {

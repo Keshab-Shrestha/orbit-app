@@ -1,5 +1,5 @@
 import { ProjectContext } from "./ProjectContext";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, macHost } from "../../lib/macDefaults";
 import { usePhoneLayout } from "../../orbit/usePhoneLayout";
 import { useDraftCommands } from "../../orbit/voice/useDraftCommands";
 import { VoiceInputSetup } from "./VoiceInputSetup";
@@ -364,6 +364,8 @@ export interface ChatComposerHandle {
 export interface ChatComposerProps {
   /** Replaces the usual hint in an empty message box. */
   placeholder?: string | undefined;
+  /** Plan or Build, in a chat with a bot. */
+  modeSwitch?: React.ReactNode;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -3382,7 +3384,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     ) : null;
   const canInsertContext = !projectSelectionRequired && !pendingUserInputs.length && !activePendingIsResponding;
   const [pluginTarget, setPluginTarget] = useState<string | null>(null);
-  const pluginScope = macDesktop && primaryEnvironmentId === environmentId && activeProjectId && activeThreadId &&
+  const pluginScope = macHost && primaryEnvironmentId === environmentId && activeProjectId && activeThreadId &&
     !backgroundThread && !isLiteralPendingAnswer && canOperateThread
     ? JSON.stringify([activeProjectId, activeThreadId]) : null;
   const composerAttachButton = showComposerAttachAction || pluginScope ? (
@@ -3403,6 +3405,48 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   ) : routeKind === "draft" ? (
     <ComposerAddFolderButton onAddFolder={addProject} />
   ) : null;
+  const composerTools = (
+    <>
+      {dictationTakesFooter ? null : props.modeSwitch}
+      {pluginScope && activeThreadId && activeProjectId && (
+        <ChatPlugins draft={pluginTarget === pluginScope && !isLiteralPendingAnswer ? prompt : ""} key={pluginScope} open={pluginTarget === pluginScope}
+          onClose={() => setPluginTarget(null)}
+          thread={activeThreadId} project={activeProjectId}
+          insert={text => insertComposerTextAtEndStable(text, { ensureLeadingBoundary: true })} />
+      )}
+      {macDesktop &&
+        activeThreadId &&
+        !backgroundThread &&
+        !isLiteralPendingAnswer &&
+        canOperateThread &&
+        !dictationTakesFooter &&
+        !speechInput.freezesEditor && (
+          <RegionNote
+            key={attachmentTargetKey}
+            insert={(text) =>
+              insertComposerTextAtEndStable(text, { ensureLeadingBoundary: true })
+            }
+            attach={addComposerAttachments}
+          />
+        )}
+      {macDesktop && activeProjectId && primaryEnvironmentId===environmentId && !dictationTakesFooter && !isComposerCollapsedMobile ? (
+        <ProjectContext handoffText={isLiteralPendingAnswer ? "" : prompt} root={gitCwd} links={linkedEnvironments} key={JSON.stringify([environmentId,activeProjectId,activeThreadId])} project={activeProjectId} thread={activeThreadId ?? undefined} environment={environmentId} insert={insertComposerTextAtEndStable}/>
+      ) : null}
+    </>
+  );
+  const footerControls = (
+    <div
+      ref={attachExpandedComposerControls}
+      data-chat-composer-controls="footer"
+      data-chat-composer-footer-controls="true"
+      className={cn(
+        "relative flex min-w-0 flex-1 items-center justify-end gap-0.5",
+        dictationTakesFooter && "hidden",
+      )}
+    >
+      {!phoneModelRow && composerControls}
+    </div>
+  );
   return (
     <form
       ref={composerFormRef}
@@ -3795,33 +3839,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 {composerAttachButton && !dictationTakesFooter ? (
                   <div className="me-2">{composerAttachButton}</div>
                 ) : null}
-                {pluginScope && activeThreadId && activeProjectId && (
-                  <ChatPlugins draft={pluginTarget === pluginScope && !isLiteralPendingAnswer ? prompt : ""} key={pluginScope} open={pluginTarget === pluginScope}
-                    onClose={() => setPluginTarget(null)}
-                    thread={activeThreadId} project={activeProjectId}
-                    insert={text => insertComposerTextAtEndStable(text, { ensureLeadingBoundary: true })} />
-                )}
-                {macDesktop &&
-                  activeThreadId &&
-                  !backgroundThread &&
-                  !isLiteralPendingAnswer &&
-                  canOperateThread &&
-                  !dictationTakesFooter &&
-                  !speechInput.freezesEditor && (
-                    <RegionNote
-                      key={attachmentTargetKey}
-                      insert={(text) =>
-                        insertComposerTextAtEndStable(text, { ensureLeadingBoundary: true })
-                      }
-                      attach={addComposerAttachments}
-                    />
-                  )}
-                {props.tokenGauge && !dictationTakesFooter && !showInlineRestingControls ? (
-                  <ComposerTokenGauge {...props.tokenGauge} />
-                ) : null}
-                {macDesktop && activeProjectId && primaryEnvironmentId===environmentId && !dictationTakesFooter && !showInlineRestingControls ? (
-                  <ProjectContext handoffText={isLiteralPendingAnswer ? "" : prompt} root={gitCwd} links={linkedEnvironments} key={JSON.stringify([environmentId,activeProjectId,activeThreadId])} project={activeProjectId} thread={activeThreadId ?? undefined} environment={environmentId} insert={insertComposerTextAtEndStable}/>
-                ) : null}
+                {composerTools}
                 <div
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"
@@ -3830,17 +3848,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   }
                   className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2"
                 >
-                  <div
-                    ref={attachExpandedComposerControls}
-                    data-chat-composer-controls="footer"
-                    data-chat-composer-footer-controls="true"
-                    className={cn(
-                      "relative flex min-w-0 flex-1 items-center justify-end gap-0.5",
-                      dictationTakesFooter && "hidden",
-                    )}
-                  >
-                    {!phoneModelRow && composerControls}
-                  </div>
+                  {footerControls}
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}
@@ -3928,7 +3936,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               </div>
             )}
             {showInlineRestingControls ? (
-              <div className={phoneModelRow ? "h-12" : "h-8"}>
+              <div className={phoneModelRow ? "h-14" : "h-8"}>
                 <div
                   ref={setInlineRestingControlsHost}
                   className="absolute bottom-2 inset-x-4 min-w-0"

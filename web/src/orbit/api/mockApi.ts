@@ -35,6 +35,8 @@ import type { Agent, NewAgent, NewTask, ReplyDraft, Task } from "./types";
 export interface MockOrbitApiOptions {
   /** Clock. Tests pass a fixed one. */
   readonly now?: () => Date;
+  /** Seeds fictional memory and graph records for an explicit mock/demo session. */
+  readonly seedMemoryFixtures?: boolean;
   /** How long a reply draft stays in "drafting". Default 400 ms. */
   readonly draftDelayMs?: number;
   /** How long the mock local server takes to check or answer. Default 400 ms. */
@@ -61,6 +63,7 @@ export function createMockOrbitApi(options: MockOrbitApiOptions = {}): OrbitApi 
 /** Like `createMockOrbitApi`, with the seeds for the contract test of reply drafts. */
 export function createMockOrbitApiWithSeeds(options: MockOrbitApiOptions = {}): { readonly api: OrbitApi } & MockSeeds {
   const now = options.now ?? (() => new Date());
+  const seedMemoryFixtures = options.seedMemoryFixtures ?? true;
   const iso = () => now().toISOString();
   const bus = createMockBus();
 
@@ -68,7 +71,7 @@ export function createMockOrbitApiWithSeeds(options: MockOrbitApiOptions = {}): 
   const tasks = createMockCollection("tasks", taskFixtures, bus);
   const workflows = createMockCollection("workflows", workflowFixtures, bus);
   const routines = createMockCollection("routines", routineFixtures, bus);
-  const memory = createMockCollection("memory", memoryFixtures, bus);
+  const memory = createMockCollection("memory", seedMemoryFixtures ? memoryFixtures : [], bus);
   const projects = createMockCollection("projects", seedProjects(), bus);
   const skills = createMockCollection("skills", skillFixtures, bus);
   const hub = createMockCollection("hub", hubSkillFixtures, bus);
@@ -149,7 +152,13 @@ export function createMockOrbitApiWithSeeds(options: MockOrbitApiOptions = {}): 
       if (!from.includes(reply.state)) throw new Error(`Orbit mock: the draft "${id}" is ${reply.state}, so it cannot become ${state}.`);
       return { ...reply, state };
     });
-  const memoryApi = createMemoryMock(memory, suggestionFixtures, memoryStatusFixture, bus, iso);
+  const memoryApi = createMemoryMock(
+    memory,
+    seedMemoryFixtures ? suggestionFixtures : [],
+    seedMemoryFixtures ? memoryStatusFixture : { lastIndexedAt: null, indexing: false, keptChats: 0 },
+    bus,
+    iso,
+  );
 
   const api: OrbitApi = {
     helpers: createHelpersMock({ agents, tasks, bus, iso }),
@@ -208,7 +217,7 @@ export function createMockOrbitApiWithSeeds(options: MockOrbitApiOptions = {}): 
         routines.replace(id, (routine) => ({ ...routine, paused })),
     },
     memory: memoryApi,
-    brain: createBrainMock(brainFixture, bus, iso),
+    brain: createBrainMock(seedMemoryFixtures ? brainFixture : { nodes: [], edges: [], sources: [] }, bus, iso),
     projects: crudFor(projects, (input, id) => ({
       id,
       name: input.name,

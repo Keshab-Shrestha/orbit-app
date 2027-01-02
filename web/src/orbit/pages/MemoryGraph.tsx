@@ -11,7 +11,7 @@ import { Journal } from "../knowledge/Journal";
 import { ChatRecallControl } from "../knowledge/ChatRecall";
 import { useLocalLinks } from "../knowledge/useLocalLinks";
 import { FolderImport } from "../knowledge/FolderImport";
-import { macDesktop } from "../../lib/macDefaults";
+import { macDesktop, computerName } from "../../lib/macDefaults";
 import { ResearchControl } from "../knowledge/ChatResearch";
 import { Orbit, Network, Square, BookOpen, FolderOpen, SlidersHorizontal, Cpu, FileUp, Plus, Search, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -285,7 +285,7 @@ export function MemoryGraphTab({
     }
     setImages(null);
     if (!files || files.length === 0 || currentImport.current) return;
-    const job = macDesktop ? trackImport("Import files", files.length, vision ? "Vision · "+vision : cloudEmbeddings ? "Cloud embeddings" : "Local · this Mac") : null;
+    const job = macDesktop ? trackImport("Import files", files.length, vision ? "Vision · "+vision : cloudEmbeddings ? "Cloud embeddings" : `Local · this ${computerName}`) : null;
     currentImport.current = job;
     setImportBusy(true);
     let imported = 0, failed = 0, unindexed = 0;
@@ -393,7 +393,7 @@ export function MemoryGraphTab({
       {phrases:["stop answering","cancel sharing"],run:stopAnswer},
       {phrases:["show your sources"],run:()=>{showPanel("search");return "Memory sources open."}},
       {phrases:["use local ai for memory"],run:()=>{setChoice("");showPanel("search");return localModels.some(m=>m.name===preference)?preference:"Test a model in Setup and Health."}},
-      {phrases:["ask memory"],run:()=>{showPanel("search");if(!aiProvider||!ragResult?.items.length)return "Select a model and find matching notes first.";void handleAskAi();return cloud?"Send the question and matching excerpts to "+aiProvider.slice(6)+" once? API charges may apply. Say confirm share once.":"Asking on this Mac."}},
+      {phrases:["ask memory"],run:()=>{showPanel("search");if(!aiProvider||!ragResult?.items.length)return "Select a model and find matching notes first.";void handleAskAi();return cloud?"Send the question and matching excerpts to "+aiProvider.slice(6)+" once? API charges may apply. Say confirm share once.":`Asking on this ${computerName}.`}},
       ...(["all",...memoryLayers] as const).map(value=>({phrases:["show "+value+" memory layer"],run:()=>{showPanel("filters");setLayer(value);return "Memory layer "+value;}})),
       {phrases:["read memory conflicts","show memory conflicts"],run:()=>reviewName(conflictPage)},
       ...(panel==="filters" && conflict ? [
@@ -630,17 +630,8 @@ export function MemoryGraphTab({
     model: scope.model, colors: scope.colors, colorNames: scope.colorNames, islands: scope.islands,
     hiddenKinds: NO_KINDS, selectedId, onSelect: select, focus, ragHits: ragResult?.items ?? NO_HITS,
   };
-  return (
-    <OrbitPage
-      title={MEMORY_PAGE_TITLE}
-      description={MEMORY_PAGE_DESCRIPTION}
-      fullBleed={macDesktop}
-      toolbar={toolbar}
-      pageId="memory"
-      width="wide"
-    >
-      {!macDesktop && memoryList}
-      {macDesktop && <div className="memory-bar" data-compact={selected || panel ? "" : undefined} role="group" aria-label="Memory tools" onKeyDown={e=>{if(e.key==="Escape") showPanel(null)}}>
+  const memoryBar = (
+    <div className="memory-bar" role="group" aria-label="Memory tools" onKeyDown={e=>{if(e.key==="Escape") showPanel(null)}}>
         <Button size="orbit" variant="outline" className="memory-find" aria-label="Search memory" title="Search memory"
           aria-expanded={panel==="search"} onClick={()=>showPanel(panel==="search"?null:"search")}>
           <Search aria-hidden/><span>Search</span>
@@ -653,9 +644,19 @@ export function MemoryGraphTab({
           aria-expanded={panel==="facts"} onClick={()=>showPanel(panel==="facts"?null:"facts")}>
           <BookOpen aria-hidden/><span>Facts</span>
         </Button>
-        <span aria-hidden className="mx-2 my-1 h-px shrink-0 bg-border"/>
         {toolbar}
-      </div>}
+      </div>
+  );
+  return (
+    <OrbitPage
+      title={MEMORY_PAGE_TITLE}
+      description={MEMORY_PAGE_DESCRIPTION}
+      fullBleed={macDesktop}
+      toolbar={macDesktop ? memoryBar : toolbar}
+      pageId="memory"
+      width="wide"
+    >
+      {!macDesktop && memoryList}
       <div ref={panelRef} data-memory-panel={panel ?? undefined} className={macDesktop ? "memory-drawer" : "contents"} hidden={macDesktop && !panel}
         tabIndex={macDesktop ? -1 : undefined}
         onKeyDown={e=>{if(macDesktop && e.key==="Escape" && !e.defaultPrevented) showPanel(null)}}>
@@ -826,7 +827,7 @@ export function MemoryGraphTab({
           ))}
           <span className="ml-auto flex items-center gap-3 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-3)] tabular-nums">
             {matching && <button type="button" className="hover:underline" onClick={retry}
-              disabled={matching.endsWith("…")} title="Refresh meaning links using nomic-embed-text in Ollama on this Mac">
+              disabled={matching.endsWith("…")} title={`Refresh meaning links using nomic-embed-text in Ollama on this ${computerName}`}>
               {matching}
             </button>}
             {macDesktop ? graphSummary(counts.note, links) : <>{query.data.nodes.length+(query.data.nodes.length===1?" note":" notes")} · {links} {links === 1 ? "link" : "links"}</>}
@@ -951,7 +952,7 @@ export function MemoryGraphTab({
                   <p className="line-clamp-2 text-[length:var(--orbit-text-caption)] text-[var(--orbit-fg-2)]">
                     {hit.chunk}
                   </p>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--orbit-fg-3)] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[length:var(--text-xs)] text-[var(--orbit-fg-3)] tabular-nums">
                     <span>{hit.kind}</span>
                     <span>· BM25 {hit.bm25Score.toFixed(1)}</span>
                     <span>· Vec {Math.round(hit.semanticScore * 100)}%</span>

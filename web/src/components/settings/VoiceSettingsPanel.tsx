@@ -2,7 +2,7 @@ import {DesktopCompanionSettings} from "../../orbit/voice/DesktopCompanion";
 import {useVoiceActions} from "../../orbit/voice/voiceActions";
 import {useConfirmedAction} from "../../orbit/voice/useConfirmedShortcut";
 import {useVoiceRuntime} from "../../orbit/voice/voiceRuntime";
-import {macDesktop} from "../../lib/macDefaults";
+import { macDesktop, macHost, portableDesktop } from "../../lib/macDefaults";
 import { AdvancedContent } from "./CategoryLayout";
 import {
   cancelEnvironmentSpeechModelDownload,
@@ -1332,7 +1332,7 @@ export function VoiceSettingsPanel() {
       }}
     >
       {macDesktop && <nav className="flex flex-wrap gap-2" aria-label="Voice sections">
-        {["Input", "Read aloud", "Companion"].map((title,index) => <button key={title} className="rounded-lg border bg-card px-3 py-1.5 text-sm hover:bg-muted" type="button" onClick={() => document.getElementById(["voice-input","voice-read-aloud","orbit-companion"][index]!)?.scrollIntoView({block:"start"})}>{title}</button>)}
+        {["Input", "Read aloud", ...(macHost ? ["Companion"] : [])].map((title,index) => <button key={title} className="rounded-lg border bg-card px-3 py-1.5 text-sm hover:bg-muted" type="button" onClick={() => document.getElementById(["voice-input","voice-read-aloud","orbit-companion"][index]!)?.scrollIntoView({block:"start"})}>{title}</button>)}
       </nav>}
       <SettingsSection id="voice-input" title="Input">
         <SettingsRow
@@ -1400,11 +1400,12 @@ export function VoiceSettingsPanel() {
       </SettingsSection>
 
       <ReadAloudSettings />
-      {macDesktop && <div id="orbit-companion"><DesktopCompanionSettings/></div>}
+      {macHost && <div id="orbit-companion"><DesktopCompanionSettings/></div>}
 
-      <VoicePushToTalkSettings />
+      {/* The key helper is a part of the Mac app. */}
+      {!portableDesktop && <VoicePushToTalkSettings />}
 
-{macDesktop&&<SettingsSection id="mac-speech" title="Offline recognition">
+{macHost&&<SettingsSection id="mac-speech" title="Offline recognition">
 <p className="text-sm text-muted-foreground">New installations include English Moonshine Tiny (35.5 MB) and Silero silence detection (1.2 MB). Additional recognition models are optional. Files come from Handy on Hugging Face and are verified in the profile’s speech/models folder. Read-aloud uses a separate voice. Cloud cleanup can send transcripts off this Mac.</p>
         {prepared ? (
           <SpeechModelBrowser
@@ -1637,7 +1638,7 @@ export function VoiceSettingsPanel() {
             />
           }
         />
-        {!macDesktop && prepared ? (
+        {!macHost && prepared ? (
           <SpeechModelBrowser
             key={prepared.environmentId}
             prepared={prepared}

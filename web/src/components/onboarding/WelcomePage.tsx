@@ -1,5 +1,5 @@
 import {MacWelcome} from "./MacSetup";
-import {macDesktop} from "../../lib/macDefaults";
+import { macDesktop, macHost } from "../../lib/macDefaults";
 import {useVoiceActions} from "../../orbit/voice/voiceActions";
 import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
@@ -263,7 +263,7 @@ export function WelcomePage({
     void projectImport.runImport(selected);
   };
 
-  const [practice,setPractice]=useState(()=>macDesktop&&isPrimary&&!window.location.hash.startsWith("#agents:")&&localStorage.getItem("orbit.mac.welcome.v1")!=="setup");
+  const [practice,setPractice]=useState(()=>macHost&&isPrimary&&!window.location.hash.startsWith("#agents:")&&localStorage.getItem("orbit.mac.welcome.v1")!=="setup");
   useVoiceActions(macDesktop&&isPrimary&&!practice&&!isImporting&&selected.length===0?[{
    phrases:["continue to chat","finish setup"],
    run:()=>{start();return "Opening chat."}
@@ -279,7 +279,7 @@ export function WelcomePage({
         {isElectron ? <WorkspacePageHeader electron /> : null}
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
           <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-12 pb-8 sm:pt-20">
-            {macDesktop&&isPrimary?<MacWelcome onPractice={setPractice}/>:<>
+            {macHost&&isPrimary?<MacWelcome onPractice={setPractice}/>:<>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               Welcome to Orbit
             </h1>

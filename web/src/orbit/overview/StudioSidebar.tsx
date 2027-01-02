@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { macDesktop } from "../../lib/macDefaults";
 import { Button } from "../../components/ui/button";
-import { usePullRequestsSupported } from "../../state/environments";
 import { ORBIT_PAGES } from "../orbitPages";
 import { readRailPinned, writeRailPinned, normalizePinned, togglePinned } from "../nav/railPins";
 import { useVoiceActions } from "../voice/voiceActions";
@@ -9,7 +8,6 @@ import { VoiceConfirmation } from "../voice/confirmation";
 
 const previousKey = "orbit.rail.previous";
 export function StudioSidebar() {
-  const source = usePullRequestsSupported();
   const pages = [
     ...ORBIT_PAGES.filter(
       (page) => !["dashboard", "backup", "projects", "apps"].includes(page.id),
@@ -17,7 +15,7 @@ export function StudioSidebar() {
       id: page.id as string,
       label: page.label,
     })),
-    ...(source ? [{ id: "pull-requests", label: "Pull requests" }] : []),
+    { id: "pull-requests", label: "Git" },
     { id: "usage", label: "Usage" },
   ];
   const ids = pages.map((p) => p.id);

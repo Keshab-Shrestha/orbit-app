@@ -7,7 +7,7 @@ import type { AddNodeProps, NodeRunState, StepNodeProps, TriggerNodeProps } from
 import { linkSources } from "../orbit/workflows/workflowGraph";
 import { Craft } from "./Craft";
 import { nameHue } from "./hues";
-import type { SkyState } from "./skyLayout";
+import type { SkyState } from "./Craft";
 
 const WORD: Record<NodeRunState, string> = { waiting: "", running: "Working", ok: "Done", failed: "Failed", skipped: "Skipped" };
 const ICON = { schedule: Clock, event: Zap, manual: Hand } as const;

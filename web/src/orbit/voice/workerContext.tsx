@@ -39,7 +39,7 @@ export function WorkerContextCard() {
   if (!worker) return null;
   return (
     <section
-      aria-label="Selected Activity worker"
+      aria-label="Selected worker"
       className="w-full min-w-0 rounded-xl border bg-muted/40 px-3 py-2 text-left text-xs"
     >
       <p className="break-words font-medium">{worker.name}</p>

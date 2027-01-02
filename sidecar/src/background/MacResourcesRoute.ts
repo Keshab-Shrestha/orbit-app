@@ -12,6 +12,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { authenticateRawRouteWithScope } from "../http.ts";
 import { processReadings } from "./AgentReadings.ts";
 import { macResources, macSnapshot } from "./MacResources.ts";
+import { desktopHost } from "../desktopHost.ts";
 import { monitorSnapshot } from "./MacMonitor.ts";
 import { buildCleanup, scanStorage, trashReviewed } from "./MacStorage.ts";
 
@@ -31,8 +32,10 @@ export const macResourcesRoute = HttpRouter.add(
   "POST",
   "/api/rag/mac-resources",
   Effect.gen(function* () {
-    if (!macResources) return HttpServerResponse.empty({ status: 404 });
+    if (!desktopHost) return HttpServerResponse.empty({ status: 404 });
     const body = yield* HttpServerRequest.schemaBodyJson(input);
+    // The state of a checkout comes from git. The other actions read or clean the Mac.
+    if (!macResources && body.action !== "checkout") return HttpServerResponse.empty({ status: 404 });
     const data = (value: unknown) =>
       HttpServerResponse.jsonUnsafe(value, { headers: { "cache-control": "no-store" } });
     if (body.action === "checkout") {

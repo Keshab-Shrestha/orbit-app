@@ -1,5 +1,5 @@
 import {scanMac,stopScan} from "../../components/onboarding/macDiscovery";
-import {macDesktop} from "../../lib/macDefaults";
+import { macDesktop, computerName, portableDesktop } from "../../lib/macDefaults";
 import {activeDialog} from "./voiceDialog";
 import { closeActivity, activityState, openActivity } from "../overview/activity";
 import { describeTrace, clearTrace, exportTrace, type Route } from "./actionTrace";
@@ -82,7 +82,7 @@ export function useOrbitCommands() {
           if(action)return action();
           await new Promise(resolve=>setTimeout(resolve,25));
         }
-        return signal.aborted?"":"Choose this Mac in Models, then ask again.";
+        return signal.aborted?"":`Choose this ${computerName} in Models, then ask again.`;
       }
       if(["stop scanning","stop scan"].includes(command))return stopScan();
       if(["find my providers","find my ai providers","check this mac","open setup and health","repair voice","explain decision models"].includes(command)){
@@ -118,16 +118,12 @@ export function useOrbitCommands() {
       const running = command.endsWith("running");
       openActivity(running ? "processes" : "");
       return running
-        ? "Activity. Say read processes."
-        : "Activity. Say read live activity, show processes or show activity history.";
-    }
-    if (["show waiting chats", "open waiting chats"].includes(command) && !currentVoiceAction(text)) {
-      openActivity("waiting-chats");
-      return "Opening waiting chats in Activity.";
+        ? "Diagnostics. Say read processes."
+        : "Diagnostics. Say read workers or show processes.";
     }
     if (["show activity history", "open activity history"].includes(command)) {
       openActivity("history");
-      return "Activity history. Say show shared history or show service requests.";
+      return "Run history.";
     }
     if (["wait", "cancel that", "wrong target", "i meant another project"].includes(command)) {
       cancelPendingConfirmation();
@@ -159,7 +155,7 @@ export function useOrbitCommands() {
     }
     if (
       [
-        "show shared history","read shared history","refresh shared history","show worker handoff",
+        "show worker handoff",
         "show worker recovery",
         "read worker recovery",
         "show shared controls",
@@ -169,20 +165,19 @@ export function useOrbitCommands() {
         "refresh worker recovery",
       ].includes(command) || command.startsWith("find worker code ")
     ) {
-      if (command.endsWith("shared history")) openActivity("history");
-      else if (!currentVoiceAction(command)) openActivity("internal-workers");
+      if (!currentVoiceAction(command)) openActivity("internal-workers");
       for (let i = 0; i < 25 && !signal.aborted && !!activityState(); i++) {
         const show = currentVoiceAction(command);
         if (show) return show();
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      return "Choose a connected machine with diagnostics access in Activity.";
+      return "Choose a connected machine with diagnostics access in Diagnostics.";
     }
     if (
       ["show machine resources", "open system usage", "show system resources"].includes(command)
     ) {
       openActivity("");
-      return "Activity. Say read resources.";
+      return "Diagnostics. Say read resources.";
     }
     if (command === "show connected devices") {
       await navigate({ to: "/settings/connections", search: { tab: "access" } });
@@ -193,13 +188,13 @@ export function useOrbitCommands() {
     if (command === "read last request") return describeRequests(true);
     if (command === "clear request history") return clearRequests();
     if (command === "show service requests" || command === "show request history") {
-      if (!currentVoiceAction(command)) openActivity("history");
+      if (!currentVoiceAction(command)) openActivity("internal-workers");
       for (let i = 0; i < 25 && !signal.aborted && !!activityState(); i++) {
         const show = currentVoiceAction(command);
         if (show) return show();
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      return "Open Activity to see service requests.";
+      return "Open Diagnostics to see service requests.";
     }
     const advanced = command.match(/^(?:open|show|expand) advanced (general|appearance|voice|keyboard|models?|agents?|projects?|connections?|privacy|about) settings$/);
     if (advanced) {
@@ -287,7 +282,7 @@ export function useOrbitCommands() {
       return command === "use compact layout" ? "Compact layout" : "Comfortable layout";
     }
     if (command === "use focus mode" || command === "use ambient mode") {
-      if (macDesktop) return "Ambient background is always on for Mac.";
+      if (macDesktop) return `Ambient background is always on for ${portableDesktop ? "this design" : "Mac"}.`;
       setAmbient(command === "use ambient mode");
       return command === "use ambient mode" ? "Ambient mode" : "Focus mode";
     }
@@ -344,11 +339,11 @@ export function useOrbitCommands() {
           }
           await new Promise(resolve=>setTimeout(resolve,100));
         }
-        return "Plugin controls unavailable. Check the connected Mac and its permissions.";
+        return `Plugin controls unavailable. Check the connected ${computerName} and its permissions.`;
       }
     }
     if (command === "read window changes" && !local)
-      return "No active window comparison. Open Commands and timing in Activity.";
+      return "No active window comparison. Open Commands and timing in Diagnostics.";
     if (!local && /^(?:read|clear|show|close) process changes$/.test(command))
       return "Open the process finder first.";
     if (local) {
@@ -361,7 +356,7 @@ export function useOrbitCommands() {
       )
     ) {
       mark?.("Clarify");
-      return "Open Activity and select a connected worker first. Say show worker recovery or show remote jobs.";
+      return "Open Diagnostics and select a connected worker first. Say show worker recovery or show remote jobs.";
     }
 
     if (
@@ -412,7 +407,7 @@ export function useOrbitCommands() {
       }
       const target = router.state.location.href;
       for (let i = 0; i < 30 && !signal.aborted; i++) {
-        if ((router.state.location.href !== target && router.state.location.pathname !== "/orbit/fleet") || !activityState())
+        if ((router.state.location.href !== target && router.state.location.pathname !== "/settings/about") || !activityState())
           return "Process finder closed.";
         const find = currentVoiceAction(text);
         if (find) return find();
@@ -428,23 +423,23 @@ export function useOrbitCommands() {
         "observe a window",
       ].includes(command)
     ) {
-      openActivity("history");
+      openActivity("internal-workers");
       for (let i = 0; i < 25 && !signal.aborted; i++) {
-        if (!activityState()) return "Activity closed.";
+        if (i > 5 && !activityState()) return "Diagnostics closed.";
         const open = currentVoiceAction("open command inspector");
         if (open) {
           await open();
           return command.includes("window")
             ? "Choose Observe a window in Commands and timing if available. Window selection requires your permission."
-            : "Activity. Commands and timing.";
+            : "Diagnostics. Commands and timing.";
         }
         await new Promise((resolve) => setTimeout(resolve, 80));
       }
-      return "Open Activity to inspect commands.";
+      return "Open Diagnostics to inspect commands.";
     }
     if (["show processes", "open process finder", "show all processes"].includes(command)) {
       openActivity("processes");
-      return "Activity. Select a connected machine with diagnostics access, then say read processes.";
+      return "Diagnostics. Select a connected machine with diagnostics access, then say read processes.";
     }
     if (
       /^(?:find process|search processes|inspect process|open process|read process|close process finder|next process page|previous process page|export fleet timeline)\b/.test(
@@ -454,11 +449,11 @@ export function useOrbitCommands() {
       return "Say show processes on a connected machine first.";
     if (["show provider controls", "show provider jobs"].includes(command)) {
       openActivity("provider-controls");
-      return "Activity. Say read remote jobs, then select remote job and its number.";
+      return "Diagnostics. Say read remote jobs, then select remote job and its number.";
     }
     if (["show plugin activity", "show plugin operations", "show remote jobs"].includes(command)) {
       openActivity("plugin-activity");
-      return "Activity. Say read plugin activity.";
+      return "Diagnostics. Say read plugin activity.";
     }
     if (
       [
@@ -470,7 +465,7 @@ export function useOrbitCommands() {
       ].includes(command)
     ) {
       openActivity("internal-workers");
-      return "Activity. Say read workers, then select worker and its number.";
+      return "Diagnostics. Say read workers, then select worker and its number.";
     }
     if (["open plugins", "show plugins", "manage plugins", "show mcp servers"].includes(command)) {
       await navigate({ to: "/orbit/library", search: { tab: "plugins" } });
@@ -486,7 +481,7 @@ export function useOrbitCommands() {
       ].includes(command)
     ) {
       openActivity("");
-      return "Activity. Say read background activity or open diagnostics.";
+      return "Diagnostics. Say read workers.";
     }
     if (
       ["open schedules", "show schedules", "open workflows", "show workflows"].includes(command)

@@ -1,6 +1,6 @@
 #root [data-mac-orbit] .team-response a[href] { display:inline-block; vertical-align:bottom; max-width:min(30ch,100%); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #root [data-mac-orbit] .team-response pre { max-width:100%; overflow:auto; }
-#root [data-mac-orbit] .orbit-stage {background-color:var(--mac-paper)}
+#root [data-mac-orbit] .orbit-stage {background-color:var(--background)}
 #root [data-mac-orbit] [data-testid="org-canvas"] {
   background-color: color-mix(in srgb, var(--background) 91%, transparent);
 }
@@ -19,13 +19,14 @@
 #root [data-mac-orbit] {
   --mac-paper: color-mix(in srgb, var(--background) 96%, var(--foreground) 4%);
   --mac-rule: color-mix(in srgb, var(--foreground) 11%, transparent);
-  --mac-accent: var(--app-theme-accent, light-dark(#98400e, #ffab6a));
+  --mac-accent: var(--foreground);
   --orbit-text-caption: var(--text-xs);
   --orbit-text-body: var(--text-sm);
   --orbit-text-reading: var(--text-reading);
   --orbit-text-title: var(--text-page);
 }
 .dark #root [data-mac-orbit] { --orbit-live: #72ded8; --orbit-warn: #ffc177; }
+.dark[data-theme-id="umber"] #root [data-mac-orbit] { --orbit-live: #8abdf3; --orbit-warn: #f4ca94; }
 #root [data-mac-orbit] [data-slot="sidebar-inner"] {
   background: color-mix(in srgb, var(--sidebar) var(--sidebar-wallpaper-alpha, 96%), transparent);
 }
@@ -34,25 +35,10 @@
   background-color: var(--background);
 }
 #root [data-mac-orbit] :is([data-orbit-page] h1,[data-slot="workspace-header"] h1) {
-  font-size: var(--text-sm); letter-spacing: normal; font-weight: 500;
+  font-size: var(--text-page); letter-spacing: -.01em; font-weight: 600;
 }
 #root [data-mac-orbit] [data-reading-conversation] :is(.prose,[data-message-content]) {
   font-size: var(--text-reading); line-height: 1.58; overflow-wrap: anywhere;
-}
-/* The planet moves behind drafts. Keep its brightest rings clear of the
-   project name, connection prompt and suggestion buttons at every width. */
-html:not([data-bg-image="on"]) #root [data-mac-orbit] [data-draft-intro]::before {
-  content: "";
-  position: absolute;
-  inset: -40px 0 -18px;
-  pointer-events: none;
-  z-index: -1;
-  background: radial-gradient(ellipse 53% 60% at 50% 58%,
-    color-mix(in srgb, var(--background) 76%, transparent) 10%, color-mix(in srgb, var(--background) 54%, transparent) 56%, transparent);
-}
-#root [data-mac-orbit] .orbit-navigation [aria-current="page"] {
-  background: var(--sidebar-row-active);
-  color: var(--mac-accent);
 }
 #root [data-mac-orbit] :focus-visible { outline-offset: 2px; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
@@ -91,7 +77,7 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
 #root [data-mac-orbit] :is([data-testid="git-log"], [data-slot="project-files"], [data-file-tree], .cm-editor, .cm-gutters, [aria-label="Commit history"]) {
   background-color: var(--background);
 }
-#root [data-mac-orbit] :is(.memory-drawer, [aria-label="Memory details"], .memory-bar) {
+#root [data-mac-orbit] :is(.memory-drawer, [aria-label="Memory details"]) {
   background: var(--card);
 }
 #root [data-mac-orbit] .memory-drawer[data-memory-panel="search"] {
@@ -112,20 +98,17 @@ html[data-orbit-mac]:not([data-bg-image="on"]) #root [data-mac-orbit] [data-slot
 }
 @media not (prefers-reduced-transparency: reduce) {
   @media (prefers-contrast: no-preference) and (forced-colors: none) {
-    #root:has(.orbit-sky, [data-slot="background-image"]) {
+    #root:has([data-slot="background-image"]) {
       --reading-tint-alpha: 24%;
       --sidebar-wallpaper-alpha: 68%;
       --orbit-card-alpha: 82%;
     }
-    #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-reading-conversation] {
+    #root:has([data-slot="background-image"]) [data-mac-orbit] [data-reading-conversation] {
       background-color: transparent;
     }
-    #root:has(.orbit-sky, [data-slot="background-image"]) [data-mac-orbit] [data-slot="sidebar-inset"]:has([data-chat-column]) {
+    #root:has([data-slot="background-image"]) [data-mac-orbit] [data-slot="sidebar-inset"]:has([data-chat-column]) {
       background-color: transparent;
       background-image: none;
-    }
-    html[data-glass="on"] #root:has(.orbit-sky) [data-chat-composer-stack]:has([data-draft-intro]) [data-slot="composer-shell"] {
-      --composer-glass-alpha: max(94%, var(--glass-opacity));
     }
   }
 }

@@ -1,3 +1,4 @@
+import { computerName } from "../../lib/macDefaults";
 import { useVoiceActions } from "./voiceActions";
 import { featureLabels, setVoiceFeature, useVoiceFeature } from "./features";
 import { setCommandsEnabled, useCommandsEnabled } from "./commandPreferences";
@@ -93,7 +94,7 @@ export function VoicePushToTalkView(props: PushToTalkViewProps) {
       ) : null}
       <SettingsRow
         title="Push-to-talk hotkeys"
-        description="Hold your keys anywhere on this Mac, or tap one key 2 to 6 times. Release to send. A tap toggle stops with the same taps."
+        description={`Hold your keys anywhere on this ${computerName}, or tap one key 2 to 6 times. Release to send. A tap toggle stops with the same taps.`}
         control={
           <Switch
             checked={props.enabled}

@@ -2,8 +2,6 @@ import type { Goal, GoalPortion } from "@orbit/contracts";
 
 // ADR-134 (G3). Pure rules for a goal: what a split must look like, and what `agent run` may do. No I/O.
 
-/** The most portions in one split. */
-export const MAX_PORTIONS = 12;
 /** A portion that a run is starting for. It becomes the task id of the run, or null again when the start fails. */
 export const RESERVED = "reserved";
 
@@ -68,7 +66,6 @@ export const resolveAgent = (agents: ReadonlyArray<ListedAgent>, query: string):
 /** The portions of a split, or the words that say what is wrong. One bad portion refuses the whole split. */
 export const validateSplit = (raw: ReadonlyArray<SplitPortionInput> | undefined, agents: ReadonlyArray<ListedAgent>, needsProof = false): SplitCheck => {
   if (raw === undefined || raw.length === 0) return { ok: false, text: "split needs at least one portion (agent, title, instructions)." };
-  if (raw.length > MAX_PORTIONS) return { ok: false, text: `split takes at most ${MAX_PORTIONS} portions.` };
   const portions: GoalPortion[] = [];
   for (const [index, row] of raw.entries()) {
     const n = index + 1;

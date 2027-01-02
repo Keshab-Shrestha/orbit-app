@@ -7,7 +7,6 @@ import {
   HardDriveDownload,
   LayoutDashboard,
   Library,
-  Activity,
   type LucideIcon,
   PanelsTopLeft,
   SquareKanban,
@@ -16,7 +15,6 @@ import {
 
 export type OrbitPageId =
   | "dashboard"
-  | "fleet"
   | "agents"
   | "work"
   | "automations"
@@ -49,9 +47,8 @@ const allPages: ReadonlyArray<OrbitPageMeta> = [
     "dashboard",
     "Home",
     LayoutDashboard,
-    "Follow assignments, review decisions and hear your daily briefing.",
+    "How each project stands, what needs you, and your git history.",
   ),
-  page("fleet", "Activity", Activity, "Connected environments, agent activity, and resource status."),
   page("agents", "Crew", Bot, "You lead. Each project has one bot. Bots give work to workers."),
   page("work", "Work", SquareKanban, "Tasks across all agents, big goals split between agents, and the inbox of what waits for you."),
   page(

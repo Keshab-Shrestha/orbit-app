@@ -34,6 +34,7 @@ import {
   AlarmClockOffIcon,
   ArrowRightLeftIcon,
   CheckIcon,
+  ChevronRightIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
@@ -56,6 +57,7 @@ import {
   memo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -74,6 +76,7 @@ import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useSidebarLayout } from "../settings/StudioAppearance";
 import { macDesktop } from "../../lib/macDefaults";
 import { botJobStatus, conversationStatus, messageLine } from "./conversationStatus";
+import { subchatIndent, type SubchatBranch } from "./subchatTree";
 import { formatRelativeTimeLabel, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@orbit/client-runtime/state/shell";
@@ -230,6 +233,7 @@ function SidebarProviderStack(props: {
 function SidebarThreadTooltip({
   thread,
   statusWord,
+  summary,
   project,
   projectDisplayName,
   environmentLabel,
@@ -245,6 +249,7 @@ function SidebarThreadTooltip({
 }: {
   thread: SidebarThreadSummary;
   statusWord?: string | null;
+  summary?: string | null;
   project: ProjectFaviconProject | null;
   projectDisplayName: string | null;
   environmentLabel: string | null;
@@ -279,6 +284,7 @@ function SidebarThreadTooltip({
         }
       >
         {statusWord ? <div>{statusWord}</div> : null}
+        {summary ? <div className="line-clamp-3 text-foreground/75">{summary}</div> : null}
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
@@ -479,6 +485,16 @@ function TopStatusIcon(props: { icon: keyof typeof TOP_STATUS_ICONS; className: 
   return <Icon aria-hidden className={cn("shrink-0", props.className)} />;
 }
 
+/** An open ring that turns while the chat works. */
+function WorkingRing() {
+  return (
+    <span
+      aria-hidden
+      className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-[var(--orbit-live)] border-r-transparent motion-reduce:animate-none"
+    />
+  );
+}
+
 type SidebarThreadRowProps = {
   thread: SidebarThreadSummary;
   variant: "card" | "slim";
@@ -488,6 +504,11 @@ type SidebarThreadRowProps = {
   snoozeSupported: boolean;
   pinningSupported: boolean;
   isPinned: boolean;
+  /** The place of this chat in the tree of its project. */
+  branch?: SubchatBranch | undefined;
+  /** A chat inside the closed branch needs the owner. */
+  branchNeedsYou?: boolean | undefined;
+  onToggleBranch?: ((threadKey: string) => void) | undefined;
   sortable?: SortableThreadRowBag | undefined;
   dropVerb: SidebarDropVerb | null;
   dragOverPinned: boolean;
@@ -787,15 +808,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           : ((status === "failed" ? thread.runtime?.lastError : null) ??
             messageLine(thread.source.latestMessagePreview));
   const running = status === "preparing" || status === "working";
-  const waitingOnChild = status === "waiting" && thread.runtime?.status === "running";
-  const elapsedFrom = running ? resolveWorkingStartedAt(thread)
-    : waitingOnChild ? thread.latestRun?.completedAt : null;
   const showsScratchMachine = !checkoutThread.branch && props.scratchMachineLabel !== null;
 
   const detailsTooltip = (
     <SidebarThreadTooltip
       thread={checkoutThread}
       statusWord={statusWord}
+      summary={macDesktop && variant === "card" ? summary : null}
       project={props.project}
       projectDisplayName={props.projectDisplayName}
       environmentLabel={props.environmentLabel}
@@ -981,8 +1000,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     <span
       aria-hidden
       className={cn(
-        "orbit-thread-title min-w-0 flex-1 truncate text-start text-[12px] leading-[18px] transition-opacity motion-reduce:transition-none",
-        macDesktop && variant === "card" && "leading-[15px]",
+        "orbit-thread-title min-w-0 flex-1 truncate text-start text-[length:var(--text-xs)] leading-[18px] transition-opacity motion-reduce:transition-none",
+        macDesktop && variant === "card" && "text-[length:var(--text-ui)]",
         shouldRecede ? "font-normal" : "font-medium",
         variant !== "slim"
           ? cn(
@@ -1342,21 +1361,54 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   );
   // The controls of the row take the place of the time and the state.
   const showsState = !sortable?.isDragging && props.sweepAction === null && !jumpHintLabel;
-  const rowStateClassName =
-    "shrink-0 text-[11px] leading-[14px] group-any-hover/sidebar-row:hidden group-has-[[data-row-controls]_:focus-visible]/sidebar-row:hidden";
+  const { branch } = props;
+  const needsYou = props.branchNeedsYou === true || (topStatus !== null && ["approval", "input", "request"].includes(topStatus.icon));
+  // The word stays for each state that needs the owner. Work shows a ring, and a quiet chat shows its time.
+  const rowState = isWokeStatus ? wokeButton
+    : needsYou ? <span className="font-medium text-[var(--orbit-warn)]">Needs you</span>
+    : running || (botJob !== null && botJob.status.word === "Working") ? <WorkingRing />
+    : rowStatus && !["Done", "Ready", "Stopped", "Waiting"].includes(rowStatus.word) ? (
+      <span className={cn("font-medium", rowStatus.className)}>{rowStatus.word}</span>
+    ) : (
+      <>
+        {isUnread ? <span className="size-1.5 shrink-0 rounded-full bg-[var(--orbit-success)]" /> : null}
+        <span className="tabular-nums text-muted-foreground">
+          <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+        </span>
+      </>
+    );
 
   return (
     <li
       data-thread-item={threadKey}
       {...sortableRootProps}
+      {...(branch && branch.depth > 0
+        ? { style: { ...(sortableRootProps as { style?: CSSProperties }).style, paddingInlineStart: subchatIndent(branch.depth) } }
+        : {})}
       {...(fileDropHandlers ?? {})}
       className={cn(
         "list-none [content-visibility:auto]",
         !macDesktop && "py-0.5",
-        macDesktop ? "[contain-intrinsic-size:auto_34px]" : metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
+        branch && branch.depth > 0 && "relative",
+        macDesktop ? "[contain-intrinsic-size:auto_30px]" : metaLineEmpty ? "[contain-intrinsic-size:auto_36px]" : "[contain-intrinsic-size:auto_54px]",
         sortable?.isDragging && "relative z-20",
       )}
     >
+      {branch && branch.depth > 0 ? (
+        <span aria-hidden className="pointer-events-none absolute inset-0 text-sidebar-foreground opacity-25">
+          <span
+            className="absolute -top-0.5 bottom-1/2 w-2 rounded-es-md border-s border-b border-current"
+            style={{ insetInlineStart: subchatIndent(branch.depth) - 7 }}
+          />
+          {branch.rails.map((depth) => (
+            <span
+              key={depth}
+              className="absolute -top-0.5 bottom-0 border-s border-current"
+              style={{ insetInlineStart: subchatIndent(depth) - 7 }}
+            />
+          ))}
+        </span>
+      ) : null}
       <Tooltip disabled={sortable?.isDragging}>
         <TooltipTrigger
           render={
@@ -1382,46 +1434,60 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           <div
             className={cn(
               "relative z-10 px-2",
-              macDesktop ? "py-0.5" : "min-h-11 py-1",
+              !macDesktop && "min-h-11 py-1",
               !macDesktop && metaLineEmpty && "min-h-7",
             )}
           >
             <div className={cn("flex min-w-0 items-center gap-1.5", macDesktop ? "min-h-[30px]" : "min-h-5")}>
+              {branch?.hasChildren ? (
+                <button
+                  type="button"
+                  aria-label={`Sub-chats of ${thread.title}`}
+                  aria-expanded={!branch.collapsed}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    props.onToggleBranch?.(threadKey);
+                  }}
+                  className="-ms-1 grid size-5 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <ChevronRightIcon
+                    aria-hidden
+                    className={cn("size-3.5 transition-transform motion-reduce:transition-none", !branch.collapsed && "rotate-90")}
+                  />
+                </button>
+              ) : null}
               {draftIndicator}
               {/* Left of the status slot, the pin would slide when hover swaps the
                 label for the wider row controls. */}
               {pinIndicator}
-              {!macDesktop ? providerIcons : (
-                <span className="inline-flex shrink-0 self-start pt-0.5">{layout.provider ? providerIcons : remoteMachineIcon}</span>
-              )}
+              {!macDesktop ? providerIcons : null}
               {macDesktop ? (
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex min-w-0 items-center gap-2">
+                <>
+                  {/* The controls lie over the state, so the title never moves. */}
+                  <span className="flex min-w-0 flex-1 group-any-hover/sidebar-row:[mask-image:linear-gradient(to_left,transparent_36px,black_60px)]">
                     {title}
-                    {showsState && (
-                      <span aria-hidden className={cn(rowStateClassName, "tabular-nums text-muted-foreground")}>
-                        {elapsedFrom ? <WorkingDuration startedAt={elapsedFrom} />
-                          : <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] leading-[13px] text-secondary-label">
-                    <span className="min-w-0 flex-1 truncate" title={summary ?? undefined}>
-                      {[
-                        showsScratchMachine && props.scratchMachineLabel,
-                        layout.project && props.projectDisplayName,
-                        summary,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                  </span>
+                  {showsScratchMachine || layout.project ? (
+                    <span className="max-w-[35%] shrink-0 truncate text-[length:var(--text-xs)] text-muted-foreground group-any-hover/sidebar-row:invisible">
+                      {showsScratchMachine ? props.scratchMachineLabel : props.projectDisplayName}
                     </span>
-                    {terminalStatusIcon}
-                    {prBadge}
-                    {!showsState ? null : isWokeStatus ? wokeButton : rowStatus && (
-                      <span aria-hidden className={cn(rowStateClassName, "font-medium", rowStatus.className)}>{rowStatus.word}</span>
-                    )}
-                  </div>
-                </div>
+                  ) : null}
+                  {terminalStatusIcon}
+                  {prBadge}
+                  {showsState ? (
+                    <span
+                      className={cn(
+                        "flex shrink-0 items-center gap-1.5 text-[length:var(--text-xs)]",
+                        !isWokeStatus && "group-any-hover/sidebar-row:invisible group-has-[[data-row-controls]_:focus-visible]/sidebar-row:invisible",
+                      )}
+                    >
+                      {rowState}
+                      {layout.provider ? providerIcons : remoteMachineIcon}
+                    </span>
+                  ) : null}
+                </>
               ) : title}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">
@@ -1433,8 +1499,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ) : (
                 <span
                   className={cn(
-                    "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs",
-                    !macDesktop && "min-w-8",
+                    "group/sidebar-status-slot relative ml-auto flex shrink-0 items-stretch justify-end text-xs",
+                    macDesktop ? "h-6" : "h-5",
+                    // Out of the flow on the Mac. A drag or a jump hint takes its normal place.
+                    macDesktop ? !jumpHintLabel && "absolute inset-y-0 right-2 my-auto" : "min-w-8",
                     props.sweepAction !== null && "hidden",
                     jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                   )}
@@ -1727,7 +1795,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
             <span className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "orbit-thread-title min-w-0 flex-1 truncate text-[12px] leading-[18px]",
+                  "orbit-thread-title min-w-0 flex-1 truncate text-[length:var(--text-xs)] leading-[18px]",
                   props.isSettled
                     ? "font-normal text-secondary-label group-hover/sidebar-row:text-foreground"
                     : "font-medium text-foreground",

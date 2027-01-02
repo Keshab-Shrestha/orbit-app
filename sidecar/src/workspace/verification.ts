@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { toolOutputIndicatesFailure } from "@orbit/shared/toolOutput";
 import { isCheckCommand, runEvidence } from "@orbit/shared/runEvidence";
 import type { OrchestrationV2TurnItem } from "@orbit/contracts";
+import { gitPath } from "../desktopHost.ts";
 import { desktopRouting } from "../agents/SpecialistRouting.ts";
 
 const execute = promisify(execFile);
@@ -16,7 +17,7 @@ async function fileList(cwd: string, includeChanges: boolean) {
   const git = async (...args: string[]) =>
     (
       await execute(
-        "/usr/bin/git",
+        gitPath(),
         [
           "--no-optional-locks",
           "-c",
@@ -25,7 +26,7 @@ async function fileList(cwd: string, includeChanges: boolean) {
           "core.untrackedCache=false",
           ...args,
         ],
-        { cwd, timeout: 5000, maxBuffer: 6 * 1024 * 1024 },
+        { cwd, windowsHide: true, timeout: 5000, maxBuffer: 6 * 1024 * 1024 },
       )
     ).stdout;
   const repository = await git("rev-parse", "--is-inside-work-tree").catch(() => null);

@@ -431,9 +431,7 @@ function AutomationsBody({ data, simulated, runnerAvailable,initial }: {initial:
             <span>{execution.paused ? "Scheduling paused" : "Claimed steps can finish"}</span>
             <Button size="xs" variant="outline" disabled={changing} onClick={()=>void controlRun().then(message=>setProblem(message.startsWith("Could")?message:null))}>{label}</Button>
           </div>}
-          {environmentId && <Link {...(macDesktop
-            ? linkOptions({ to: "/orbit/fleet", search: { machine: environmentId }, hash: "history" })
-            : linkOptions({ to: "/orbit/work", search: { tab: "runs", machine: environmentId } }))} className="bt-action shrink-0">
+          {environmentId && <Link to="/orbit/work" search={{ tab: "runs", machine: environmentId }} className="bt-action shrink-0">
             <History aria-hidden size={14}/>Machine run history
           </Link>}
         </footer>

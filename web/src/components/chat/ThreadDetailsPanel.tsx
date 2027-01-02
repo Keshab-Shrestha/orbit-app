@@ -1,5 +1,4 @@
-import { ThreadHistory } from "../../orbit/overview/ProjectHistory";
-import { FolderOpen, GitBranch, SlidersHorizontalIcon } from "lucide-react";
+import { SlidersHorizontalIcon } from "lucide-react";
 import type {
   EditorId,
   EnvironmentId,
@@ -30,7 +29,6 @@ import { ThreadNotesPanel } from "./ThreadNotesPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadServersPanel } from "./ThreadServersPanel";
 import {
-  ThreadDetailsContext,
   ThreadDetailsUsage,
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
@@ -187,7 +185,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               {show.environment || show.openIn || show.scripts || props.workspaceMissing ? (
                 <ThreadDetailsSection
                   headingId="thread-details-workspace-heading"
-                  title="Workspace" icon={FolderOpen}
+                  title="Environment"
                   separated={false}
                   showHeading={density === "full"}
                 >
@@ -242,16 +240,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 </ThreadDetailsSection>
               ) : null}
 
-              {show.notes ? (
-                <ThreadNotesPanel environmentId={props.environmentId} threadId={props.threadId} />
-              ) : null}
-
               {show.branch || show.pullRequests || show.git ? (
                 <ThreadDetailsSection
                   headingId="thread-details-version-control-heading"
-                  title="Version Control" icon={GitBranch}
-                  showHeading={density === "full"}
-                  separated={density === "full"}
+                  title="Version control"
+                  showHeading={false}
+                  separated={false}
                 >
                   <div className="flex flex-col">
                     {show.branch ? (
@@ -264,7 +258,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                         composerTarget={props.composerDraftTarget}
                       />
                     ) : null}
-                    {show.git && props.gitCwd && <ThreadHistory environmentId={props.environmentId} projectId={props.projectId} />}
                     {show.git && props.gitCwd ? (
                       <GitActionsControl
                         compact={density !== "full"}
@@ -279,6 +272,19 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                     ) : null}
                   </div>
                 </ThreadDetailsSection>
+              ) : null}
+
+              {visible.usage || visible.context ? (
+                <ThreadDetailsUsage
+                  {...props.usage}
+                  showContext={visible.context}
+                  showLimits={visible.usage}
+                  showHeading={density === "full"}
+                />
+              ) : null}
+
+              {show.notes ? (
+                <ThreadNotesPanel environmentId={props.environmentId} threadId={props.threadId} />
               ) : null}
 
               {density === "full" && !props.draftId && visible.servers ? (
@@ -299,12 +305,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                   showLineage={visible.lineage}
                   showSideChats={visible.sideChats}
                 />
-              ) : null}
-
-              {visible.usage ? <ThreadDetailsUsage {...props.usage} /> : null}
-
-              {visible.context && props.usage.contextWindow ? (
-                <ThreadDetailsContext usage={props.usage.contextWindow} />
               ) : null}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
